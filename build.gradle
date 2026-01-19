@@ -1,0 +1,63 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.9'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.ondo'
+version = '0.0.1-SNAPSHOT'
+description = 'ondoback'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+    // ===== Web / JSON =====
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // ===== Validation (DTO 검증) =====
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // ===== Security =====
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // ===== DB (JPA + MySQL) =====
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+
+    // ===== Redis =====
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+    // ===== 운영/헬스체크 =====
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    implementation("com.auth0:java-jwt:3.10.3")
+
+    // ===== Swagger/OpenAPI (선택) =====
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13"
+
+    // ===== Lombok (선택) =====
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    // application.yml 자동완성 도움 (선택)
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // ===== Test =====
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
