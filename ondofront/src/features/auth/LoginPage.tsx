@@ -32,7 +32,7 @@ export default function LoginPage() {
     console.log('로그인 요청:', data);
     // TODO: 백엔드 API 연결 (JWT 토큰 받기 등)
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    navigate('/teacher');
+    navigate('/main');
   };
 
   return (
