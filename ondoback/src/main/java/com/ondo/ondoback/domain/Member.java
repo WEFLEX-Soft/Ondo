@@ -37,13 +37,15 @@ public class Member extends BaseTimeEntity {
 
     private LocalDateTime deletedAt;
 
-    // 생성자 예시
     private Member(String email, String username, MemberRole role) {
         this.email = email;
         this.username = username;
-        this.role = MemberRole.ROLE_USER;
+        this.role = role;
         this.status = MemberStatus.ACTIVE;
     }
 
     // 정적 팩토리 메소드로 실제 객체 생성
+    public static Member of(String email, String username, MemberRole role) {
+        return new Member(email, username, role);
+    }
 }

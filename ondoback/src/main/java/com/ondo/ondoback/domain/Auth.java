@@ -1,6 +1,7 @@
 package com.ondo.ondoback.domain;
 
 import com.ondo.ondoback.domain.enums.AuthProvider;
+import com.ondo.ondoback.dto.RedisMemberDto;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -41,4 +42,7 @@ public class Auth extends BaseTimeEntity {
     }
 
     // --- 정적 팩토리 메소드 ---
+    public static Auth of(Member member, RedisMemberDto memberDto) {
+        return new Auth(member, memberDto.getAuthProvider(), memberDto.getEmail(), memberDto.getPassword());
+    }
 }

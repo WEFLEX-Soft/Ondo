@@ -1,7 +1,7 @@
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '3.5.9'
-	id 'io.spring.dependency-management' version '1.1.7'
+    id 'java'
+    id 'org.springframework.boot' version '3.5.9'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.ondo'
@@ -9,13 +9,13 @@ version = '0.0.1-SNAPSHOT'
 description = 'ondoback'
 
 java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
-	}
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 repositories {
-	mavenCentral()
+    mavenCentral()
 }
 
 dependencies {
@@ -34,6 +34,15 @@ dependencies {
 
     // ===== Redis =====
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+    // ===== Mail =====
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+    // ===== Mail 양식위한 thymeleaf =====
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
+    // ===== NanoId =====
+    implementation 'com.aventrix.jnanoid:jnanoid:2.0.0'
 
     // ===== 운영/헬스체크 =====
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
@@ -59,5 +68,5 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+    useJUnitPlatform()
 }
