@@ -46,6 +46,7 @@ export const Sidebar = () => {
       { name: '알림장 확인', path: '/parent/notices', icon: Bell },
       { name: '상담 신청', path: '/parent/counseling', icon: MessageCircle },
       { name: '일정/식단', path: '/parent/schedule', icon: CalendarDays },
+      { name: '화상 상담', path: '/parent/video', icon: Video },
     ];
   } else {
     // 기본값: 교사

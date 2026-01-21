@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
-import { ConsultingRoom } from "../components/ConsultingRoom"; // 경로 확인
-import { useAudioRecorder } from "@/hooks/useAudioRecorder"; // 경로 확인
+import { ConsultingRoom } from "../components/ConsultingRoom";
+import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
@@ -9,8 +9,12 @@ type TrackInfo = {
 };
 
 // 서버 URL 설정 (상단 고정)
-const APPLICATION_SERVER_URL = window.location.hostname === "localhost" ? "http://localhost:6080/" : `https://${window.location.hostname}:6443/`;
-const LIVEKIT_URL = window.location.hostname === "localhost" ? "ws://localhost:7880/" : `wss://${window.location.hostname}:7443/`;
+const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
+    ? "http://localhost:8080"
+    : `https://${window.location.hostname}/api`;
+const LIVEKIT_URL = window.location.hostname === "localhost"
+    ? "ws://localhost:7880/"
+    : `wss://${window.location.hostname}:7880/`;
 
 const ConsultingPage = () => {
     const [room, setRoom] = useState<Room | undefined>(undefined);

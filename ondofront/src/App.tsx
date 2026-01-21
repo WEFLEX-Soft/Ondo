@@ -89,7 +89,7 @@ function App() {
         <Route path="settings" element={<div>반 설정 페이지</div>} />
         <Route path="consulting" element={<ConsultingPage />} />
       </Route>
-
+      
       {/* 학생 */}
       <Route path="/student" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
@@ -102,9 +102,10 @@ function App() {
         <Route path="notices" element={<div>알림장 페이지</div>} />
         <Route path="counseling" element={<div>상담 신청 페이지</div>} />
         <Route path="schedule" element={<div>일정/식단 페이지</div>} />
+        <Route path="consulting" element={<ConsultingPage />} />
       </Route>
     </Routes>
   );
-}
+} 
 
 export default App;
