@@ -10,8 +10,13 @@ type TrackInfo = {
 
 // 서버 URL 설정 (상단 고정)
 const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
+<<<<<<< HEAD
     ? "http://localhost:8080"
     : `https://${window.location.hostname}/api`;
+=======
+    ? "http://localhost:6080/"
+    : `https://${window.location.hostname}/api/`;
+>>>>>>> f3948932a6dcb57d40d1776d9057f51d108cd658
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}:7880/`;
