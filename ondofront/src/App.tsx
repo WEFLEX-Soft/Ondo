@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
+import ConsultingPage from '@/features/consulting/pages/ConsultingPage';
 
 // 메인 대시보드
 const MainDashboard = () => (
@@ -28,6 +29,9 @@ function App() {
 
       {/* 메인 페이지 (공통 경로) */}
       <Route path="/main" element={<MainDashboard />} />
+
+      {/* 화상 상담 페이지 경로 추가 */}
+      <Route path="/consulting" element={<ConsultingPage />} />
     </Routes>
   );
 }
