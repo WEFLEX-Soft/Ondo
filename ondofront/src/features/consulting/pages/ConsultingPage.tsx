@@ -14,7 +14,7 @@ const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
     : `https://${window.location.hostname}/api/`;
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
-    : `wss://${window.location.hostname}:7880/`;
+    : `wss://${window.location.hostname}:livekit/`;
 
 const ConsultingPage = () => {
     const [room, setRoom] = useState<Room | undefined>(undefined);
