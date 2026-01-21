@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
+import ConsultingPage from '@/features/consulting/pages/ConsultingPage';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import TeacherDashboard from '@/features/teacher/TeacherDashboard';
 import StudentDashboard from '@/features/student/StudentDashboard';
@@ -86,6 +87,9 @@ function App() {
         <Route path="records" element={<div>기록 관리 페이지</div>} />
         <Route path="counseling" element={<div>상담 관리 페이지</div>} />
         <Route path="settings" element={<div>반 설정 페이지</div>} />
+        
+        {/* 화상 상담 페이지 경로 추가 */}
+        <Route path="/consulting" element={<ConsultingPage />} />
       </Route>
 
       {/* 학생 */}
