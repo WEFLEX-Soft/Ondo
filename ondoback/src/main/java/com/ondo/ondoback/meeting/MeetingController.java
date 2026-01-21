@@ -30,7 +30,7 @@ public class MeetingController {
 	/**
 	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
 	 */
-	@PostMapping(value = "/token")
+	@PostMapping(value = "/api/token")
 	public ResponseEntity<Map<String, String>> createToken(@RequestBody Map<String, String> params) {
 		String roomName = params.get("roomName");
 		String participantName = params.get("participantName");
@@ -50,7 +50,7 @@ public class MeetingController {
 	/**
 	 * 웹 훅 받기
 	 */
-	@PostMapping(value = "/livekit/webhook", consumes = "application/webhook+json")
+	@PostMapping(value = "/api/livekit/webhook", consumes = "application/webhook+json")
 	public ResponseEntity<String> receiveWebhook(@RequestHeader("Authorization") String authHeader, @RequestBody String body) {
 		WebhookReceiver webhookReceiver = new WebhookReceiver(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
 		try {

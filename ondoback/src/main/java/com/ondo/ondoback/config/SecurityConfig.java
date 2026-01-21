@@ -42,7 +42,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         // LiveKit/WebRTC 엔드포인트 허용
-                        .requestMatchers("/token", "/livekit/webhook", "/api/meeting/**").permitAll()
+                        .requestMatchers("/api/token", "/api/livekit/webhook", "/api/meeting/**").permitAll()
 
                         // 나머지 모두 허용 (개발 단계)
                         .anyRequest().permitAll()
