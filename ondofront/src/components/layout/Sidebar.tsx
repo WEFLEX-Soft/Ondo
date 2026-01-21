@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Bell,
   Settings,
+  Video,
   // 학생
   PenTool,
   UserCircle,
@@ -57,6 +58,7 @@ export const Sidebar = () => {
       { name: '관찰 및 기록', path: '/teacher/records', icon: ClipboardList },
       { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
       { name: '반 설정', path: '/teacher/settings', icon: Settings },
+      { name: '화상 상담', path: '/teacher/consulting', icon: Video },
     ];
   }
 
