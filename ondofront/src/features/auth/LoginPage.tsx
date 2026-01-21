@@ -45,7 +45,7 @@ export default function LoginPage() {
             <span className="text-3xl">🌡️</span>
           </div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            온도(On-Do)<span className="text-primary-500">.</span>
+            온도 (On-Do)<span className="text-primary-500">.</span>
           </h1>
           <p className="text-gray-500 text-sm font-medium">
             서비스 한 줄 설명 여기에 작성할 예정.
