@@ -42,4 +42,7 @@ public class Diary extends BaseTimeEntity {
     }
 
     // 팩토리 메소드
+    public static Diary of(Student student, Classroom classroom, String content, LocalDate writtenDate, Mood mood){
+        return new Diary(student,classroom,content,writtenDate,mood);
+    }
 }
