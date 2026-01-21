@@ -134,7 +134,15 @@ public class SecurityConfig {
         //경로별 인가 작업
         http
                 .authorizeHttpRequests((auth) -> auth
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/login", "/", "/api/v1/members/**").permitAll()
+                        .requestMatchers("/api/v1/**").permitAll()
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/webjars/**"
+                        ).permitAll()
                         .anyRequest().authenticated());
 
         //세션 설정
