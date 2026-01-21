@@ -9,9 +9,7 @@ type TrackInfo = {
 };
 
 // 서버 URL 설정 (상단 고정)
-const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
-    ? "http://localhost:6080/"
-    : `https://${window.location.hostname}/api/`;
+const APPLICATION_SERVER_URL = "http://localhost:8080/api";
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}/livekit/`;
@@ -36,7 +34,7 @@ const ConsultingPage = () => {
     const userRole: 'teacher' | 'parent' = "teacher";
 
     async function getToken(roomName: string, participantName: string) {
-        const response = await fetch(APPLICATION_SERVER_URL + "token", {
+        const response = await fetch(`${APPLICATION_SERVER_URL}/token`, { 
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ roomName, participantName })
