@@ -93,8 +93,29 @@ const ConsultingPage = () => {
         if (!room) return;
 
         const nextMuted = !isMuted;
-        await room.localParticipant.setMicrophoneEnabled(!nextMuted);
-        setIsMuted(nextMuted);
+        
+        try {
+            // 1. UI 먼저 반영
+            setIsMuted(nextMuted);
+            
+            // 2. 실제 마이크 제어
+            await room.localParticipant.setMicrophoneEnabled(!nextMuted);
+
+            // [수정] 트랙 상태 동기화 (녹음 재시작을 위해 필수)
+            if (nextMuted) {
+                // 음소거 시: 트랙 상태 비우기 -> useAudioRecorder가 녹음 안전하게 중지함
+                setAudioStreamTrack(undefined);
+            } else {
+                // 음소거 해제 시: 새로 생성된 트랙을 가져와서 상태 업데이트 -> 녹음 재시작됨
+                const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.audioTrack;
+                if (audioTrack?.mediaStreamTrack) {
+                    setAudioStreamTrack(audioTrack.mediaStreamTrack);
+                }
+            }
+        } catch (error) {
+            console.error("음소거 전환 실패:", error);
+            setIsMuted(isMuted);
+        }
     }, [room, isMuted]);
 
     const toggleCamera = useCallback(() => {
