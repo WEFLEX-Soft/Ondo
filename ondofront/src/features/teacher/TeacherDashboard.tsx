@@ -9,14 +9,39 @@ import {
   ChevronRight,
   PenLine,
   MessageCircle,
+  X,
+  Check,
+  User,
+  Folder,
+  Tag,
+  ChevronDown,
 } from 'lucide-react';
 
 // 테스트용 온도 설정
 const MOCK_TEMP = 36.5;
 
+// 테스트용 학생 데이터
+const MOCK_STUDENTS = [
+  { id: 1, name: '김도윤' },
+  { id: 2, name: '이서윤' },
+  { id: 3, name: '박지호' },
+];
+
 export default function TeacherDashboard() {
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // 모달 상태 관리 (true면 열림, false면 닫힘)
+  const [isQuickRecordOpen, setIsQuickRecordOpen] = useState(false);
+  const [recordContent, setRecordContent] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState('1');
+
+  // 카테고리 및 태그 상태
+  const [selectedCategory, setSelectedCategory] = useState('교우관계');
+  const [selectedTag, setSelectedTag] = useState('긍정');
+
+  const CATEGORIES = ['교우관계', '학습태도', '생활습관', '건강/신체'];
+  const TAGS = ['긍정', '성장', '지도', '재능'];
 
   // 실시간 시계 설정
   useEffect(() => {
@@ -37,6 +62,20 @@ export default function TeacherDashboard() {
       minute: '2-digit',
       second: '2-digit',
     });
+  };
+
+  // 저장 핸들러
+  const handleSaveRecord = () => {
+    if (!recordContent.trim()) {
+      alert('내용을 입력해주세요!');
+      return;
+    }
+    // TODO: 여기에 실제 저장 API 호출 로직 추가해야함
+    alert(
+      `✅ 저장 완료!\n[${selectedCategory}/${selectedTag}] ${recordContent}`,
+    );
+    setRecordContent(''); // 내용 초기화
+    setIsQuickRecordOpen(false); // 모달 닫기
   };
 
   // 온도에 따른 테마 결정 함수
@@ -72,8 +111,127 @@ export default function TeacherDashboard() {
   const TempIcon = theme.icon;
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* 상단 인사말 영역 */}
+    <div className="relative space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* =========================================================
+          빠른 기록 모달 (Overlay)
+          - isQuickRecordOpen이 true일 때만 화면에 나타납니다.
+         ========================================================= */}
+      {isQuickRecordOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+          {/* max-w-xl: 너무 넓지도 좁지도 않은 적당한 크기 */}
+          <div className="bg-white w-full max-w-xl p-6 rounded-3xl shadow-2xl scale-100 animate-in zoom-in-95 duration-200">
+            {/* 헤더 */}
+            <div className="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
+              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <PenLine className="text-orange-500" size={24} /> 빠른 관찰 기록
+              </h3>
+              <button
+                onClick={() => setIsQuickRecordOpen(false)}
+                className="p-2 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* 내용 영역 */}
+            <div className="space-y-4">
+              {/* Row 1: 학생 선택 (작게) + 구분선 + 카테고리 (가로배치) */}
+              <div className="flex items-center gap-4">
+                {/* 학생 선택: w-36 (고정폭) */}
+                <div className="relative w-36 shrink-0">
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">
+                    <User size={16} />
+                  </div>
+                  <select
+                    value={selectedStudent}
+                    onChange={(e) => setSelectedStudent(e.target.value)}
+                    className="w-full pl-9 pr-8 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-200 outline-none font-bold text-gray-700 appearance-none cursor-pointer hover:bg-gray-100 transition-colors"
+                  >
+                    {MOCK_STUDENTS.map((student) => (
+                      <option key={student.id} value={student.id}>
+                        {student.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  />
+                </div>
+
+                {/* 세로 구분선 */}
+                <div className="w-px h-8 bg-gray-200 shrink-0"></div>
+
+                {/* 카테고리 (가로 스크롤 가능) */}
+                <div className="flex-1 flex gap-2 overflow-x-auto no-scrollbar items-center">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                        selectedCategory === cat
+                          ? 'bg-orange-100 text-orange-600 ring-1 ring-orange-200'
+                          : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 2: 태그 선택 (알록달록한 스타일 복구) */}
+              <div className="flex items-center gap-2">
+                <Tag size={16} className="text-gray-400 shrink-0" />
+                <div className="flex flex-wrap gap-2">
+                  {TAGS.map((tag) => (
+                    <button
+                      key={tag}
+                      onClick={() => setSelectedTag(tag)}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-full transition-all ${
+                        selectedTag === tag
+                          ? 'bg-indigo-100 text-indigo-600 ring-1 ring-indigo-200'
+                          : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Row 3: 텍스트 입력 */}
+              <div>
+                <textarea
+                  value={recordContent}
+                  onChange={(e) => setRecordContent(e.target.value)}
+                  className="w-full h-40 p-5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-orange-200 outline-none resize-none text-base placeholder:text-gray-400 leading-relaxed"
+                  placeholder="학생의 특이사항이나 관찰 내용을 메모하세요..."
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* 푸터 */}
+            <div className="flex justify-end gap-3 mt-6 pt-2">
+              <button
+                onClick={() => setIsQuickRecordOpen(false)}
+                className="px-6 py-3 text-gray-500 font-bold hover:bg-gray-100 rounded-xl transition-colors"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleSaveRecord}
+                className="px-8 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-lg shadow-orange-500/20 transition-all flex items-center justify-center gap-2"
+              >
+                <Check size={18} /> 기록 저장
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 상단 인사말 */}
       <div className="flex justify-between items-end px-1">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
@@ -119,9 +277,8 @@ export default function TeacherDashboard() {
         <div className="md:col-span-4 bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col">
           <h3 className="text-lg font-bold text-gray-900 mb-4">빠른 업무</h3>
           <div className="flex-1 grid grid-cols-2 gap-3">
-            {/* 관찰일지 버튼 */}
             <button
-              onClick={() => navigate('/teacher/records')}
+              onClick={() => setIsQuickRecordOpen(true)}
               className="w-full flex flex-col items-center justify-center gap-2 p-3 bg-gray-50 rounded-2xl hover:bg-orange-50 hover:text-orange-600 transition-all border border-transparent hover:border-orange-100 group text-center"
             >
               <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-600 group-hover:text-orange-500">
