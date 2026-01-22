@@ -9,7 +9,9 @@ type TrackInfo = {
 };
 
 // 서버 URL 설정 (상단 고정)
-const APPLICATION_SERVER_URL = "http://localhost:8080/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
+const APPLICATION_SERVER_URL = `${API_BASE_URL}/api`;
+
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}/livekit/`;
