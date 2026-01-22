@@ -9,7 +9,9 @@ type TrackInfo = {
 };
 
 // 서버 URL 설정 (상단 고정)
-const APPLICATION_SERVER_URL = "http://localhost:8080/api";
+const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
+    ? "http://localhost:8080/api"   // 로컬 → localhost:8080
+    : `https://${window.location.hostname}/api`;  // 배포 → 도메인/api
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}/livekit/`;
