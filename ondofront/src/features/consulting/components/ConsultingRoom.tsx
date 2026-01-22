@@ -68,7 +68,7 @@ export const ConsultingRoom = ({
                             교사 (나)
                         </div>
                         {isMuted && (
-                            <div className="absolute top-3 right-3 bg-red-500 text-white p-1.5 rounded-full shadow-lg">
+                            <div className="absolute top-3 right-3 bg-red-500 text-white p-1.5 rounded-full shadow-lg z-50">
                                 🔇
                             </div>
                         )}
