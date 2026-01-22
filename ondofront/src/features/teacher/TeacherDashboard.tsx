@@ -1,3 +1,5 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import {
   Smile,
@@ -6,15 +8,37 @@ import {
   Calendar,
   ChevronRight,
   PenLine,
+  MessageCircle,
 } from 'lucide-react';
 
 // 테스트용 온도 설정
-const MOCK_TEMP = 35.0;
-// 37.2 -> 따뜻함(주황)
-// 36.0 -> 보통(초록)
-// 34.0 -> 차가움(파랑)
+const MOCK_TEMP = 36.5;
 
 export default function TeacherDashboard() {
+  const navigate = useNavigate();
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // 실시간 시계 설정
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // 날짜/시간 포맷팅 함수
+  const formatDate = (date: Date) => {
+    return date.toLocaleString('ko-KR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  };
+
   // 온도에 따른 테마 결정 함수
   const getTempTheme = (temp: number) => {
     if (temp >= 36.5) {
@@ -49,17 +73,19 @@ export default function TeacherDashboard() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-end">
+      {/* 상단 인사말 영역 */}
+      <div className="flex justify-between items-end px-1">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            반가워요, 김싸피 선생님!
+            안녕하세요, 김싸피 선생님!
           </h1>
           <p className="text-gray-500 mt-1">
             오늘도 아이들과 따뜻한 하루 보내세요.
           </p>
         </div>
+        {/* 실시간 시계 표시 */}
         <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full shadow-sm border border-gray-100">
-          📅 2026년 1월 21일 (수)
+          🕒 {formatDate(currentTime)}
         </div>
       </div>
 
@@ -89,24 +115,46 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        {/* 빠른 기록 */}
+        {/* 빠른 기록 & 상담 */}
         <div className="md:col-span-4 bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col">
-          <h3 className="text-lg font-bold text-gray-900 mb-4">빠른 기록</h3>
-          <div className="flex-1 flex flex-col gap-3">
-            <button className="flex-1 w-full flex flex-col items-center justify-center gap-3 p-4 bg-gray-50 rounded-2xl hover:bg-primary-50 hover:text-primary-600 transition-all border border-transparent hover:border-primary-100 group">
-              <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform text-gray-600 group-hover:text-primary-500">
-                <PenLine size={28} />
+          <h3 className="text-lg font-bold text-gray-900 mb-4">빠른 업무</h3>
+          <div className="flex-1 grid grid-cols-2 gap-3">
+            {/* 관찰일지 버튼 */}
+            <button
+              onClick={() => navigate('/teacher/records')}
+              className="w-full flex flex-col items-center justify-center gap-2 p-3 bg-gray-50 rounded-2xl hover:bg-orange-50 hover:text-orange-600 transition-all border border-transparent hover:border-orange-100 group text-center"
+            >
+              <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-600 group-hover:text-orange-500">
+                <PenLine size={24} />
               </div>
-              <span className="text-base font-semibold">관찰일지 작성하기</span>
-              <span className="text-xs text-gray-400 group-hover:text-primary-400">
-                아이들의 변화를 기록해요
-              </span>
+              <div>
+                <span className="block text-sm font-bold text-gray-800 group-hover:text-orange-700">
+                  관찰 기록
+                </span>
+                <span className="text-xs text-gray-400">특이사항 작성</span>
+              </div>
+            </button>
+
+            {/* 상담 관리 버튼 */}
+            <button
+              onClick={() => navigate('/teacher/counseling')}
+              className="w-full flex flex-col items-center justify-center gap-2 p-3 bg-gray-50 rounded-2xl hover:bg-indigo-50 hover:text-indigo-600 transition-all border border-transparent hover:border-indigo-100 group text-center"
+            >
+              <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-600 group-hover:text-indigo-500">
+                <MessageCircle size={24} />
+              </div>
+              <div>
+                <span className="block text-sm font-bold text-gray-800 group-hover:text-indigo-700">
+                  상담 관리
+                </span>
+                <span className="text-xs text-gray-400">일정 및 화상</span>
+              </div>
             </button>
           </div>
         </div>
 
-        {/* 일정 & 기분 상태 */}
-        <div className="md:col-span-7 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+        {/* 일정 영역 */}
+        <div className="md:col-span-8 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Calendar className="text-primary-500" size={20} />
@@ -156,56 +204,38 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        <div className="md:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-bold text-gray-900">
+        {/* 기분 상태*/}
+        <div className="md:col-span-4 bg-white rounded-3xl p-5 shadow-sm border border-gray-100 flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-gray-900">
               아이들 기분 상태
             </h3>
             <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-md">
               총 24명
             </span>
           </div>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-2 rounded-xl hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="bg-red-50 p-2.5 rounded-full text-red-500">
-                  <Frown size={20} />
-                </div>
-                <span className="text-sm font-medium text-gray-700">
-                  도움이 필요해요
-                </span>
-              </div>
-              <span className="font-bold text-red-500 text-lg">2</span>
+
+          <div className="flex-1 grid grid-cols-3 gap-3">
+            <div className="flex flex-col items-center justify-center bg-green-50 rounded-2xl p-2 gap-1 hover:bg-green-100 transition-colors cursor-pointer group">
+              <Smile className="text-green-500 mb-1" size={32} />
+              <span className="text-xs font-bold text-green-600">좋았어!</span>
+              <span className="text-xl font-extrabold text-green-700">14</span>
             </div>
-            <div className="flex items-center justify-between p-2 rounded-xl hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="bg-yellow-50 p-2.5 rounded-full text-yellow-500">
-                  <Meh size={20} />
-                </div>
-                <span className="text-sm font-medium text-gray-700">
-                  보통이에요
-                </span>
-              </div>
-              <span className="font-bold text-yellow-500 text-lg">8</span>
+
+            <div className="flex flex-col items-center justify-center bg-yellow-50 rounded-2xl p-2 gap-1 hover:bg-yellow-100 transition-colors cursor-pointer group">
+              <Meh className="text-yellow-500 mb-1" size={32} />
+              <span className="text-xs font-bold text-yellow-600 whitespace-nowrap">
+                그냥 그랬어
+              </span>
+              <span className="text-xl font-extrabold text-yellow-700">8</span>
             </div>
-            <div className="flex items-center justify-between p-2 rounded-xl hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="bg-green-50 p-2.5 rounded-full text-green-500">
-                  <Smile size={20} />
-                </div>
-                <span className="text-sm font-medium text-gray-700">
-                  기분이 좋아요
-                </span>
-              </div>
-              <span className="font-bold text-green-500 text-lg">14</span>
+
+            <div className="flex flex-col items-center justify-center bg-blue-50 rounded-2xl p-2 gap-1 hover:bg-blue-100 transition-colors cursor-pointer group">
+              <Frown className="text-blue-500 mb-1" size={32} />
+              <span className="text-xs font-bold text-blue-600">속상했어</span>
+              <span className="text-xl font-extrabold text-blue-700">2</span>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            className="w-full mt-4 text-gray-500 hover:text-primary-600 hover:bg-primary-50"
-          >
-            자세히 보기
-          </Button>
         </div>
       </div>
     </div>

@@ -15,8 +15,8 @@ import {
   PenTool,
   UserCircle,
   // 학부모
-  Baby,
   CalendarDays,
+  House,
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -42,10 +42,10 @@ export const Sidebar = () => {
     roleLabel = 'Parents';
     menuTitle = 'My Child';
     menus = [
-      { name: '홈 (내 아이)', path: '/parent', icon: Baby },
-      { name: '알림장 확인', path: '/parent/notices', icon: Bell },
-      { name: '상담 신청', path: '/parent/counseling', icon: MessageCircle },
-      { name: '일정/식단', path: '/parent/schedule', icon: CalendarDays },
+      { name: '대시보드', path: '/parent', icon: House },
+      // { name: '알림장 확인', path: '/parent/notices', icon: Bell },
+      // { name: '상담 신청', path: '/parent/counseling', icon: MessageCircle },
+      { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
       { name: '화상 상담', path: '/parent/video', icon: Video },
     ];
   } else {
