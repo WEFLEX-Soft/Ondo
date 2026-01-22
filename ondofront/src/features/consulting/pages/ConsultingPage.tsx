@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect} from "react";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
 import { ConsultingRoom } from "../components/ConsultingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
@@ -17,6 +17,11 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     : `wss://${window.location.hostname}/livekit/`;
 
 const ConsultingPage = () => {
+    useEffect(() => {
+        if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
+            window.location.href = window.location.href.replace('http:', 'https:');
+        }
+    }, []);
     const [room, setRoom] = useState<Room | undefined>(undefined);
     const [localTrack, setLocalTrack] = useState<LocalVideoTrack | undefined>(undefined);
     const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
