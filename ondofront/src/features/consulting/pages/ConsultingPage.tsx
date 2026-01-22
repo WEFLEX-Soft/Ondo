@@ -19,7 +19,7 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
 const ConsultingPage = () => {
     useEffect(() => {
         if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
-            window.location.href = window.location.href.replace('http:', 'https:');
+            window.location.href = `https://${window.location.hostname}${window.location.pathname}`;
         }
     }, []);
     const [room, setRoom] = useState<Room | undefined>(undefined);
