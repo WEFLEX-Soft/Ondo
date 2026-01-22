@@ -1,8 +1,10 @@
 package com.ondo.ondoback.repository;
 
 import com.ondo.ondoback.domain.Classroom;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -27,4 +29,8 @@ public interface ClassroomRepository extends JpaRepository<Classroom, Long> {
         where t.id = :teacherId
     """)
     Optional<Classroom> findByTeacherIdFetchTeacher(@Param("teacherId") Long teacherId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Classroom c where c.id = :id")
+    Classroom lockById(@Param("id") Long id);
 }
