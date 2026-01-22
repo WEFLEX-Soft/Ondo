@@ -34,6 +34,8 @@ out/
 /.nb-gradle/
 
 ### VS Code ###
+ssafy-web.log.*
+
 .vscode/
 
 .env
