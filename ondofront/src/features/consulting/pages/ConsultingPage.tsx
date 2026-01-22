@@ -2,13 +2,15 @@ import { useState, useCallback } from "react";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
 import { ConsultingRoom } from "../components/ConsultingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+// [필수] 방금 만든 결과 페이지 컴포넌트 import
+import { ConsultingResultPage } from "./ConsultingResultPage";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
     participantIdentity: string;
 };
 
-// 서버 URL 설정 (상단 고정)
+// 서버 URL 설정 (배포/로컬 자동 감지)
 const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
 const APPLICATION_SERVER_URL = `${API_BASE_URL}/api`;
 
@@ -22,8 +24,8 @@ const ConsultingPage = () => {
     const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
     const [audioStreamTrack, setAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
     const { isRecording, stopRecording, recordingTime } = useAudioRecorder(audioStreamTrack);
+    
     const [participantName, setParticipantName] = useState<string>(() => {
-        // 렌더링될 때 딱 한 번만 실행되어 초기값을 만듭니다.
         const num = Math.floor(Math.random() * 100);
         return `Participant${num}`;
     });
@@ -32,7 +34,10 @@ const ConsultingPage = () => {
     const [isCameraOff, setIsCameraOff] = useState(false);
     const [memo, setMemo] = useState("");
     
-    // 실제 서비스에서는 유저 정보에서 role을 가져와야 함 (임시 고정)
+    // [상태] 상담 종료 후 결과 페이지 표시 여부
+    const [showResultPage, setShowResultPage] = useState(false);
+    
+    // 실제 서비스에서는 유저 정보에서 role을 가져와야 함
     const userRole: 'teacher' | 'parent' = "teacher";
 
     async function getToken(roomName: string, participantName: string) {
@@ -46,6 +51,9 @@ const ConsultingPage = () => {
     }
 
     async function joinRoom() {
+        // [수정] 방 이름 입력 필수 체크
+        if (!roomName) return alert("상담방 이름을 입력해주세요.");
+
         const room = new Room();
         setRoom(room);
 
@@ -58,7 +66,8 @@ const ConsultingPage = () => {
         });
 
         try {
-            const token = await getToken("test-room", participantName);
+            // [수정] 하드코딩된 "test-room" 제거 -> 사용자 입력 roomName 사용
+            const token = await getToken(roomName, participantName);
             await room.connect(LIVEKIT_URL, token);
             await room.localParticipant.enableCameraAndMicrophone();
             
@@ -69,44 +78,48 @@ const ConsultingPage = () => {
             if (audioTrack?.mediaStreamTrack) setAudioStreamTrack(audioTrack.mediaStreamTrack);
         } catch (error) {
             console.error("Join Room Error:", error);
-            leaveRoom();
+            alert("상담실 접속에 실패했습니다.");
+            leaveRoom(); // 에러 시 퇴장 처리
         }
     }
 
+    // [수정] 상담 종료 버튼 클릭 시 실행
     const leaveRoom = async () => {
         if (userRole === "teacher" && isRecording) {
+            // 교사이고 녹음 중이면 -> 녹음 중지 후 결과 페이지로 이동
             stopRecording(true, memo);
-            await new Promise(resolve => setTimeout(resolve, 800));
-        } else if (isRecording) {
-            stopRecording(false);
+            setShowResultPage(true); 
+        } else {
+            // 그 외에는 바로 완전 퇴장
+            finalExit();
         }
+    };
 
+    // [추가] 진짜 퇴장 및 초기화 (결과 페이지에서 '저장' 누를 때 실행)
+    const finalExit = async () => {
+        if (isRecording) stopRecording(false);
         await room?.disconnect();
+        
+        // 모든 상태 초기화
         setRoom(undefined);
         setLocalTrack(undefined);
         setRemoteTracks([]);
         setAudioStreamTrack(undefined);
         setMemo("");
+        setShowResultPage(false); // 결과 페이지 닫기
     };
 
     const toggleMute = useCallback(async () => {
         if (!room) return;
-
         const nextMuted = !isMuted;
-        
         try {
-            // 1. UI 먼저 반영
             setIsMuted(nextMuted);
-            
-            // 2. 실제 마이크 제어
             await room.localParticipant.setMicrophoneEnabled(!nextMuted);
 
-            // [수정] 트랙 상태 동기화 (녹음 재시작을 위해 필수)
+            // 음소거 시 트랙 동기화 (녹음 재시작 문제 해결)
             if (nextMuted) {
-                // 음소거 시: 트랙 상태 비우기 -> useAudioRecorder가 녹음 안전하게 중지함
                 setAudioStreamTrack(undefined);
             } else {
-                // 음소거 해제 시: 새로 생성된 트랙을 가져와서 상태 업데이트 -> 녹음 재시작됨
                 const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.audioTrack;
                 if (audioTrack?.mediaStreamTrack) {
                     setAudioStreamTrack(audioTrack.mediaStreamTrack);
@@ -123,6 +136,18 @@ const ConsultingPage = () => {
         setIsCameraOff(!isCameraOff);
     }, [room, isCameraOff]);
 
+
+    // [추가] 1. 결과 페이지 렌더링 (최우선 순위)
+    if (showResultPage) {
+        return (
+            <ConsultingResultPage 
+                onSave={finalExit} 
+                initialMemo={memo} 
+            />
+        );
+    }
+
+    // [기존] 2. 입장 전 대기 화면
     if (!room) {
         return (
             <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
@@ -141,6 +166,7 @@ const ConsultingPage = () => {
                             <input 
                                 className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" 
                                 value={roomName} onChange={(e) => setRoomName(e.target.value)}
+                                placeholder="예: 김철수"
                             />
                         </div>
                         <button 
@@ -155,6 +181,7 @@ const ConsultingPage = () => {
         );
     }
 
+    // [기존] 3. 상담 진행 화면 (ConsultingRoom)
     return (
         <ConsultingRoom
             room={room}
@@ -169,7 +196,7 @@ const ConsultingPage = () => {
             userRole={userRole}
             onToggleCamera={toggleCamera}
             onToggleMute={toggleMute}
-            onLeaveRoom={leaveRoom}
+            onLeaveRoom={leaveRoom} // 수정된 leaveRoom 전달
             onMemoChange={setMemo}
         />
     );
