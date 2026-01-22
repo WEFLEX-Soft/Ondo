@@ -6,6 +6,8 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import TeacherDashboard from '@/features/teacher/TeacherDashboard';
 import StudentDashboard from '@/features/student/StudentDashboard';
 import ParentDashboard from '@/features/parent/ParentDashboard';
+import StudentManagementPage from '@/features/teacher/pages/StudentManagementPage';
+import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPage';
 
 const MainSelection = () => (
   <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
@@ -83,13 +85,13 @@ function App() {
       {/* 교사 */}
       <Route path="/teacher" element={<DashboardLayout />}>
         <Route index element={<TeacherDashboard />} />
-        <Route path="students" element={<div>학생 관리 페이지</div>} />
-        <Route path="records" element={<div>기록 관리 페이지</div>} />
+        <Route path="students" element={<StudentManagementPage />} />
+        <Route path="records" element={<ObservationRecordPage />} />
         <Route path="counseling" element={<div>상담 관리 페이지</div>} />
         <Route path="settings" element={<div>반 설정 페이지</div>} />
         <Route path="consulting" element={<ConsultingPage />} />
       </Route>
-      
+
       {/* 학생 */}
       <Route path="/student" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
@@ -106,6 +108,6 @@ function App() {
       </Route>
     </Routes>
   );
-} 
+}
 
 export default App;

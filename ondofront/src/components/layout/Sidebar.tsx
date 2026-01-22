@@ -55,11 +55,11 @@ export const Sidebar = () => {
     menuTitle = 'Class Menu';
     menus = [
       { name: '대시보드', path: '/teacher', icon: LayoutGrid },
-      { name: '우리 반 학생', path: '/teacher/students', icon: Users },
+      { name: '학생 관리', path: '/teacher/students', icon: Users },
       { name: '관찰 및 기록', path: '/teacher/records', icon: ClipboardList },
       { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
-      { name: '반 설정', path: '/teacher/settings', icon: Settings },
       { name: '화상 상담', path: '/teacher/consulting', icon: Video },
+      { name: '반 설정', path: '/teacher/settings', icon: Settings },
     ];
   }
 
