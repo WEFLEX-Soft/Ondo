@@ -1,0 +1,43 @@
+package com.ondo.ondoback.controller;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.request.DiaryCreateRequest;
+import com.ondo.ondoback.dto.response.DiariesResponse;
+import com.ondo.ondoback.dto.response.DiaryResponse;
+import com.ondo.ondoback.dto.response.StudentInfoResponse;
+import com.ondo.ondoback.service.StudentService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+
+@RestController
+@RequestMapping("/api/v1/students")
+@RequiredArgsConstructor
+public class StudentController {
+
+    private final StudentService studentService;
+
+    @GetMapping("/{classroomId}/me")
+    public ResponseEntity<ApiResponse<StudentInfoResponse>> myInfo(@PathVariable Long classroomId, Authentication authentication) {
+        Long myId = 1L; // TODO auth
+        ApiResponse<StudentInfoResponse> res = studentService.myInfo(classroomId, myId);
+        return ResponseEntity.status(res.isSuccess() ? 200 : 403).body(res);
+    }
+
+    @GetMapping("/{classroomId}/me/diary")
+    public ResponseEntity<ApiResponse<DiariesResponse>> myDiaries(@PathVariable Long classroomId, Authentication authentication) {
+        Long myId = 12L;
+        ApiResponse<DiariesResponse> res = studentService.myDiaries(classroomId, myId);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/{classroomId}/me/diary")
+    public ResponseEntity<ApiResponse<DiaryResponse>> writeDiary(@PathVariable Long classroomId, @RequestBody @Valid DiaryCreateRequest req, Authentication authentication ){
+        Long myId = 12L;
+        ApiResponse<DiaryResponse> res = studentService.writeDiary(classroomId, myId, req);
+        return ResponseEntity.ok(res);
+    }
+}

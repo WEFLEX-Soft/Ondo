@@ -18,7 +18,7 @@ bin/
 !**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
-.idea
+*.idea
 *.iws
 *.iml
 *.ipr
@@ -33,7 +33,11 @@ out/
 /nbdist/
 /.nb-gradle/
 
+*.log
+
 ### VS Code ###
+ssafy-web.log.*
+ssafy-web.*
 .vscode/
 
 .env

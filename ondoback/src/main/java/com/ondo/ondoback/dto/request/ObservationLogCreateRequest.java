@@ -1,0 +1,21 @@
+package com.ondo.ondoback.dto.request;
+
+import com.ondo.ondoback.domain.enums.ObservationCategory;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+
+import java.time.LocalDate;
+
+@Getter
+public class ObservationLogCreateRequest {
+
+    @NotBlank
+    private String content;
+
+    @NotNull
+    private LocalDate observationDate;
+
+    @NotNull
+    private ObservationCategory category;
+}

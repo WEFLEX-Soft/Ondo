@@ -1,0 +1,56 @@
+package com.ondo.ondoback.controller;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.request.CreateClassRequest;
+import com.ondo.ondoback.dto.response.ClassStudentsResponse;
+import com.ondo.ondoback.dto.response.ClassroomResponse;
+import com.ondo.ondoback.dto.response.MyClassroomsResponse;
+import com.ondo.ondoback.service.ClassService;
+import com.ondo.ondoback.service.StudentService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/classrooms")
+@RequiredArgsConstructor
+public class ClassController {
+
+    private final ClassService classService;
+    private final StudentService studentService;
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<MyClassroomsResponse>> getMyClassrooms(Authentication authentication) {
+        Long myId = 1L; // TODO: auth에서 추출
+        MyClassroomsResponse data = classService.getMyClassrooms(myId);
+        return ResponseEntity.ok(ApiResponse.ok(data));
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createClassRoom(@RequestBody @Valid CreateClassRequest dto, Authentication authentication) {
+        Long myId = 1L; // TODO: auth에서
+        ClassroomResponse data = classService.createClassroom(myId, dto);
+        return ResponseEntity.status(201).body(data);
+    }
+
+    // 이거 TeacherController로 넘겨야됨
+    @PostMapping("/{classId}/students")
+    public ResponseEntity<?> registStudentToClass(@PathVariable Long classId) {
+        studentService.registerStudent(classId, 12L);
+        return ResponseEntity.ok().build();
+    }
+
+    // 이거도 TeacherController로 넘겨야됨
+    @GetMapping("/{classId}/students")
+    public ResponseEntity<?> getClassStudents(@PathVariable Long classId, Authentication authentication) {
+        Long myId = 1L; // TODO auth
+        List<ClassStudentsResponse> data = classService.getClassStudents(myId, classId);
+        return ResponseEntity.ok(data);
+    }
+}
