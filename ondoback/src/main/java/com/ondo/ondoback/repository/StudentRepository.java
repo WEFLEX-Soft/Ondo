@@ -18,9 +18,37 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query("select distinct s.classroom from Student s where s.member.id in :memberIds")
     List<Classroom> findClassroomsByMemberIds(@Param("memberIds") Collection<Long> memberIds);
 
-    @Query("select s.classroom.id from Student s where s.member.id = :memberId")
-    Optional<Long> findClassroomIdByMemberId(@Param("memberId") Long memberId);
+    @Query("select s.classroom.id from Student s where s.id = :studentId")
+    Optional<Long> findClassroomIdByStudnetId(@Param("studentId") Long studentId);
 
     @Query("select s.member.id from Student s where s.classroom.id = :classroomId and s.member is not null")
     List<Long> findMemberIdsByClassroomId(@Param("classroomId") Long classroomId);
+
+    @Query("""
+        select s
+        from Student s
+        left join fetch s.member
+        where s.classroom.id = :classroomId
+    """)
+    List<Student> findByClassroomIdWithMember(@Param("classroomId") Long classroomId);
+
+    @Query("""
+        select s
+        from Student s
+        where s.id = :studentId
+          and s.classroom.id = :classroomId
+    """)
+    Optional<Student> findByIdAndClassroomId(
+            @Param("studentId") Long studentId,
+            @Param("classroomId") Long classroomId
+    );
+
+    @Query("""
+        select s
+        from Student s
+        where s.member.id = :memberId
+          and s.classroom.id = :classroomId
+    """)
+    Optional<Student> findStudent(@Param("memberId") Long memberId,
+                                  @Param("classroomId") Long classroomId);
 }

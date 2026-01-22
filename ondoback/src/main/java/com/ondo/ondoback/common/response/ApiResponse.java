@@ -4,17 +4,22 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 @Getter
-@AllArgsConstructor
 public class ApiResponse<T> {
-    private int status;
-    private String message;
-    private T result;
+    private final boolean success;
+    private final String message;
+    private final T data;
 
-    public static <T> ApiResponse<T> ok(T result) {
-        return new ApiResponse<>(200, "Success", result);
+    private ApiResponse(boolean success, String message, T data) {
+        this.success = success;
+        this.message = message;
+        this.data = data;
     }
 
-    public static ApiResponse<Void> ok() {
-        return new ApiResponse<>(200, "Success", null);
+    public static <T> ApiResponse<T> ok(T data) {
+        return new ApiResponse<>(true, null, data);
+    }
+
+    public static <T> ApiResponse<T> fail(String message) {
+        return new ApiResponse<>(false, message, null);
     }
 }
