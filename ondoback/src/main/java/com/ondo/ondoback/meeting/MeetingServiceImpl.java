@@ -13,26 +13,18 @@ import java.util.UUID;
 public class MeetingServiceImpl implements MeetingService {
 
     private final MeetingRepository repo;
+    private final S3Uploader s3Uploader;  // S3 업로더 추가
 
     @Override
     public long save(MultipartFile file, String memo) {
-
-        // 새 파일명 생성 (날짜, UUID)
-        String originalName = file.getOriginalFilename();
-        String datePath = LocalDate.now()
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-        String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
-
-        // S3 key 구성 (S3에 저장되는 이름)
+        // 파일명 생성
         String s3Key = "records/" + newFileName;
 
-        // S3 업로드 (TODO: S3 연동 시 활성화)
-        // s3Uploader.upload(file, s3Key);
+        // S3에 실제 파일 업로드
+        s3Uploader.upload(file, s3Key)
 
-        // DB 저장
+        // DB에 메타데이터 저장
         Meeting meeting = Meeting.create(memo, originalName, s3Key);
-
-        Meeting saved = repo.save(meeting);
-        return saved.getId();
+        return repo.save(meeting).getId();
     }
 }

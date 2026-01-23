@@ -38,6 +38,9 @@ dependencies {
     // ===== LiveKit (WebRTC) =====
     implementation 'io.livekit:livekit-server:0.8.2'
 
+    // AWS S3
+    implementation 'org.springframework.cloud:spring-cloud-starter-aws:2.2.6.RELEASE'
+
     // ===== 운영/헬스체크 =====
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
