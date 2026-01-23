@@ -1,0 +1,125 @@
+import { useState, useCallback, useRef, useEffect } from 'react'; // memo import는 필요없어 제거했습니다.
+
+interface AudioRecorderConfig {
+    onFileSaved?: (blob: Blob, filename: string) => void;
+    meetingId?: string;
+    studentId?: string;
+}
+
+export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, config?: AudioRecorderConfig) => {
+    const [isRecording, setIsRecording] = useState(false);
+    const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
+    const [seconds, setSeconds] = useState(0);
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const onendedHandlerRef = useRef<(() => void) | null>(null);
+    const isUserStopRef = useRef(false);
+    const memoRef = useRef<string>(''); // 메모를 저장할 Ref
+
+    const uploadRecordingToBackend = useCallback(async (blob: Blob, filename: string) => {
+        try {
+            const formData = new FormData();
+            formData.append('file', blob, filename);
+            formData.append('memo', memoRef.current); // Ref에 저장된 최신 메모 사용
+
+            if (config?.meetingId) formData.append('meetingId', config.meetingId);
+            if (config?.studentId) formData.append('studentId', config.studentId);
+
+            const response = await fetch('/api/meeting/save', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            console.log("상담 데이터(녹음+메모) 저장 완료");
+        } catch (error) {
+            console.error("업로드 실패:", error);
+        }
+    }, [config]);
+
+    // ✅ 수정: 두 번째 인자로 memoText를 받도록 변경
+    const stopRecording = useCallback((saveFile: boolean = true, memoText: string = '') => {
+        if (recorder && recorder.state !== 'inactive') {
+            isUserStopRef.current = saveFile;
+            memoRef.current = memoText; // 전달받은 메모 업데이트
+            recorder.stop();
+        }
+    }, [recorder]);
+
+    const startRecording = useCallback(() => {
+        if (!streamTrack || streamTrack.readyState === 'ended') return;
+
+        if (onendedHandlerRef.current && streamTrack) {
+            streamTrack.removeEventListener('ended', onendedHandlerRef.current);
+        }
+
+        const stream = new MediaStream([streamTrack]);
+        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        const chunks: Blob[] = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0]; // YYYY-MM-DD 형식
+            const timestamp = today.getTime(); // 중복 방지용 숫자
+
+            // 💡 파일명 조합 (원하는 대로 수정 가능)
+            // 예: 2024-05-22_student123_171638...webm
+            const studentId = config?.studentId || 'unknown';
+            const filename = `${dateStr}_${studentId}_${timestamp}.webm`;
+
+            if (isUserStopRef.current) {
+                const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+                uploadRecordingToBackend(audioBlob, filename);
+                if (config?.onFileSaved) config.onFileSaved(audioBlob, filename);
+            }
+
+            setIsRecording(false);
+            setRecorder(null);
+            if (timerRef.current) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+            }
+        };
+
+        const endHandler = () => {
+            isUserStopRef.current = false;
+            if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        };
+
+        onendedHandlerRef.current = endHandler;
+        streamTrack.addEventListener('ended', endHandler, { once: true });
+
+        mediaRecorder.start();
+        setRecorder(mediaRecorder);
+        setIsRecording(true);
+        setSeconds(0);
+        timerRef.current = setInterval(() => setSeconds(prev => prev + 1), 1000);
+    }, [streamTrack, uploadRecordingToBackend, config]);
+
+    useEffect(() => {
+        if (streamTrack && !recorder) {
+            startRecording();
+        }
+    }, [streamTrack, recorder, startRecording]);
+
+    useEffect(() => {
+        if (!streamTrack && recorder && recorder.state === 'recording') {
+            stopRecording(false);
+        }
+    }, [streamTrack, recorder, stopRecording]);
+
+    const formatTime = () => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    };
+
+    return { 
+        isRecording, 
+        stopRecording, 
+        recordingTime: formatTime() 
+    };
+};
