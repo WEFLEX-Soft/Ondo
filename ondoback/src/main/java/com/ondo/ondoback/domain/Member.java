@@ -18,7 +18,7 @@ public class Member extends BaseTimeEntity {
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, length = 50)
     private String username;
 
     @Column(length = 20)
@@ -44,8 +44,19 @@ public class Member extends BaseTimeEntity {
         this.status = MemberStatus.ACTIVE;
     }
 
+    private Member(Long id, String email, String username, MemberRole role) {
+        this.setId(id);
+        this.email = email;
+        this.username = username;
+        this.role = role;
+    }
+
     // 정적 팩토리 메소드로 실제 객체 생성
     public static Member of(String email, String username, MemberRole role) {
         return new Member(email, username, role);
+    }
+
+    public static Member jwtOf(Long id, String email, String username, String role) {
+        return new Member(id, email, username, MemberRole.valueOf(role));
     }
 }

@@ -1,6 +1,7 @@
 package com.ondo.ondoback.dto;
 
 import com.ondo.ondoback.domain.enums.AuthProvider;
+import com.ondo.ondoback.dto.request.RegisterRequest;
 import lombok.Data;
 
 @Data

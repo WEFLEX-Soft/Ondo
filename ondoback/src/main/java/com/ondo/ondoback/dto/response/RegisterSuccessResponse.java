@@ -1,4 +1,4 @@
-package com.ondo.ondoback.dto;
+package com.ondo.ondoback.dto.response;
 
 import com.ondo.ondoback.domain.Member;
 import lombok.AccessLevel;

@@ -1,6 +1,7 @@
 package com.ondo.ondoback.service;
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
+import com.ondo.ondoback.common.constant.ApiPath;
 import com.ondo.ondoback.common.exception.DuplicateException;
 import com.ondo.ondoback.common.exception.MemberStatusException;
 import com.ondo.ondoback.common.exception.TokenException;
@@ -10,17 +11,13 @@ import com.ondo.ondoback.domain.enums.AuthProvider;
 import com.ondo.ondoback.domain.enums.MemberRole;
 import com.ondo.ondoback.domain.enums.MemberStatus;
 import com.ondo.ondoback.dto.RedisMemberDto;
-import com.ondo.ondoback.dto.RegisterRequest;
-import com.ondo.ondoback.dto.RegisterSuccessResponse;
+import com.ondo.ondoback.dto.request.RegisterRequest;
+import com.ondo.ondoback.dto.response.RegisterSuccessResponse;
 import com.ondo.ondoback.repository.AuthRepository;
 import com.ondo.ondoback.repository.MemberRepository;
 import com.ondo.ondoback.repository.TempRegisterRepository;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +36,7 @@ public class MemberServiceImpl implements MemberService {
     private final AuthRepository authRepository;
     private final PasswordEncoder passwordEncoder;
     private final TempRegisterRepository tempRegisterRepository;
-    private final JavaMailSender javaMailSender;
+    private final MailService mailService;
     private final TemplateEngine templateEngine;
     private final MemberRepository memberRepository;
 
@@ -60,7 +57,7 @@ public class MemberServiceImpl implements MemberService {
 
         // email 인증 요청
         /** Link 는 상황봐서 수정해야함 */
-        String link = "http://localhost:8080/api/v1/members/verify?token=" + code;
+        String link = "http://localhost:8080" + ApiPath.V1 + "/members/verify?token=" + code;
         sendVerificationLink(request.getEmail(), link);
 
     }
@@ -73,32 +70,15 @@ public class MemberServiceImpl implements MemberService {
     private Optional<Member> validateMember(String email) {
         return memberRepository.findByEmail(email)
                 .map(m -> {
-                    if (m.getStatus() == MemberStatus.WITHDRAWN)
-                        throw new MemberStatusException("이미 탈퇴한 회원입니다.");
-                    else if (m.getStatus() == MemberStatus.BANNED)
-                        throw new MemberStatusException("정지당한 회원입니다.");
+                    if (m.getStatus() == MemberStatus.WITHDRAWN) {
+                        log.error("This account has been withdrawn.");
+                        throw new MemberStatusException("This account has been withdrawn.");
+                    } else if (m.getStatus() == MemberStatus.BANNED) {
+                        log.error("This account has been banned.");
+                        throw new MemberStatusException("This account has been banned.");
+                    }
                     return m;
                 });
-    }
-
-    private void sendEmail(String toEmail, String subject, String body) {
-
-        MimeMessage mimeMessage = javaMailSender.createMimeMessage();
-
-        try {
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, "UTF-8");
-
-            helper.setTo(toEmail);
-            helper.setSubject(subject);
-            helper.setText(body, true);
-
-            javaMailSender.send(mimeMessage);
-            log.info("Email sent to: {}", toEmail);
-
-        } catch (MessagingException e) {
-            log.error("Failed to send email", e);
-            throw new RuntimeException("이메일 발송에 실패했습니다.");
-        }
     }
 
     private void sendVerificationLink(String toEmail, String link) {
@@ -107,13 +87,16 @@ public class MemberServiceImpl implements MemberService {
         Context context = new Context();
         context.setVariable("link", link);
         String htmlContent = templateEngine.process("mail-auth", context);
-        sendEmail(toEmail, subject, htmlContent);
+        mailService.sendEmail(toEmail, subject, htmlContent);
     }
 
     @Override
     public RegisterSuccessResponse register(String token) {
-        RedisMemberDto memberDto = tempRegisterRepository.findByCode(token)
-                .orElseThrow(() -> new TokenException("토큰 값이 유효하지 않습니다."));
+        RedisMemberDto memberDto = tempRegisterRepository.consumeByCode(token)
+                .orElseThrow(() -> {
+                    log.error("Invalid temporary register token");
+                    return new TokenException("Invalid temporary register token.");
+                });
 
         String email = memberDto.getEmail();
         String username = memberDto.getUsername();

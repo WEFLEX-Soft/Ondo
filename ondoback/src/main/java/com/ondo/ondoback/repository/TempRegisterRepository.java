@@ -8,5 +8,5 @@ public interface TempRegisterRepository {
 
     void save(String code, RedisMemberDto memberDto);
 
-    Optional<RedisMemberDto> findByCode(String code);
+    Optional<RedisMemberDto> consumeByCode(String code);
 }

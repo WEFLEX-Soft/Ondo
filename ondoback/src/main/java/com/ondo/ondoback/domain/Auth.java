@@ -41,8 +41,18 @@ public class Auth extends BaseTimeEntity {
         this.password = password;
     }
 
+    private Auth(Member member) {
+        this.member = member;
+    }
+
     // --- 정적 팩토리 메소드 ---
     public static Auth of(Member member, RedisMemberDto memberDto) {
         return new Auth(member, memberDto.getAuthProvider(), memberDto.getEmail(), memberDto.getPassword());
     }
+
+    public static Auth jwtOf(Member member) {
+        return new Auth(member);
+    }
+
+
 }
