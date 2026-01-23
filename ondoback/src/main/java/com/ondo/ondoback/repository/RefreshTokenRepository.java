@@ -1,0 +1,12 @@
+package com.ondo.ondoback.repository;
+
+public interface RefreshTokenRepository {
+
+    void save(Long memberId, String identifier, String refreshToken);
+
+    boolean existsRefreshToken(Long memberId, String identifier, String refreshToken);
+
+    void deleteRefreshToken(Long memberId, String identifier);
+
+
+}

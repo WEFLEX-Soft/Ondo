@@ -1,0 +1,37 @@
+package com.ondo.ondoback.service;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class MailServiceImpl implements MailService {
+
+    private final JavaMailSender javaMailSender;
+
+    @Async
+    public void sendEmail(String toEmail, String subject, String body) {
+
+        MimeMessage mimeMessage = javaMailSender.createMimeMessage();
+
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, false, "UTF-8");
+            helper.setTo(toEmail);
+            helper.setSubject(subject);
+            helper.setText(body, true);
+
+            javaMailSender.send(mimeMessage);
+            log.info("Async Email sent to: {}", toEmail);
+
+        } catch (MessagingException e) {
+            log.error("Failed to send email", e);
+        }
+    }
+}

@@ -1,8 +1,9 @@
 package com.ondo.ondoback.controller;
 
-import com.ondo.ondoback.dto.RegisterRequest;
-import com.ondo.ondoback.dto.RegisterSuccessResponse;
-import com.ondo.ondoback.dto.StatusResponse;
+import com.ondo.ondoback.common.constant.ApiPath;
+import com.ondo.ondoback.dto.request.RegisterRequest;
+import com.ondo.ondoback.dto.response.RegisterSuccessResponse;
+import com.ondo.ondoback.dto.response.StatusResponse;
 import com.ondo.ondoback.service.MemberService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/members")
+@RequestMapping(ApiPath.V1 + "/members")
 @RequiredArgsConstructor
 public class MemberController {
 
@@ -19,7 +20,7 @@ public class MemberController {
     @PostMapping
     public StatusResponse tempRegister(@Valid @RequestBody RegisterRequest request) {
         memberService.tempRegister(request);
-        return StatusResponse.of(HttpStatus.OK, "이메일 인증하면 회원가입 완료");
+        return StatusResponse.of(HttpStatus.OK, "Registration Pending: Email Verification Required");
     }
 
     @GetMapping("/verify")

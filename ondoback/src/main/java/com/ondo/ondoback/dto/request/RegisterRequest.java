@@ -1,4 +1,4 @@
-package com.ondo.ondoback.dto;
+package com.ondo.ondoback.dto.request;
 
 
 import com.ondo.ondoback.common.validation.AlphaNumericSpecialCharOnly;
