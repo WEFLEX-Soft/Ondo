@@ -5,6 +5,7 @@ import com.ondo.ondoback.common.util.JwtUtil;
 import com.ondo.ondoback.common.util.ResponseUtil;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.dto.CustomUserDetails;
+import com.ondo.ondoback.repository.AccessTokenRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -27,6 +28,7 @@ import java.io.IOException;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final AccessTokenRepository accessTokenRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -43,6 +45,10 @@ public class JwtFilter extends OncePerRequestFilter {
 
         Claims claims = null;
         try {
+            if (accessTokenRepository.existsAccessToken(accessToken)) {
+                log.error("The provided access token is on the blacklist.");
+                throw new JwtException("The provided access token is on the blacklist.");
+            }
             claims = jwtUtil.extractAllClaims(accessToken);
 
         } catch (ExpiredJwtException e) {

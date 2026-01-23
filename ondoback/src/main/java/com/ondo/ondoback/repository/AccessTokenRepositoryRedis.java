@@ -18,4 +18,10 @@ public class AccessTokenRepositoryRedis implements AccessTokenRepository {
         String key = KEY_PREFIX + token;
         redisTemplate.opsForValue().set(key, "expired", time, TimeUnit.MILLISECONDS);
     }
+
+    @Override
+    public boolean existsAccessToken(String token) {
+        String key = KEY_PREFIX + token;
+        return redisTemplate.hasKey(key);
+    }
 }
