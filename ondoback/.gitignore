@@ -44,4 +44,4 @@ ssafy-web.*
 
 .DS_store
 
-.ini
+*.ini
