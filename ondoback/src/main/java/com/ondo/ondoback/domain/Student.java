@@ -5,12 +5,14 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDate;
 
 
 @Entity
 @Getter
+@Setter
 @Table(name = "student", uniqueConstraints = {
         @UniqueConstraint(name = "uq_student_classroom_number", columnNames = {"classroom_id", "student_number"})
 })
@@ -43,15 +45,21 @@ public class Student extends BaseTimeEntity {
     private String memo;
 
     // 생성자
-    private Student(Classroom classroom, Member member, String name, Integer studentNumber, LocalDate birthDate, Gender gender, String memo) {
+    private Student(Classroom classroom, Member member, String name, Integer studentNumber) {
         this.classroom = classroom;
         this.member = member;
         this.name = name;
-        this.studentNumber = studentNumber;
-        this.birthDate = birthDate;
-        this.gender = gender;
-        this.memo = memo;
+        this.studentNumber=studentNumber;
     }
 
     // 팩토리 메소드
+    public static Student of(Classroom classroom, Member member, String name, Integer studentNumber) {
+        Student s = new Student();
+        s.setClassroom(classroom);
+        s.setMember(member);
+        s.setName(name);
+        s.setStudentNumber(studentNumber);
+        // 필요한 기본값들(성별/생일 null 허용 여부에 따라) 세팅
+        return s;
+    }
 }

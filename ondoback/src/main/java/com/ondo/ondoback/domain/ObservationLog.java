@@ -47,4 +47,7 @@ public class ObservationLog extends BaseTimeEntity {
     }
 
     // 팩토리 메소드
+    public static ObservationLog of(Classroom classroom, Student student, String content, LocalDate observationDate, ObservationCategory category){
+        return new ObservationLog(classroom,student,content,observationDate,category);
+    }
 }

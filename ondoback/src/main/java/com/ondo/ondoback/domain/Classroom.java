@@ -24,13 +24,20 @@ public class Classroom extends BaseTimeEntity {
     @Column(length = 200)
     private String description;
 
+    @Column(nullable = false)
+    private Integer grade;
+
     // 생성자
-    private Classroom(Member teacher, String name, Integer year, String description) {
+    private Classroom(Member teacher, String name, Integer year,Integer grade, String description) {
         this.teacher = teacher;
         this.name = name;
         this.year = year;
         this.description = description;
+        this.grade = grade;
     }
 
     // 팩토리 메소드
+    public static Classroom of(Member teacher, String name, Integer year, Integer grade, String description){
+        return new Classroom(teacher,name,year,grade,description);
+    }
 }
