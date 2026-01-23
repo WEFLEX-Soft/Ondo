@@ -1,6 +1,7 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.DiaryCreateRequest;
 import com.ondo.ondoback.dto.response.DiariesResponse;
 import com.ondo.ondoback.dto.response.DiaryResponse;
@@ -22,21 +23,24 @@ public class StudentController {
 
     @GetMapping("/{classroomId}/me")
     public ResponseEntity<ApiResponse<StudentInfoResponse>> myInfo(@PathVariable Long classroomId, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         ApiResponse<StudentInfoResponse> res = studentService.myInfo(classroomId, myId);
         return ResponseEntity.status(res.isSuccess() ? 200 : 403).body(res);
     }
 
     @GetMapping("/{classroomId}/me/diary")
     public ResponseEntity<ApiResponse<DiariesResponse>> myDiaries(@PathVariable Long classroomId, Authentication authentication) {
-        Long myId = 12L;
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         ApiResponse<DiariesResponse> res = studentService.myDiaries(classroomId, myId);
         return ResponseEntity.ok(res);
     }
 
     @PostMapping("/{classroomId}/me/diary")
     public ResponseEntity<ApiResponse<DiaryResponse>> writeDiary(@PathVariable Long classroomId, @RequestBody @Valid DiaryCreateRequest req, Authentication authentication ){
-        Long myId = 12L;
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();;
         ApiResponse<DiaryResponse> res = studentService.writeDiary(classroomId, myId, req);
         return ResponseEntity.ok(res);
     }
