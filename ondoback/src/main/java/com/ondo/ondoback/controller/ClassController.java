@@ -1,6 +1,7 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.CreateClassRequest;
 import com.ondo.ondoback.dto.response.ClassStudentsResponse;
 import com.ondo.ondoback.dto.response.ClassroomResponse;
@@ -27,14 +28,16 @@ public class ClassController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<MyClassroomsResponse>> getMyClassrooms(Authentication authentication) {
-        Long myId = 1L; // TODO: auth에서 추출
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         MyClassroomsResponse data = classService.getMyClassrooms(myId);
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
     @PostMapping
     public ResponseEntity<?> createClassRoom(@RequestBody @Valid CreateClassRequest dto, Authentication authentication) {
-        Long myId = 1L; // TODO: auth에서
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         ClassroomResponse data = classService.createClassroom(myId, dto);
         return ResponseEntity.status(201).body(data);
     }
@@ -49,7 +52,8 @@ public class ClassController {
     // 이거도 TeacherController로 넘겨야됨
     @GetMapping("/{classId}/students")
     public ResponseEntity<?> getClassStudents(@PathVariable Long classId, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         List<ClassStudentsResponse> data = classService.getClassStudents(myId, classId);
         return ResponseEntity.ok(data);
     }

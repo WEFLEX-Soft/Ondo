@@ -1,6 +1,7 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.CreateTemplateRequest;
 import com.ondo.ondoback.dto.request.ObservationLogCreateRequest;
 import com.ondo.ondoback.dto.request.SaveFieldsRequest;
@@ -25,25 +26,29 @@ public class TeacherController {
 
     @GetMapping("/{studentId}/obs")
     public ResponseEntity<ApiResponse<ObservationLogsResponse>> observationInfo(@PathVariable Long studentId, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         return ResponseEntity.ok(teacherService.getStudentObservationLogs(myId, studentId));
     }
 
     @PostMapping("/{studentId}/obs")
     public ResponseEntity<ObservationLogResponse> writeObservationInfo(@PathVariable Long studentId, @RequestBody @Valid ObservationLogCreateRequest req, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         return ResponseEntity.ok(teacherService.writeStudentObservationLog(myId, studentId, req));
     }
 
     @GetMapping("/{studentId}/diary")
     public ResponseEntity<ApiResponse<DiariesResponse>> diaryInfo(@PathVariable Long studentId, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         return ResponseEntity.ok(teacherService.getStudentDiaries(myId, studentId));
     }
 
     @GetMapping("/{classroomId}/students")
     public ResponseEntity<ApiResponse<List<StudentSummaryResponse>>> getStudentsInfo(@PathVariable Long classroomId, Authentication authentication) {
-        Long myId = 1L; // TODO auth
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
         return ResponseEntity.ok(teacherService.getStudentsInClass(myId, classroomId));
     }
 
@@ -56,28 +61,32 @@ public class TeacherController {
     // 사용할 템플릿 초안 생성
     @PostMapping("/{classroomId}/self-intro/templates")
     public ResponseEntity<ApiResponse<SelfIntroTemplateResponse>> createDraftTemplate(@PathVariable Long classroomId, @RequestBody @Valid CreateTemplateRequest req, Authentication authentication) {
-        Long teacherId = 1L; // TODO auth에서 추출
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
         return ResponseEntity.status(201).body(ApiResponse.ok(selfIntroService.createDraftTemplate(teacherId, classroomId, req)));
     }
 
     // 기존 템플릿 복제하여 사용
     @PostMapping("/self-intro/templates/{templateId}/clone")
     public ResponseEntity<ApiResponse<SelfIntroTemplateResponse>> cloneToDraft(@PathVariable Long templateId, Authentication authentication) {
-        Long teacherId = 1L; // TODO auth에서 추출
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
         return ResponseEntity.status(201).body(ApiResponse.ok(selfIntroService.cloneToDraft(teacherId, templateId)));
     }
 
     // 템플릿 필드 수정
     @PutMapping("/self-intro/templates/{templateId}/fields")
     public ResponseEntity<ApiResponse<SelfIntroTemplateResponse>> saveFields(@PathVariable Long templateId, @RequestBody @Valid SaveFieldsRequest req, Authentication authentication) {
-        Long teacherId = 1L; // TODO auth에서 추출
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
         return ResponseEntity.ok(ApiResponse.ok(selfIntroService.saveFields(teacherId, templateId, req)));
     }
 
     // 템플릿을 활성화 템플릿으로 변경
     @PostMapping("/self-intro/templates/{templateId}/publish")
     public ResponseEntity<ApiResponse<Void>> publish(@PathVariable Long templateId, Authentication authentication) {
-        Long teacherId = 1L; // TODO auth에서 추출
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
         selfIntroService.publish(teacherId, templateId);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
