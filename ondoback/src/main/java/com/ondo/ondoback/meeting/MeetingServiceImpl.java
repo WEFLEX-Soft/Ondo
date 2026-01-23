@@ -21,7 +21,7 @@ public class MeetingServiceImpl implements MeetingService {
         String s3Key = "records/" + newFileName;
 
         // S3에 실제 파일 업로드
-        s3Uploader.upload(file, s3Key)
+        s3Uploader.upload(file, s3Key);
 
         // DB에 메타데이터 저장
         Meeting meeting = Meeting.create(memo, originalName, s3Key);
