@@ -1,7 +1,9 @@
 package com.ondo.ondoback.common.exception;
 
+import com.ondo.ondoback.common.constant.CommonErrorMessage;
 import com.ondo.ondoback.dto.response.StatusResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -32,6 +34,18 @@ public class EveryExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public StatusResponse handleRuntimeException() {
         return StatusResponse.of(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
+    }
+
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ExceptionHandler(AuthenticationException.class)
+    public StatusResponse handleAuthenticationException() {
+        return StatusResponse.of(HttpStatus.UNAUTHORIZED, CommonErrorMessage.LOGIN_FAILED);
+    }
+
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ExceptionHandler(UnauthorizedException.class)
+    public StatusResponse handleUnauthorizedException(UnauthorizedException ex) {
+        return StatusResponse.of(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 }
 

@@ -1,9 +1,9 @@
-package com.ondo.ondoback.dto;
+package com.ondo.ondoback.dto.request;
 
 import lombok.Data;
 
 @Data
-public class LoginRequestDto {
+public class LoginRequest {
     private String username;
     private String password;
 }
