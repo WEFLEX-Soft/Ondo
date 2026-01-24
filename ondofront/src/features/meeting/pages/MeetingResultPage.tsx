@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-interface ConsultingResultPageProps {
+interface MeetingResultPageProps {
     onSave: () => void;
     initialMemo: string;
 }
 
-export const ConsultingResultPage = ({ onSave, initialMemo }: ConsultingResultPageProps) => {
+export const MeetingResultPage = ({ onSave, initialMemo }: MeetingResultPageProps) => {
     // 발표용 더미 데이터 (STT)
     const dummySTT = [
         { speaker: "교사", text: "안녕하세요, 어머님. 오늘 철수 학교 생활 관련해서 잠시 이야기 나누고자 시간 요청드렸습니다." },

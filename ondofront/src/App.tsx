@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import LoginPage from '@/features/auth/LoginPage';
 import SignupPage from '@/features/auth/SignupPage';
-import ConsultingPage from '@/features/consulting/pages/ConsultingPage';
+import MeetingPage from '@/features/meeting/pages/MeetingPage';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import TeacherDashboard from '@/features/teacher/TeacherDashboard';
 import StudentDashboard from '@/features/student/StudentDashboard';
@@ -89,7 +89,7 @@ function App() {
         <Route path="records" element={<ObservationRecordPage />} />
         <Route path="counseling" element={<div>상담 관리 페이지</div>} />
         <Route path="settings" element={<div>반 설정 페이지</div>} />
-        <Route path="consulting" element={<ConsultingPage />} />
+        <Route path="meeting" element={<MeetingPage />} />
       </Route>
 
       {/* 학생 */}
@@ -104,7 +104,7 @@ function App() {
         <Route path="notices" element={<div>알림장 페이지</div>} />
         <Route path="counseling" element={<div>상담 신청 페이지</div>} />
         <Route path="schedule" element={<div>일정/식단 페이지</div>} />
-        <Route path="consulting" element={<ConsultingPage />} />
+        <Route path="meeting" element={<MeetingPage />} />
       </Route>
     </Routes>
   );

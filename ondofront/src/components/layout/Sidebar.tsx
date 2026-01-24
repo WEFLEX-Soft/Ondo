@@ -46,7 +46,7 @@ export const Sidebar = () => {
       // { name: '알림장 확인', path: '/parent/notices', icon: Bell },
       // { name: '상담 신청', path: '/parent/counseling', icon: MessageCircle },
       { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
-      { name: '화상 상담', path: '/parent/consulting', icon: Video },
+      { name: '화상 상담', path: '/parent/meeting', icon: Video },
     ];
   } else {
     // 기본값: 교사
@@ -58,7 +58,7 @@ export const Sidebar = () => {
       { name: '학생 관리', path: '/teacher/students', icon: Users },
       { name: '관찰 및 기록', path: '/teacher/records', icon: ClipboardList },
       { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
-      { name: '화상 상담', path: '/teacher/consulting', icon: Video },
+      { name: '화상 상담', path: '/teacher/meeting', icon: Video },
       { name: '반 설정', path: '/teacher/settings', icon: Settings },
     ];
   }
