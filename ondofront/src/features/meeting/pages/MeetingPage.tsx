@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect} from "react";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
-import { ConsultingRoom } from "../components/ConsultingRoom";
+import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
-import { ConsultingResultPage } from "./ConsultingResultPage";
+import { MeetingResultPage } from "./MeetingResultPage";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
@@ -20,7 +20,7 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}/livekit/`;
 
-const ConsultingPage = () => {
+const MeetingPage = () => {
     useEffect(() => {
         // 1. 현재 접속 프로토콜이 'http:' 인지 확인
         // 2. 동시에 현재 접속지가 'localhost'(개발 환경)가 아닌지 확인
@@ -184,7 +184,7 @@ const ConsultingPage = () => {
     // 결과 페이지 (상담 직후)
     if (showResultPage) {
         return (
-            <ConsultingResultPage 
+            <MeetingResultPage 
                 onSave={finalExit}  // 저장 버튼 누르면 -> 완전 종료(finalExit) 실행해라
                 initialMemo={memo}  // 작성하던 메모 넘겨주기
             />
@@ -227,7 +227,7 @@ const ConsultingPage = () => {
 
     // 상담 진행 화면
     return (
-        <ConsultingRoom
+        <MeetingRoom
             room={room}
             localTrack={localTrack}
             remoteTracks={remoteTracks}
@@ -246,9 +246,9 @@ const ConsultingPage = () => {
     );
 };
 
-export default ConsultingPage;
+export default MeetingPage;
 
-// 이 파일(ConsultingPage.tsx) 하나가 앱의 전체 수명 주기를 관리합니다.
+// 이 파일(MeetingPage.tsx) 하나가 앱의 전체 수명 주기를 관리합니다.
 // 탄생: 사용자가 접속함 -> !room 상태라 대기실 보여줌.
 // 성장: joinRoom() 호출 -> room 생성 -> 상담실 보여줌.
 // 활동: toggleMute, stopRecording 등으로 상호작용.

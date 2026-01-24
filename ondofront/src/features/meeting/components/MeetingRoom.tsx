@@ -2,7 +2,7 @@ import { LocalVideoTrack, RemoteTrackPublication, Room } from "livekit-client";
 import VideoComponent from "../components/VideoComponent"; 
 import AudioComponent from "../components/AudioComponent";
 
-interface ConsultingRoomProps {
+interface MeetingRoomProps {
     room: Room;
     localTrack: LocalVideoTrack | undefined;
     remoteTracks: Array<{ trackPublication: RemoteTrackPublication; participantIdentity: string }>;
@@ -19,7 +19,7 @@ interface ConsultingRoomProps {
     userRole: 'teacher' | 'parent'; 
 }
 
-export const ConsultingRoom = ({
+export const MeetingRoom = ({
     localTrack,
     remoteTracks,
     participantName,
@@ -33,7 +33,7 @@ export const ConsultingRoom = ({
     onLeaveRoom,
     onMemoChange,
     userRole
-}: ConsultingRoomProps) => {
+}: MeetingRoomProps) => {
     
     const isTeacher = userRole === 'teacher';
 
