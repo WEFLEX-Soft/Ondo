@@ -6,9 +6,13 @@ import com.ondo.ondoback.common.validation.PasswordComplexity;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import lombok.Data;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-@Data
+
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RegisterRequest {
 
     @NotBlank
@@ -23,9 +27,16 @@ public class RegisterRequest {
     @NotBlank
     private String confirmPassword;
 
+    @NotBlank
+    private String token;
+
     @AssertTrue(message = "Passwords don't match")
     public boolean isPasswordConfirmed() {
         return password != null && password.equals(confirmPassword);
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }
 
