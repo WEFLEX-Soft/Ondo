@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect} from "react";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { useAuthStore } from "@/stores/authStore"; // 1. authStore 가져오기
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
@@ -9,10 +10,7 @@ type TrackInfo = {
 };
 
 // 서버 URL 설정 (상단 고정)
-// 우리 백엔드(Spring Boot) 주소, 토큰을 받아오는 용도
-const APPLICATION_SERVER_URL = window.location.hostname === "localhost"
-    ? "http://localhost:8080/api"
-    : `https://${window.location.hostname}/api`;
+const APPLICATION_SERVER_URL = import.meta.env.VITE_API_URL || "http://localhost:6080/api";
 
 // 라이브킷 서버 URL 설정(Websocket)
 const LIVEKIT_URL = window.location.hostname === "localhost"
@@ -20,14 +18,14 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     : `wss://${window.location.hostname}/livekit/`;
 
 const MeetingPage = () => {
+    // 2. 스토어에서 로그인한 사용자 정보 가져오기
+    const { user } = useAuthStore();
+
     useEffect(() => {
-        // 1. 현재 접속 프로토콜이 'http:' 인지 확인
-        // 2. 동시에 현재 접속지가 'localhost'(개발 환경)가 아닌지 확인
         if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
-            // 3. 위 조건이 모두 맞다면, 주소창의 http를 https로 바꿔서 페이지를 다시 불러옴
             window.location.href = `https://${window.location.hostname}${window.location.pathname}`;
         }
-    }, []); // 페이지가 처음 로드될 때 딱 한 번만 실행
+    }, []);
 
     // 1. 화상 채팅 핵심 객체들
     const [room, setRoom] = useState<Room | undefined>(undefined);
@@ -39,10 +37,8 @@ const MeetingPage = () => {
     const { isRecording, stopRecording, recordingTime } = useAudioRecorder(audioStreamTrack);
     
     // 3. 사용자 및 방 정보
-    const [participantName, setParticipantName] = useState<string>(() => {
-        const num = Math.floor(Math.random() * 100);
-        return `Participant${num}`;
-    });
+    // 하드코딩된 이름 대신, 로그인한 사용자 이름(user.name)을 사용
+    const participantName = user?.name || 'Unknown User';
     const [roomName, setRoomName] = useState<string>("");
 
     // 4. 미디어 제어
@@ -55,9 +51,11 @@ const MeetingPage = () => {
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
     
-    const userRole: 'teacher' | 'parent' = "teacher";
+    // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
+    const userRole = user?.role;
 
     async function getToken(roomName: string, participantName: string) {
+        // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
         const response = await fetch(`${APPLICATION_SERVER_URL}/token`, { 
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -69,6 +67,7 @@ const MeetingPage = () => {
 
     async function joinRoom() {
         if (!roomName) return alert("상담방 이름을 입력해주세요.");
+        if (!user) return alert("로그인 정보가 없습니다. 다시 로그인해주세요.");
 
         const room = new Room();
         setRoom(room);
@@ -92,7 +91,6 @@ const MeetingPage = () => {
         } catch (error) {
             console.error("Join Room Error:", error);
             alert("상담실 접속에 실패했습니다.");
-            // 에러 발생 시 상태 초기화
             await room?.disconnect();
             setRoom(undefined);
         }
@@ -100,26 +98,21 @@ const MeetingPage = () => {
 
     // 상담 종료 처리
     const leaveRoom = async () => {
-        // 선생님이고, 녹음 중일 경우, 녹음 중지 및 파일 업로드 트리거
         if (userRole === "teacher" && isRecording) {
             stopRecording(true, memo);
         }
 
-        // LiveKit 서버와 웹소켓 연결 끊기 (가장 중요)
         await room?.disconnect();              
         
-        // 모든 상태 초기화
         setRoom(undefined);
         setLocalTrack(undefined);
         setRemoteTracks([]);
         setAudioStreamTrack(undefined);
         setMemo("");
 
-        // 상담 종료 안내 화면 표시
         setShowTerminationScreen(true);
     };
 
-    // 마이크 음소거/해제 토글
     const toggleMute = useCallback(async () => {
         if (!room) return;
         const nextMuted = !isMuted;
@@ -146,6 +139,14 @@ const MeetingPage = () => {
         setIsCameraOff(!isCameraOff);
     }, [room, isCameraOff]);
 
+    // 사용자 정보가 로딩 중이거나 없을 경우
+    if (!user) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <p>사용자 정보를 불러오는 중입니다...</p>
+            </div>
+        );
+    }
 
     // 상담 종료 안내 화면
     if (showTerminationScreen) {
@@ -174,9 +175,11 @@ const MeetingPage = () => {
                     <div className="space-y-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">참여자 이름</label>
+                            {/* 참여자 이름은 이제 수정 불가 */}
                             <input 
-                                className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" 
-                                value={participantName} onChange={(e) => setParticipantName(e.target.value)}
+                                className="w-full p-3 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed" 
+                                value={participantName} 
+                                readOnly
                             />
                         </div>
                         <div>
