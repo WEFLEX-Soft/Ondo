@@ -1,11 +1,16 @@
 package com.ondo.ondoback.service;
 
+import com.ondo.ondoback.dto.request.EmailVerifyConfirmRequest;
+import com.ondo.ondoback.dto.request.EmailVerifyRequest;
 import com.ondo.ondoback.dto.request.RegisterRequest;
-import com.ondo.ondoback.dto.response.RegisterSuccessResponse;
+import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
+import com.ondo.ondoback.dto.response.RegisterResponse;
 
 public interface MemberService {
 
-    void tempRegister(RegisterRequest request);
+    void sendVerificationCode(EmailVerifyRequest request);
 
-    RegisterSuccessResponse register(String token);
+    EmailVerifyConfirmResponse verifyEmail(EmailVerifyConfirmRequest request);
+
+    RegisterResponse register(RegisterRequest request);
 }

@@ -1,0 +1,43 @@
+package com.ondo.ondoback.repository;
+
+import com.ondo.ondoback.common.constant.ExpiredTime;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.concurrent.TimeUnit;
+
+@Repository
+@RequiredArgsConstructor
+public class EmailVerifyRepositoryRedis implements EmailVerifyRepository {
+
+    private final StringRedisTemplate redisTemplate;
+
+    @Override
+    public void saveVerificationCode(String email, String code) {
+        String key = "verify:code:" + email;
+        redisTemplate.opsForValue().set(key, code, ExpiredTime.EMAIL_VERIFY_AGE, TimeUnit.MINUTES);
+    }
+
+    @Override
+    public boolean existsVerificationCode(String email, String code) {
+        String key = "verify:code:" + email;
+        String value = redisTemplate.opsForValue().get(key);
+        if (code.equals(value)) return true;
+        return false;
+    }
+
+    @Override
+    public void saveVerificationToken(String email, String token) {
+        String key = "verify:token:" + email;
+        redisTemplate.opsForValue().set(key, token, ExpiredTime.REGISTER_EXPIRED_TIME, TimeUnit.MINUTES);
+    }
+
+    @Override
+    public boolean existsVerificationToken(String email, String token) {
+        String key = "verify:token:" + email;
+        String value = redisTemplate.opsForValue().get(key);
+        if (token.equals(value)) return true;
+        return false;
+    }
+}
