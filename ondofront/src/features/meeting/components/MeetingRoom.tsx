@@ -41,7 +41,7 @@ export const MeetingRoom = ({
         <div className={`flex flex-col md:flex-row min-h-screen p-4 gap-4 ${isTeacher ? 'bg-orange-50' : 'bg-gray-50'}`}>
             
             {/* 왼쪽: 상담 영상 영역 */}
-            <div className="flex-1 flex flex-col bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className={`flex-1 flex flex-col bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden ${!isTeacher ? 'h-[calc(100vh-2rem)]' : ''}`}>
                 
                 {/* 헤더 영역 */}
                 <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-white z-10">
