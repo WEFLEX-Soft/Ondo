@@ -47,5 +47,11 @@ public class EveryExceptionHandler {
     public StatusResponse handleUnauthorizedException(UnauthorizedException ex) {
         return StatusResponse.of(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(NotFoundException.class)
+    public StatusResponse handleUnauthorizedException(NotFoundException ex) {
+        return StatusResponse.of(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
 }
 
