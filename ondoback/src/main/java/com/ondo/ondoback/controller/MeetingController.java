@@ -103,7 +103,6 @@ public class MeetingController {
 		if(classroomRepository.existsByYearAndTeacherId(2026,myId)){
 			role = "TEACHER";
 		}
-
 		else if(!studentRepository.findByIdAndClassroomId(myId, req.getClassroomId()).isEmpty()){
 			role = "STUDENT";
 		}
