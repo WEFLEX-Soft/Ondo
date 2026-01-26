@@ -2,9 +2,14 @@ package com.ondo.ondoback.meeting;
 
 import java.util.Map;
 
+import com.ondo.ondoback.dto.CustomUserDetails;
+import com.ondo.ondoback.dto.request.MeetingTokenRequest;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import io.livekit.server.AccessToken;
@@ -30,22 +35,72 @@ public class MeetingController {
 	/**
 	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
 	 */
-	@PostMapping(value = "/api/token")
-	public ResponseEntity<Map<String, String>> createToken(@RequestBody Map<String, String> params) {
-		String roomName = params.get("roomName");
-		String participantName = params.get("participantName");
+//	@PostMapping(value = "/api/token")
+//	public ResponseEntity<Map<String, String>> createToken(@RequestBody Map<String, String> params) {
+//		String roomName = params.get("roomName");
+//		String participantName = params.get("participantName");
+//
+//		if (roomName == null || participantName == null) {
+//			return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName and participantName are required"));
+//		}
+//
+//		AccessToken token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
+//		token.setName(participantName);
+//		token.setIdentity(participantName);
+//		token.addGrants(new RoomJoin(true), new RoomName(roomName));
+//
+//		return ResponseEntity.ok(Map.of("token", token.toJwt()));
+//	}
 
-		if (roomName == null || participantName == null) {
-			return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName and participantName are required"));
-		}
+	/*
+		토큰 받기 수정
+		authorization 헤더에서 userid, role 받아오고
+		body에서 접근하려는 studentid 받아와서 토큰 발급
+	 */
+//	@PostMapping("/api/meeting/token")
+//	public ResponseEntity<Map<String, String>> createToken(
+//			@RequestBody Long studentId,
+//			@RequestHeader("Authorization") String authorization
+//	) {
+//		// Access token 추출
+//		String accessToken = authorization.replace("Bearer ", "");
+//
+//		// JWT 파싱 (디코딩만. 검증도 해야 하나?)
+//		Claims claims = Jwts.parser()
+//				.unsecured()
+//				.build()
+//				.parseUnsecuredClaims(accessToken)
+//				.getPayload();
+//
+//		// 토큰에서 정보 추출해서 meeting token 생성
+//		Long userId = Long.valueOf(claims.getSubject());
+//		String role = claims.get("role", String.class);
+//		String meetingToken = service.createToken(userId, role, studentId);
+//
+//		return ResponseEntity.ok(Map.of("token", meetingToken));
+//	}
 
-		AccessToken token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
-		token.setName(participantName);
-		token.setIdentity(participantName);
-		token.addGrants(new RoomJoin(true), new RoomName(roomName));
+	/*
+		토큰 생성 최종 수정
+	 */
+	@PostMapping("/api/meeting/token")
+	public ResponseEntity<Map<String, String>> createToken(
+			@RequestBody MeetingTokenRequest req,
+			@AuthenticationPrincipal CustomUserDetails user
+	) {
 
-		return ResponseEntity.ok(Map.of("token", token.toJwt()));
+		String meetingToken = service.createToken(
+//				user.getMemberId(),
+//				user.getRole(), /// ///////문제점 (PARENT, TEACHER)
+				12345678L,
+				"TEACHER",
+				req.getStudentId(),
+				req.getClassroomId()
+		);
+
+		return ResponseEntity.ok(Map.of("token", meetingToken));
 	}
+
 
 	/**
 	 * 웹 훅 받기
