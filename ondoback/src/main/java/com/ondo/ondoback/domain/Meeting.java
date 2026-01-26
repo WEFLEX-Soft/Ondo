@@ -73,6 +73,10 @@ public class Meeting {
     // 메모
     private String memo;
 
+    // 상담 내용 (cascade 삭제)
+    @OneToOne(mappedBy = "meeting", cascade = CascadeType.ALL, orphanRemoval = true)
+    private MeetingContent meetingContent;
+
     private Meeting(Member teacher, Member student, Member parent, Schedule schedule,
                     MeetingType meetingType, String category, Integer meetingDuration,
                     String s3Key, String originalFileName, String memo) {

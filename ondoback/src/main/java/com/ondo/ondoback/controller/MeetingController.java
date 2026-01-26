@@ -7,6 +7,14 @@ import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.StudentRepository;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.response.MeetingResponse;
+
+import com.ondo.ondoback.dto.request.MeetingLogCreateRequest;
+import com.ondo.ondoback.dto.request.MeetingLogUpdateRequest;
+import com.ondo.ondoback.dto.response.MeetingLogResponse;
+import com.ondo.ondoback.service.MeetingLogService;
 import com.ondo.ondoback.service.MeetingService;
 
 import com.ondo.ondoback.dto.CustomUserDetails;
@@ -35,12 +43,38 @@ public class MeetingController {
 	private final FamilyRelationRepository familyRelationRepository;
 
 	private final MeetingService meetingService;
+	private final MeetingService service;
+	private final MeetingLogService logService;
 
 	@Value("${livekit.api.key}")
 	private String LIVEKIT_API_KEY;
 
 	@Value("${livekit.api.secret}")
 	private String LIVEKIT_API_SECRET;
+
+	/**
+	 * 상담기록 단건 조회
+	 */
+	@GetMapping("/api/meeting/{id}")
+	public ResponseEntity<ApiResponse<MeetingResponse>> findById(@PathVariable Long id) {
+		ApiResponse<MeetingResponse> res = meetingService.findById(id);
+		return ResponseEntity.ok(res);
+	}
+
+	/**
+	 * 상담기록 목록 조회 (전체 또는 학생별)
+	 */
+	@GetMapping("/api/meeting")
+	public ResponseEntity<ApiResponse<List<MeetingResponse>>> findAll(
+			@RequestParam(required = false) Long studentId) {
+		ApiResponse<List<MeetingResponse>> res;
+		if (studentId != null) {
+			res = meetingService.findByStudentId(studentId);
+		} else {
+			res = meetingService.findAll();
+		}
+		return ResponseEntity.ok(res);
+	}
 
 	/**
 	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
@@ -157,5 +191,46 @@ public class MeetingController {
 
 		long id = meetingService.save(file, memo);
 		return ResponseEntity.ok(id);
+	}
+
+
+
+
+	//////////////// 상담일지 ////////////////
+	// 상담일지 저장
+	@PostMapping("api/meeting/log/{meetingId}")
+	public ResponseEntity<Void> save(@PathVariable Long meetingId, @RequestBody MeetingLogCreateRequest req) {
+		logService.saveLog(meetingId,req.getContent());
+		return ResponseEntity.ok().build();
+	}
+
+	// 상담일지 조회
+	@GetMapping("api/meeting/log/{meetingId}")
+	public ResponseEntity<MeetingLogResponse> get(@PathVariable Long meetingId) {
+		return ResponseEntity.ok(logService.getLog(meetingId));
+	}
+
+	// 상담일지 수정
+	@PutMapping("api/meeting/log/{meetingId}")
+	public ResponseEntity<Void> update(@PathVariable Long meetingId, @RequestBody MeetingLogUpdateRequest req) {
+		logService.updateLog(meetingId, req.getContent());
+		return ResponseEntity.ok().build();
+	}
+
+	// 상담일지 수정
+	@DeleteMapping("api/meeting/log/{meetingId}")
+	public ResponseEntity<Void> delete(@PathVariable Long meetingId) {
+		logService.deleteLog(meetingId);
+		return ResponseEntity.ok().build();
+	}
+
+
+	/**
+	 * 상담기록 삭제
+	 */
+	@DeleteMapping("/api/meeting/{id}")
+	public ResponseEntity<ApiResponse<Void>> deleteMeeting(@PathVariable Long id) {
+		ApiResponse<Void> res = meetingService.deleteById(id);
+		return ResponseEntity.ok(res);
 	}
 }

@@ -50,7 +50,8 @@ public class SecurityConfig {
                                         "http://localhost:3000",
                                         "http://localhost:5173",
                                         "http://localhost:8080",
-                                        "https://i14a604.p.ssafy.io"
+                                        "https://i14a604.p.ssafy.io",
+                                        "http://i14a604.p.ssafy.io:8888" // 나중에 제거
                                 ));
                                 configuration.setAllowedMethods(Collections.singletonList("*"));
                                 configuration.setAllowCredentials(true);
@@ -73,6 +74,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests((auth) -> auth
                         .requestMatchers(ApiPath.V1, ApiPath.V1 + "/members/**", ApiPath.V1 + "/auth/**").permitAll()
                         .requestMatchers("/api/livekit/webhook").permitAll()  // LiveKit 웹훅은 인증 없이 허용
+                        .requestMatchers("/api/meeting/**", "/api/meeting-content/**").permitAll()  // 테스트용 - 나중에 삭제
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",

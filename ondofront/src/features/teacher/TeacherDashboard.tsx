@@ -56,9 +56,10 @@ export default function TeacherDashboard() {
     const fetchInitialData = async () => {
       try {
         // 1. 반 정보 조회
-        const classResponse = await apiClient.get<Classroom[]>('/api/v1/classrooms');
-        if (classResponse.data && classResponse.data.length > 0) {
-          const mainClass = classResponse.data[0];
+        const classResponse = await apiClient.get('/api/v1/classrooms');
+        const classrooms = classResponse.data?.data?.classrooms || [];
+        if (classrooms.length > 0) {
+          const mainClass = classrooms[0];
           setClassroom(mainClass);
 
           // 2. 반 ID로 대시보드 데이터 조회 (새로운 API 명세에 맞춰 /students로 변경)
@@ -98,8 +99,17 @@ export default function TeacherDashboard() {
     return () => clearInterval(timer);
   }, []);
   
-  const formatDate = (date: Date) => { /* ... */ };
-  
+  const formatDate = (date: Date) => {
+    return date.toLocaleString('ko-KR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   const handleSaveRecord = () => { /* ... */ };
 
   const getTempTheme = (temp: number) => {

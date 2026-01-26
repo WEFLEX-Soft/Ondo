@@ -1,15 +1,22 @@
 import { useState, useCallback, useEffect} from "react";
+import { useSearchParams } from "react-router-dom";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useAuthStore } from "@/stores/authStore"; // 1. authStore 가져오기
+import apiClient from "@/api/apiClient";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
     participantIdentity: string;
 };
 
-
+interface Classroom {
+    classroomId: number;
+    school: string;
+    grade: number;
+    classNum: number;
+}
 
 // 라이브킷 서버 URL 설정(Websocket)
 const LIVEKIT_URL = window.location.hostname === "localhost"
@@ -17,14 +24,41 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     : `wss://${window.location.hostname}/livekit/`;
 
 const MeetingPage = () => {
+    // URL 파라미터에서 classroomId 가져오기
+    const [searchParams] = useSearchParams();
+    const urlClassroomId = searchParams.get('classroomId');
+
     // 2. 스토어에서 로그인한 사용자 정보 가져오기
     const { user } = useAuthStore();
+
+    // 반 정보 상태
+    const [classrooms, setClassrooms] = useState<Classroom[]>([]);
+    const [selectedClassroomId, setSelectedClassroomId] = useState<string>(urlClassroomId || "");
 
     useEffect(() => {
         if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
             window.location.href = `https://${window.location.hostname}${window.location.pathname}`;
         }
     }, []);
+
+    // 반 목록 가져오기
+    useEffect(() => {
+        const fetchClassrooms = async () => {
+            try {
+                const response = await apiClient.get('/api/v1/classrooms');
+                const classroomList = response.data?.data?.classrooms || [];
+                setClassrooms(classroomList);
+
+                // URL에서 classroomId가 없고, 반 목록이 있으면 첫 번째 반 선택
+                if (!urlClassroomId && classroomList.length > 0) {
+                    setSelectedClassroomId(classroomList[0].classroomId.toString());
+                }
+            } catch (error) {
+                console.error("반 목록 조회 실패:", error);
+            }
+        };
+        fetchClassrooms();
+    }, [urlClassroomId]);
 
     // 1. 화상 채팅 핵심 객체들
     const [room, setRoom] = useState<Room | undefined>(undefined);
@@ -52,16 +86,17 @@ const MeetingPage = () => {
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
-    
 
-    async function getToken(roomName: string) {
-        // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
-                    const response = await fetch(`/api/meeting/token`, { 
-                        method: "POST",            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ studentId: roomName })
+
+    async function getToken(studentId: string) {
+        if (!selectedClassroomId) {
+            throw new Error("반을 선택해주세요.");
+        }
+        const response = await apiClient.post(`/api/v1/meeting/token`, {
+            studentId: Number(studentId),
+            classroomId: Number(selectedClassroomId)
         });
-        const data = await response.json();
-        return data.token;
+        return response.data.token;
     }
 
     async function joinRoom() {

@@ -8,27 +8,34 @@ import com.ondo.ondoback.repository.StudentRepository;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
+import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.common.util.S3Uploader;
 import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.dto.response.MeetingResponse;
 import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class MeetingServiceImpl implements MeetingService {
 
-    private final MeetingRepository repo;
+    private final MeetingRepository meetingRepository;
     private final S3Uploader s3Uploader;
 
     private final StudentRepository studentRepo;
@@ -59,7 +66,37 @@ public class MeetingServiceImpl implements MeetingService {
 
         // DB에 메타데이터 저장
         Meeting meeting = Meeting.create(memo, originalName, s3Key);
-        return repo.save(meeting).getId();
+        return meetingRepository.save(meeting).getId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<MeetingResponse> findById(Long id) {
+        Meeting meeting = meetingRepository.findById(id).orElse(null);
+        if (meeting == null) {
+            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+        }
+        return ApiResponse.ok(MeetingResponse.from(meeting));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<List<MeetingResponse>> findAll() {
+        List<Meeting> meetings = meetingRepository.findAll();
+        List<MeetingResponse> responses = meetings.stream()
+                .map(MeetingResponse::from)
+                .toList();
+        return ApiResponse.ok(responses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<List<MeetingResponse>> findByStudentId(Long studentId) {
+        List<Meeting> meetings = meetingRepository.findByStudentId(studentId);
+        List<MeetingResponse> responses = meetings.stream()
+                .map(MeetingResponse::from)
+                .toList();
+        return ApiResponse.ok(responses);
     }
 
     /*
@@ -133,6 +170,15 @@ public class MeetingServiceImpl implements MeetingService {
         }
 
         if (!isParent) throw new SecurityException("해당 학생의 보호자가 아닙니다.");
+    }
+
+    @Override
+    public ApiResponse<Void> deleteById(Long id) {
+        if (!meetingRepository.existsById(id)) {
+            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+        }
+        meetingRepository.deleteById(id);
+        return ApiResponse.ok(null);
     }
 
 }
