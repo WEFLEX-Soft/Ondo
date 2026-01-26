@@ -1,6 +1,7 @@
-package com.ondo.ondoback.meeting;
+package com.ondo.ondoback.controller;
 
 import java.util.Map;
+import com.ondo.ondoback.service.MeetingService;
 
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.MeetingTokenRequest;
@@ -11,7 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;

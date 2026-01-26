@@ -1,4 +1,4 @@
-package com.ondo.ondoback.meeting;
+package com.ondo.ondoback.service;
 
 import org.springframework.web.multipart.MultipartFile;
 

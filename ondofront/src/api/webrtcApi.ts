@@ -1,26 +1,12 @@
-import axios from 'axios';
-import type { AxiosInstance } from 'axios';
+import apiClient from './apiClient'; // 공용 apiClient를 import 합니다.
 
 // =================================================================
 // 1. API 및 WebSocket 기본 설정
 // =================================================================
 
-// 백엔드 API 서버의 기본 URL입니다. 이제 실제 주소로 업데이트되었습니다.
-const API_BASE_URL = 'https://i14a604.p.ssafy.io/api';
-
 // WebRTC 시그널링을 위한 WebSocket 서버 주소입니다.
 // 실제 WebSocket 엔드포인트로 업데이트되었습니다. (https 도메인이므로 wss 사용)
 const WEBSOCKET_URL = 'wss://i14a604.p.ssafy.io/signal';
-
-// Axios 인스턴스를 생성하여 API 요청 시 재사용합니다.
-// 인증 토큰이 필요한 경우, 여기서 헤더에 토큰을 추가하는 로직을 구현할 수 있습니다.
-const apiClient: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-    // Authorization: `Bearer ${your_auth_token}` // 로그인 기능 연동 후 토큰 추가
-  },
-});
 
 // =================================================================
 // 2. WebRTC 세션을 위한 HTTP API 함수들

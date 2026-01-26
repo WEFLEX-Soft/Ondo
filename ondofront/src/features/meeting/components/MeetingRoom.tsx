@@ -2,7 +2,7 @@ import { LocalVideoTrack, RemoteTrackPublication, Room } from "livekit-client";
 import VideoComponent from "../components/VideoComponent"; 
 import AudioComponent from "../components/AudioComponent";
 
-interface ConsultingRoomProps {
+interface MeetingRoomProps {
     room: Room;
     localTrack: LocalVideoTrack | undefined;
     remoteTracks: Array<{ trackPublication: RemoteTrackPublication; participantIdentity: string }>;
@@ -19,7 +19,7 @@ interface ConsultingRoomProps {
     userRole: 'teacher' | 'parent'; 
 }
 
-export const ConsultingRoom = ({
+export const MeetingRoom = ({
     localTrack,
     remoteTracks,
     participantName,
@@ -33,15 +33,16 @@ export const ConsultingRoom = ({
     onLeaveRoom,
     onMemoChange,
     userRole
-}: ConsultingRoomProps) => {
+}: MeetingRoomProps) => {
     
     const isTeacher = userRole === 'teacher';
 
     return (
-        <div className={`flex flex-col md:flex-row min-h-screen p-4 gap-4 ${isTeacher ? 'bg-orange-50' : 'bg-gray-50'}`}>
+        // 부모의 높이를 100% 채우도록 변경 (h-full), min-h-screen 제거
+        <div className={`flex flex-col md:flex-row h-full gap-4 ${isTeacher ? 'bg-orange-50' : 'bg-gray-50'} py-4`}>
             
-            {/* 왼쪽: 상담 영상 영역 */}
-            <div className="flex-1 flex flex-col bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            {/* 왼쪽: 상담 영상 영역 - vh 기반 높이 제거 */}
+            <div className={`flex-1 flex flex-col bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden`}>
                 
                 {/* 헤더 영역 */}
                 <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-white z-10">
@@ -56,7 +57,7 @@ export const ConsultingRoom = ({
                     </div>
                 </div>
 
-                {/* [수정 핵심] 비디오 영역: PIP(Picture-In-Picture) 레이아웃 적용 */}
+                {/* 비디오 영역 */}
                 <div className="flex-1 relative bg-gray-900 overflow-hidden">
                     
                     {/* 1. 상대방 화면 (배경 전체) */}
@@ -65,7 +66,6 @@ export const ConsultingRoom = ({
                             remoteTracks.map((remoteTrack) =>
                                 remoteTrack.trackPublication.kind === "video" ? (
                                     remoteTrack.trackPublication.videoTrack && (
-                                        // 전체 화면 채우기
                                         <div key={remoteTrack.trackPublication.trackSid} className="w-full h-full [&>video]:w-full [&>video]:h-full [&>video]:object-cover">
                                             <VideoComponent
                                                 track={remoteTrack.trackPublication.videoTrack}
@@ -74,7 +74,6 @@ export const ConsultingRoom = ({
                                         </div>
                                     )
                                 ) : (
-                                    // 오디오 트랙 처리
                                     remoteTrack.trackPublication.audioTrack && (
                                         <AudioComponent
                                             key={remoteTrack.trackPublication.trackSid}
@@ -84,14 +83,12 @@ export const ConsultingRoom = ({
                                 )
                             )
                         ) : (
-                            // 대기 화면
                             <div className="flex flex-col items-center justify-center text-gray-400 animate-pulse">
                                 <div className="text-6xl mb-4">⏳</div>
                                 <p className="text-lg font-medium">상대방의 입장을 기다리고 있습니다...</p>
                             </div>
                         )}
                         
-                        {/* 상대방 이름 라벨 (좌측 하단) */}
                         {remoteTracks.length > 0 && (
                             <div className="absolute bottom-6 left-6 bg-black/60 px-4 py-2 rounded-full text-white text-sm backdrop-blur-sm z-10">
                                 {isTeacher ? "학부모님" : "선생님"}
@@ -100,9 +97,8 @@ export const ConsultingRoom = ({
                     </div>
 
                     {/* 2. 내 화면 (오른쪽 상단 오버레이) */}
-                    {/* z-index(z-20)를 주어 상대방 화면 위에 뜨도록 설정 */}
                     <div className="absolute top-4 right-4 w-64 aspect-video bg-gray-800 rounded-xl overflow-hidden border-2 border-white/20 shadow-2xl z-20 group hover:scale-105 transition-transform duration-300">
-                        {localTrack ? (
+                        {localTrack && !isCameraOff ? (
                             <div className="w-full h-full [&>video]:w-full [&>video]:h-full [&>video]:object-cover">
                                 <VideoComponent track={localTrack} participantIdentity={participantName} local={true} />
                             </div>
@@ -112,12 +108,10 @@ export const ConsultingRoom = ({
                             </div>
                         )}
                         
-                        {/* 내 이름 라벨 */}
                         <div className="absolute bottom-2 left-2 bg-black/60 px-2 py-1 rounded-md text-white text-[10px] backdrop-blur-sm">
                             나
                         </div>
 
-                        {/* 음소거 상태 아이콘 */}
                         {isMuted && (
                             <div className="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-lg">
                                 🔇
@@ -163,9 +157,9 @@ export const ConsultingRoom = ({
                 </div>
             </div>
 
-            {/* 오른쪽: 메모 영역 (교사 전용) - 높이 맞춤 */}
+            {/* 오른쪽: 메모 영역 (교사 전용) - vh 기반 높이 제거 */}
             {isTeacher && (
-                <div className="hidden md:flex w-80 flex-col bg-white rounded-2xl shadow-sm border border-gray-200 p-6 h-[calc(100vh-2rem)]">
+                <div className="hidden md:flex w-80 flex-col bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
                     <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                         📝 상담 메모
                     </h3>

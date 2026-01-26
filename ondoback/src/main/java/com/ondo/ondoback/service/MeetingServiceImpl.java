@@ -1,4 +1,4 @@
-package com.ondo.ondoback.meeting;
+package com.ondo.ondoback.service;
 
 import com.ondo.ondoback.domain.Classroom;
 import com.ondo.ondoback.domain.Student;
@@ -8,6 +8,9 @@ import com.ondo.ondoback.repository.StudentRepository;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
+import com.ondo.ondoback.common.util.S3Uploader;
+import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.repository.Query;
