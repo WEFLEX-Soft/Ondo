@@ -45,4 +45,13 @@ public class MeetingContentController {
         ApiResponse<MeetingContentResponse> res = meetingContentService.updateAiSummary(meetingId, aiSummary);
         return ResponseEntity.ok(res);
     }
+
+    /**
+     * 상담내용 삭제
+     */
+    @DeleteMapping("/{meetingId}")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long meetingId) {
+        ApiResponse<Void> res = meetingContentService.deleteByMeetingId(meetingId);
+        return ResponseEntity.ok(res);
+    }
 }

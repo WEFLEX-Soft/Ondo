@@ -56,4 +56,14 @@ public class MeetingContentServiceImpl implements MeetingContentService {
         content.updateAiSummary(aiSummary);
         return ApiResponse.ok(MeetingContentResponse.from(content));
     }
+
+    @Override
+    public ApiResponse<Void> deleteByMeetingId(Long meetingId) {
+        MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+        if (content == null) {
+            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+        }
+        meetingContentRepository.delete(content);
+        return ApiResponse.ok(null);
+    }
 }

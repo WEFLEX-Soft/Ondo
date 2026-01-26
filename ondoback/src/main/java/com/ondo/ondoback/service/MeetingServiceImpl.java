@@ -172,4 +172,13 @@ public class MeetingServiceImpl implements MeetingService {
         if (!isParent) throw new SecurityException("해당 학생의 보호자가 아닙니다.");
     }
 
+    @Override
+    public ApiResponse<Void> deleteById(Long id) {
+        if (!meetingRepository.existsById(id)) {
+            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+        }
+        meetingRepository.deleteById(id);
+        return ApiResponse.ok(null);
+    }
+
 }

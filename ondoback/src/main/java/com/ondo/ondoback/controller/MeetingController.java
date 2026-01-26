@@ -185,4 +185,13 @@ public class MeetingController {
 		long id = meetingService.save(file, memo);
 		return ResponseEntity.ok(id);
 	}
+
+	/**
+	 * 상담기록 삭제
+	 */
+	@DeleteMapping("/api/meeting/{id}")
+	public ResponseEntity<ApiResponse<Void>> deleteMeeting(@PathVariable Long id) {
+		ApiResponse<Void> res = meetingService.deleteById(id);
+		return ResponseEntity.ok(res);
+	}
 }
