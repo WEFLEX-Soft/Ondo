@@ -9,8 +9,6 @@ type TrackInfo = {
     participantIdentity: string;
 };
 
-
-
 // 라이브킷 서버 URL 설정(Websocket)
 const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
