@@ -59,7 +59,5 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     """)
     Optional<Student> findByIdAndClassroomIdFetchMember(Long studentId, Long classroomId);
 
-    boolean existsByIdAndTeacherId(Long classroomId, Long teacherId);
-
-    boolean existsByClassroomIdAndStudentNumberAndIdNot(Long classroomId, Integer studentNumber, Long studentId);
+    boolean existsByMemberId(Long studentId);
 }
