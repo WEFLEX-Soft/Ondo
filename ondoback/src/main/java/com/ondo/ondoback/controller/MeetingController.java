@@ -1,6 +1,12 @@
 package com.ondo.ondoback.controller;
 
+import java.util.List;
 import java.util.Map;
+
+import com.ondo.ondoback.domain.Member;
+import com.ondo.ondoback.repository.ClassroomRepository;
+import com.ondo.ondoback.repository.FamilyRelationRepository;
+import com.ondo.ondoback.repository.StudentRepository;
 import com.ondo.ondoback.service.MeetingService;
 
 import com.ondo.ondoback.dto.CustomUserDetails;
@@ -24,7 +30,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class MeetingController {
 
-	private final MeetingService service;
+	private final ClassroomRepository classroomRepository;
+	private final StudentRepository studentRepository;
+	private final FamilyRelationRepository familyRelationRepository;
+
+	private final MeetingService meetingService;
 
 	@Value("${livekit.api.key}")
 	private String LIVEKIT_API_KEY;
@@ -83,16 +93,33 @@ public class MeetingController {
 	/*
 		토큰 생성 최종 수정
 	 */
-	@PostMapping("/api/meeting/token")
+	@PostMapping("/api/v1/meeting/token")
 	public ResponseEntity<Map<String, String>> createToken(
 			@RequestBody MeetingTokenRequest req,
 			@AuthenticationPrincipal CustomUserDetails user
 	) {
+		String role = "DEFAULT";
+		Long myId = user.getMemberId();
+		if(classroomRepository.existsByYearAndTeacherId(2026,myId)){
+			role = "TEACHER";
+		}
+		else if(studentRepository.findClassroomIdByStudnetId(myId).equals(req.getClassroomId())){
+			role = "STUDENT";
+		}
+		else{
+			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
+			for(Member c : children){
+				if(studentRepository.findClassroomIdByStudnetId(c.getId()).equals(req.getClassroomId())){
+					role = "PARENT";
+					break;
+				}
+			}
+		}
 
-		String meetingToken = service.createToken(
-				user.getMemberId(),
+		String meetingToken = meetingService.createToken(
+				myId,
 //				user.getRole(), /// ///////문제점 (PARENT, TEACHER)
-				"TEACHER", // role 추가 이전 에러 방지 위함
+				role,
 				req.getStudentId(),
 				req.getClassroomId()
 		);
