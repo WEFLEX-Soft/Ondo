@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "@/api/apiClient"; // apiClient를 사용한다고 가정
+import { apiClient } from "@/api/apiClient"; // apiClient를 사용한다고 가정
 
 // API 응답 데이터 타입 정의
 interface SttMessage {

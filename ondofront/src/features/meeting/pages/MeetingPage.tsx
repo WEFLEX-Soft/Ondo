@@ -4,7 +4,7 @@ import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useAuthStore } from "@/stores/authStore"; // 1. authStore 가져오기
-import apiClient from "@/api/apiClient";
+import { apiClient } from "@/api/apiClient";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
