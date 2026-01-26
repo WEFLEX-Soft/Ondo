@@ -46,6 +46,14 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
         where s.member.id = :memberId
           and s.classroom.id = :classroomId
     """)
+    Optional<Student> findByMemberIdAndClassroomId(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
+
+    @Query("""
+        select s
+        from Student s
+        where s.member.id = :memberId
+          and s.classroom.id = :classroomId
+    """)
     Optional<Student> findStudent(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
 
     @Query("select s.classroom.id from Student s where s.member.id = :memberId")
