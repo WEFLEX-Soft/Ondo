@@ -15,7 +15,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry corsRegistry) {
         corsRegistry.addMapping("/**")
-                .allowedOrigins("http://localhost:3000");
+                .allowedOrigins(
+                        "http://localhost:3000",
+                        "http://localhost:5173",
+                        "https://i14a604.p.ssafy.io",
+                        "http://i14a604.p.ssafy.io:8888"
+                );
     }
 
     @Override
