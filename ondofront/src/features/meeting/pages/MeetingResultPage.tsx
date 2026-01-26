@@ -1,43 +1,101 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import apiClient from "@/api/apiClient"; // apiClient를 사용한다고 가정
 
-interface MeetingResultPageProps {
-    onSave: () => void;
-    initialMemo: string;
+// API 응답 데이터 타입 정의
+interface SttMessage {
+    speaker: string;
+    text: string;
 }
 
-export const MeetingResultPage = ({ onSave, initialMemo }: MeetingResultPageProps) => {
-    // 발표용 더미 데이터 (STT)
-    const dummySTT = [
-        { speaker: "교사", text: "안녕하세요, 어머님. 오늘 철수 학교 생활 관련해서 잠시 이야기 나누고자 시간 요청드렸습니다." },
-        { speaker: "학부모", text: "네, 선생님. 철수가 요새 집에서도 통 말이 없어서 걱정이었는데 무슨 일 있나요?" },
-        { speaker: "교사", text: "다름이 아니라, 최근 철수가 쉬는 시간에 혼자 있는 시간이 많아져서요. 혹시 교우 관계에 대해 집에서 이야기한 게 있나 싶어서 여쭤봅니다." },
-        { speaker: "학부모", text: "아, 그렇군요... 사실 지난주에 친한 친구랑 다퉜다는 이야기를 잠깐 하긴 했는데 그게 영향이 있나 보네요." },
-        { speaker: "교사", text: "그렇군요. 그럼 제가 내일 철수랑 따로 면담을 좀 진행해서 친구랑 화해할 수 있도록 지도해보겠습니다." },
-        { speaker: "학부모", text: "네, 선생님께서 신경 써주시면 정말 감사하겠습니다. 집에서도 잘 타일러 볼게요." },
-        { speaker: "교사", text: "네, 너무 걱정하지 마시고 추후에 또 연락드리겠습니다. 감사합니다." },
-        // ... 스크롤 테스트를 위해 내용이 더 있다고 가정
-    ];
+interface MeetingContent {
+    stt: SttMessage[];
+    summary: string;
+}
 
-    // 발표용 더미 데이터 (AI 요약)
-    const dummySummary = `
-1. 상담 목적: 학생(철수)의 교우 관계 및 학교 생활 적응 문제 논의
-2. 학부모 의견: 최근 학생이 가정에서도 말수가 줄어 걱정하고 있었으며, 지난주 친구와의 다툼이 있었음을 공유함
-3. 교사 조치 계획: 학생과의 개별 면담을 통해 친구 관계 회복 지원 예정
-4. 합의 사항: 가정과 학교가 연계하여 학생의 심리 상태를 지속적으로 관찰하기로 함
-    `;
+interface MeetingLog {
+    log: string;
+}
 
-    // 교사 상담일지 작성 state
-    const [log, setLog] = useState(initialMemo);
+export const MeetingResultPage = () => {
+    const { meetingId } = useParams<{ meetingId: string }>(); // URL에서 meetingId 추출
+
+    // 데이터 상태
+    const [content, setContent] = useState<MeetingContent | null>(null);
+    const [log, setLog] = useState("");
+    
+    // 로딩 및 에러 상태
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!meetingId) {
+            setError("유효한 상담 ID가 없습니다.");
+            setIsLoading(false);
+            return;
+        }
+
+        const fetchData = async () => {
+            try {
+                // 여러 API를 동시에 호출
+                const [contentResponse, logResponse] = await Promise.all([
+                    apiClient.get<MeetingContent>(`/api/meeting-content/${meetingId}`),
+                    apiClient.get<MeetingLog>(`/api/meeting-log/${meetingId}`)
+                ]);
+
+                setContent(contentResponse.data);
+                setLog(logResponse.data.log || ""); // 기존 로그가 없으면 빈 문자열
+
+            } catch (err) {
+                console.error("데이터 로딩 실패:", err);
+                setError("상담 데이터를 불러오는 데 실패했습니다. 다시 시도해 주세요.");
+                // 개발 단계에서는 더미 데이터로 폴백
+                setContent({
+                    stt: [ { speaker: "교사", text: "더미 데이터: 안녕하세요." }, { speaker: "학부모", text: "네, 안녕하세요." } ],
+                    summary: "더미 데이터: 교우 관계에 대한 상담 진행."
+                });
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [meetingId]);
+
+    const handleSave = async () => {
+        if (!meetingId) {
+            alert("상담 ID가 없어 저장할 수 없습니다.");
+            return;
+        }
+        
+        try {
+            // 상담일지 저장 (PUT 사용, 없으면 생성, 있으면 수정)
+            await apiClient.put(`/api/meeting-log/${meetingId}`, { log });
+            alert("상담일지가 성공적으로 저장되었습니다.");
+            // 저장 후 특정 페이지로 이동하는 로직 추가 가능 (예: history.push('/teacher/dashboard'))
+        } catch (err) {
+            console.error("저장 실패:", err);
+            alert("상담일지 저장에 실패했습니다.");
+        }
+    };
+
+    if (isLoading) {
+        return <div className="flex items-center justify-center h-screen">로딩 중...</div>;
+    }
+
+    if (error) {
+        return <div className="flex items-center justify-center h-screen text-red-500">{error}</div>;
+    }
 
     return (
         <div className="flex h-screen bg-gray-100 p-6 gap-6 font-sans">
-            {/* [구역 1] 왼쪽: 상담 전문 (STT) - 전체의 50% */}
+            {/* [구역 1] 왼쪽: 상담 전문 (STT) */}
             <div className="w-1/2 bg-white rounded-2xl shadow-md flex flex-col overflow-hidden">
                 <div className="p-5 border-b border-gray-100 bg-gray-50">
                     <h2 className="text-xl font-bold text-gray-800">📜 상담 대화 전문 (STT)</h2>
                 </div>
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
-                    {dummySTT.map((msg, idx) => (
+                    {content?.stt.map((msg, idx) => (
                         <div key={idx} className={`flex flex-col ${msg.speaker === "교사" ? "items-end" : "items-start"}`}>
                             <span className="text-xs text-gray-500 mb-1">{msg.speaker}</span>
                             <div className={`max-w-[80%] px-4 py-3 rounded-xl text-sm leading-relaxed shadow-sm ${
@@ -52,7 +110,7 @@ export const MeetingResultPage = ({ onSave, initialMemo }: MeetingResultPageProp
                 </div>
             </div>
 
-            {/* 오른쪽: 요약 + 상담일지 - 전체의 50% */}
+            {/* 오른쪽: 요약 + 상담일지 */}
             <div className="w-1/2 flex flex-col gap-6">
                 
                 {/* [구역 2] 오른쪽 상단: AI 요약 */}
@@ -63,12 +121,12 @@ export const MeetingResultPage = ({ onSave, initialMemo }: MeetingResultPageProp
                     </div>
                     <div className="flex-1 p-6 overflow-y-auto">
                         <pre className="whitespace-pre-wrap font-sans text-gray-700 leading-loose text-sm">
-                            {dummySummary.trim()}
+                            {content?.summary.trim()}
                         </pre>
                     </div>
                 </div>
 
-                {/* [구역 3] 오른쪽 하단: 상담일지 작성 (교사 타이핑) */}
+                {/* [구역 3] 오른쪽 하단: 상담일지 작성 */}
                 <div className="flex-1 bg-white rounded-2xl shadow-md flex flex-col overflow-hidden">
                     <div className="p-5 border-b border-gray-100 bg-orange-50 flex justify-between items-center">
                         <h2 className="text-xl font-bold text-gray-800">📝 상담일지 작성</h2>
@@ -81,13 +139,9 @@ export const MeetingResultPage = ({ onSave, initialMemo }: MeetingResultPageProp
                         onChange={(e) => setLog(e.target.value)}
                     />
                     
-                    {/* 하단 저장 버튼 영역 */}
                     <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end">
                         <button 
-                            onClick={() => {
-                                alert("상담일지가 최종 저장되었습니다.");
-                                onSave();
-                            }}
+                            onClick={handleSave}
                             className="px-8 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg transition-all transform hover:scale-105"
                         >
                             저장 및 종료
