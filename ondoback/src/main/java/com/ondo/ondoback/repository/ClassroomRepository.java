@@ -33,4 +33,8 @@ public interface ClassroomRepository extends JpaRepository<Classroom, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Classroom c where c.id = :id")
     Classroom lockById(@Param("id") Long id);
+
+    Optional<Classroom> findByIdAndTeacherId(Long classroomId, Long teacherId);
+
+    boolean existsByIdAndTeacherId(Long classroomId, Long teacherId);
 }

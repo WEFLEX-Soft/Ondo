@@ -8,6 +8,7 @@ import com.ondo.ondoback.domain.Student;
 import com.ondo.ondoback.dto.request.DiaryCreateRequest;
 import com.ondo.ondoback.dto.response.DiariesResponse;
 import com.ondo.ondoback.dto.response.DiaryResponse;
+import com.ondo.ondoback.dto.response.StudentDetailResponse;
 import com.ondo.ondoback.dto.response.StudentInfoResponse;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.DiaryRepository;
@@ -78,4 +79,15 @@ public class StudentServiceImpl implements StudentService{
 
         return ApiResponse.ok(DiaryResponse.from(saved));
     }
+
+    @Override
+    @Transactional
+    public StudentDetailResponse getStudentDetail(Long classroomId, Long studentId, Long myId) {
+        Student student = studentRepository.findByIdAndClassroomIdFetchMember(studentId, classroomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 반에 학생이 존재하지 않습니다."));
+
+        return StudentDetailResponse.from(student);
+    }
+
+
 }

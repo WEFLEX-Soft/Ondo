@@ -7,19 +7,19 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class RegisterSuccessResponse {
+public class RegisterResponse {
 
     private Long id;
     private String email;
     private boolean isAlready;
 
-    private RegisterSuccessResponse(Long id, String email, boolean isAlready) {
+    private RegisterResponse(Long id, String email, boolean isAlready) {
         this.id = id;
         this.email = email;
         this.isAlready = isAlready;
     }
 
-    public static RegisterSuccessResponse of(Member member, boolean isAlready) {
-        return new RegisterSuccessResponse(member.getId(), member.getEmail(), isAlready);
+    public static RegisterResponse of(Member member, boolean isAlready) {
+        return new RegisterResponse(member.getId(), member.getEmail(), isAlready);
     }
 }

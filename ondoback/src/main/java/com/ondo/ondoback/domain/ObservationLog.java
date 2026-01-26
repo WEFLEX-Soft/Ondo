@@ -50,4 +50,10 @@ public class ObservationLog extends BaseTimeEntity {
     public static ObservationLog of(Classroom classroom, Student student, String content, LocalDate observationDate, ObservationCategory category){
         return new ObservationLog(classroom,student,content,observationDate,category);
     }
+
+    public void update(String content, LocalDate observationDate, ObservationCategory category) {
+        this.content = content;
+        this.observationDate = observationDate;
+        this.category = category;
+    }
 }
