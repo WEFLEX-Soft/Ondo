@@ -155,7 +155,7 @@ public class MeetingController {
 			return ResponseEntity.badRequest().build();
 		}
 
-		long id = service.save(file, memo);
+		long id = meetingService.save(file, memo);
 		return ResponseEntity.ok(id);
 	}
 }
