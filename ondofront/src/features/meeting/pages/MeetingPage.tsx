@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect} from "react";
+import { useSearchParams } from "react-router-dom";
 import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
@@ -16,6 +17,10 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     : `wss://${window.location.hostname}/livekit/`;
 
 const MeetingPage = () => {
+    // URL 파라미터에서 classroomId 가져오기
+    const [searchParams] = useSearchParams();
+    const classroomId = searchParams.get('classroomId');
+
     // 2. 스토어에서 로그인한 사용자 정보 가져오기
     const { user } = useAuthStore();
 
@@ -53,8 +58,14 @@ const MeetingPage = () => {
     const userRole = user?.role;
 
 
-    async function getToken(roomName: string) {
-        const response = await apiClient.post(`/api/meeting/token`, { studentId: roomName });
+    async function getToken(studentId: string) {
+        if (!classroomId) {
+            throw new Error("classroomId가 필요합니다. URL에 ?classroomId=1 형식으로 추가해주세요.");
+        }
+        const response = await apiClient.post(`/api/v1/meeting/token`, {
+            studentId: Number(studentId),
+            classroomId: Number(classroomId)
+        });
         return response.data.token;
     }
 
