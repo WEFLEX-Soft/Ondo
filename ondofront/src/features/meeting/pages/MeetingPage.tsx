@@ -53,6 +53,7 @@ const MeetingPage = () => {
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
+    
 
     async function getToken(roomName: string, participantName: string) {
         // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
@@ -140,7 +141,7 @@ const MeetingPage = () => {
     }, [room, isCameraOff]);
 
     // 사용자 정보가 로딩 중이거나 없을 경우
-    if (!user) {
+    if (!user || !user.role) {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <p>사용자 정보를 불러오는 중입니다...</p>
@@ -214,7 +215,7 @@ const MeetingPage = () => {
             isMuted={isMuted}
             recordingTime={recordingTime}
             memo={memo}
-            userRole={userRole}
+            userRole={user.role}
             onToggleCamera={toggleCamera}
             onToggleMute={toggleMute}
             onLeaveRoom={leaveRoom}
