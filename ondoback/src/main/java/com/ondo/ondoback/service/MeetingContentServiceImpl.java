@@ -1,0 +1,59 @@
+package com.ondo.ondoback.service;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.domain.MeetingContent;
+import com.ondo.ondoback.dto.request.MeetingContentRequest;
+import com.ondo.ondoback.dto.response.MeetingContentResponse;
+import com.ondo.ondoback.repository.MeetingContentRepository;
+import com.ondo.ondoback.repository.MeetingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class MeetingContentServiceImpl implements MeetingContentService {
+
+    private final MeetingContentRepository meetingContentRepository;
+    private final MeetingRepository meetingRepository;
+
+    @Override
+    public ApiResponse<MeetingContentResponse> save(MeetingContentRequest request) {
+        Meeting meeting = meetingRepository.findById(request.getMeetingId()).orElse(null);
+        if (meeting == null) {
+            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+        }
+
+        MeetingContent content = MeetingContent.of(
+                meeting,
+                request.getSttScript(),
+                request.getAiSummary()
+        );
+
+        MeetingContent saved = meetingContentRepository.save(content);
+        return ApiResponse.ok(MeetingContentResponse.from(saved));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApiResponse<MeetingContentResponse> findByMeetingId(Long meetingId) {
+        MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+        if (content == null) {
+            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+        }
+        return ApiResponse.ok(MeetingContentResponse.from(content));
+    }
+
+    @Override
+    public ApiResponse<MeetingContentResponse> updateAiSummary(Long meetingId, String aiSummary) {
+        MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+        if (content == null) {
+            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+        }
+
+        content.updateAiSummary(aiSummary);
+        return ApiResponse.ok(MeetingContentResponse.from(content));
+    }
+}
