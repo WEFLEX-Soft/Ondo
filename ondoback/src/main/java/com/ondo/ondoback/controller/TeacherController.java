@@ -2,11 +2,10 @@ package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.dto.CustomUserDetails;
-import com.ondo.ondoback.dto.request.CreateTemplateRequest;
-import com.ondo.ondoback.dto.request.ObservationLogCreateRequest;
-import com.ondo.ondoback.dto.request.SaveFieldsRequest;
+import com.ondo.ondoback.dto.request.*;
 import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.service.SelfIntroService;
+import com.ondo.ondoback.service.StudentService;
 import com.ondo.ondoback.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +22,26 @@ public class TeacherController {
 
     private final TeacherService teacherService;
     private final SelfIntroService selfIntroService;
+    private final StudentService studentService;
+
+    @GetMapping("/{classroomId}/students/{studentId}")
+    public ResponseEntity<StudentDetailResponse> getStudentDetail(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
+        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        return ResponseEntity.ok(teacherService.getStudentDetailAsTeacher(myId, classroomId, studentId));
+    }
+
+    @PatchMapping("/{classroomId}/students/{studentId}")
+    public ResponseEntity<StudentDetailResponse> updateStudent(@PathVariable Long classroomId, @PathVariable Long studentId, @RequestBody StudentUpdateRequest req, Authentication authentication) {
+        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        return ResponseEntity.ok(teacherService.updateStudentAsTeacher(myId, classroomId, studentId, req));
+    }
+
+    @DeleteMapping("/{classroomId}/students/{studentId}")
+    public ResponseEntity<Void> deleteStudent(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
+        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        teacherService.deleteStudentAsTeacher(myId, classroomId, studentId);
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping("/{studentId}/obs")
     public ResponseEntity<ApiResponse<ObservationLogsResponse>> observationInfo(@PathVariable Long studentId, Authentication authentication) {
@@ -36,6 +55,32 @@ public class TeacherController {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long myId = customUserDetails.getMemberId();
         return ResponseEntity.ok(teacherService.writeStudentObservationLog(myId, studentId, req));
+    }
+
+    @PatchMapping("/{studentId}/obs/{logId}")
+    public ResponseEntity<ObservationLogResponse> updateObservationInfo(
+            @PathVariable Long studentId,
+            @PathVariable Long logId,
+            @RequestBody @Valid ObservationLogUpdateRequest req,
+            Authentication authentication
+    ) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+
+        return ResponseEntity.ok(teacherService.updateStudentObservationLog(myId, studentId, logId, req));
+    }
+
+    @DeleteMapping("/{studentId}/obs/{logId}")
+    public ResponseEntity<Void> deleteObservationInfo(
+            @PathVariable Long studentId,
+            @PathVariable Long logId,
+            Authentication authentication
+    ) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+
+        teacherService.deleteStudentObservationLog(myId, studentId, logId);
+        return ResponseEntity.noContent().build(); // 204
     }
 
     @GetMapping("/{studentId}/diary")
