@@ -50,7 +50,8 @@ public class SecurityConfig {
                                         "http://localhost:3000",
                                         "http://localhost:5173",
                                         "http://localhost:8080",
-                                        "https://i14a604.p.ssafy.io"
+                                        "https://i14a604.p.ssafy.io",
+                                        "http://i14a604.p.ssafy.io:8888" // 나중에 제거
                                 ));
                                 configuration.setAllowedMethods(Collections.singletonList("*"));
                                 configuration.setAllowCredentials(true);
