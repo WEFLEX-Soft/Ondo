@@ -9,8 +9,7 @@ type TrackInfo = {
     participantIdentity: string;
 };
 
-// 서버 URL 설정 (상단 고정)
-const APPLICATION_SERVER_URL = import.meta.env.VITE_API_URL || "http://localhost:6080/api";
+
 
 // 라이브킷 서버 URL 설정(Websocket)
 const LIVEKIT_URL = window.location.hostname === "localhost"
