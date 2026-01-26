@@ -55,12 +55,11 @@ const MeetingPage = () => {
     const userRole = user?.role;
     
 
-    async function getToken(roomName: string, participantName: string) {
+    async function getToken(roomName: string) {
         // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
-        const response = await fetch(`${APPLICATION_SERVER_URL}/token`, { 
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ roomName, participantName })
+                    const response = await fetch(`${APPLICATION_SERVER_URL}/meeting/token`, { 
+                        method: "POST",            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ studentId: roomName })
         });
         const data = await response.json();
         return data.token;
@@ -82,7 +81,7 @@ const MeetingPage = () => {
         });
 
         try {
-            const token = await getToken(roomName, participantName);
+            const token = await getToken(roomName);
             await room.connect(LIVEKIT_URL, token);
             await room.localParticipant.enableCameraAndMicrophone();
             const videoTrack = room.localParticipant.videoTrackPublications.values().next().value?.videoTrack;
