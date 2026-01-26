@@ -29,8 +29,8 @@ export const useAuthStore = create<AuthState>()(
             login: async (loginId, password) => {
                 try {
                     // 1. 백엔드의 로그인 API 호출 (apiClient 사용)
-                    const response = await apiClient.post(`/login`, {
-                        loginId,
+                    const response = await apiClient.post(`/v1/auth/login`, {
+                        username: loginId,
                         password,
                     });
 
