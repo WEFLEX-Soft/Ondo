@@ -7,6 +7,9 @@ import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.StudentRepository;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.response.MeetingResponse;
 import com.ondo.ondoback.service.MeetingService;
 
 import com.ondo.ondoback.dto.CustomUserDetails;
@@ -41,6 +44,30 @@ public class MeetingController {
 
 	@Value("${livekit.api.secret}")
 	private String LIVEKIT_API_SECRET;
+
+	/**
+	 * 상담기록 단건 조회
+	 */
+	@GetMapping("/api/meeting/{id}")
+	public ResponseEntity<ApiResponse<MeetingResponse>> findById(@PathVariable Long id) {
+		ApiResponse<MeetingResponse> res = meetingService.findById(id);
+		return ResponseEntity.ok(res);
+	}
+
+	/**
+	 * 상담기록 목록 조회 (전체 또는 학생별)
+	 */
+	@GetMapping("/api/meeting")
+	public ResponseEntity<ApiResponse<List<MeetingResponse>>> findAll(
+			@RequestParam(required = false) Long studentId) {
+		ApiResponse<List<MeetingResponse>> res;
+		if (studentId != null) {
+			res = meetingService.findByStudentId(studentId);
+		} else {
+			res = meetingService.findAll();
+		}
+		return ResponseEntity.ok(res);
+	}
 
 	/**
 	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
@@ -155,7 +182,7 @@ public class MeetingController {
 			return ResponseEntity.badRequest().build();
 		}
 
-		long id = service.save(file, memo);
+		long id = meetingService.save(file, memo);
 		return ResponseEntity.ok(id);
 	}
 }
