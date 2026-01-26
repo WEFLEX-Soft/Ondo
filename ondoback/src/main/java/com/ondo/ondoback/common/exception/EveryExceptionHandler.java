@@ -39,7 +39,7 @@ public class EveryExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(AuthenticationException.class)
     public StatusResponse handleAuthenticationException() {
-        return StatusResponse.of(HttpStatus.UNAUTHORIZED, CommonErrorMessage.LOGIN_FAILED);
+        return StatusResponse.of(HttpStatus.UNAUTHORIZED, CommonErrorMessage.UNAUTHORIZED_USER);
     }
 
     @ResponseStatus(HttpStatus.UNAUTHORIZED)

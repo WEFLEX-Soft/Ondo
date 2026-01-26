@@ -3,6 +3,8 @@ package com.ondo.ondoback.repository;
 import com.ondo.ondoback.common.constant.ExpiredTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -34,5 +36,19 @@ public class RefreshTokenRepositoryRedis implements RefreshTokenRepository {
     public void deleteRefreshToken(Long memberId, String identifier) {
         String key = KEY_PREFIX + memberId + ":" + identifier;
         redisTemplate.delete(key);
+    }
+
+    @Override
+    public void deleteRefreshTokenByMemberId(Long memberId) {
+        String pattern = KEY_PREFIX + memberId + ":*";
+        ScanOptions options = ScanOptions.scanOptions().match(pattern).count(100).build();
+
+        try (Cursor<String> cursor = redisTemplate.opsForValue().getOperations().scan(options)) {
+            while (cursor.hasNext()) {
+                String key = cursor.next();
+                log.info("key: {}", key);
+                redisTemplate.unlink(key);
+            }
+        }
     }
 }

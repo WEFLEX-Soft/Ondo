@@ -1,12 +1,8 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.dto.request.EmailVerifyConfirmRequest;
-import com.ondo.ondoback.dto.request.EmailVerifyRequest;
-import com.ondo.ondoback.dto.request.RegisterRequest;
-import com.ondo.ondoback.dto.request.ResetPasswordRequest;
-import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
-import com.ondo.ondoback.dto.response.MemberResponse;
-import com.ondo.ondoback.dto.response.RegisterResponse;
+import com.ondo.ondoback.dto.CustomUserDetails;
+import com.ondo.ondoback.dto.request.*;
+import com.ondo.ondoback.dto.response.*;
 
 public interface MemberService {
 
@@ -19,4 +15,8 @@ public interface MemberService {
     void resetPassword(ResetPasswordRequest request);
 
     MemberResponse getMemberInfo(Long memberId);
+
+    ModifyUsernameResponse modifyUsername(Long memberId, ModifyUsernameRequest request);
+
+    ModifyPasswordResponse modifyPassword(CustomUserDetails userDetails, ModifyPasswordRequest request);
 }

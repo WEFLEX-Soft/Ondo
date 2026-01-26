@@ -1,18 +1,15 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.constant.ApiPath;
+import com.ondo.ondoback.common.constant.ExpiredTime;
 import com.ondo.ondoback.common.exception.MemberStatusException;
 import com.ondo.ondoback.common.exception.NotFoundMemberException;
+import com.ondo.ondoback.common.util.CookieUtil;
 import com.ondo.ondoback.dto.CustomUserDetails;
-import com.ondo.ondoback.dto.request.EmailVerifyConfirmRequest;
-import com.ondo.ondoback.dto.request.EmailVerifyRequest;
-import com.ondo.ondoback.dto.request.RegisterRequest;
-import com.ondo.ondoback.dto.request.ResetPasswordRequest;
-import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
-import com.ondo.ondoback.dto.response.MemberResponse;
-import com.ondo.ondoback.dto.response.RegisterResponse;
-import com.ondo.ondoback.dto.response.StatusResponse;
+import com.ondo.ondoback.dto.request.*;
+import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.service.MemberService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,10 +69,30 @@ public class MemberController {
     }
 
     @GetMapping("/me")
-    public MemberResponse getMemberInfo(@AuthenticationPrincipal CustomUserDetails userDetails) {
+    public MemberResponse getMyInfo(@AuthenticationPrincipal CustomUserDetails userDetails) {
 
         Long memberId = userDetails.getMemberId();
         return memberService.getMemberInfo(memberId);
+    }
+
+    @PatchMapping("/me/username")
+    public ModifyUsernameResponse modifyUsername(@AuthenticationPrincipal CustomUserDetails userDetails
+            , @Valid @RequestBody ModifyUsernameRequest request) {
+
+        Long memberId = userDetails.getMemberId();
+        return memberService.modifyUsername(memberId, request);
+    }
+
+    @PatchMapping("/me/password")
+    public ModifyPasswordResponse modifyPassword(@AuthenticationPrincipal CustomUserDetails userDetails
+            , @Valid @RequestBody ModifyPasswordRequest request, HttpServletResponse response) {
+
+        ModifyPasswordResponse modifyPasswordResponse = memberService.modifyPassword(userDetails, request);
+
+        response.setHeader("Authorization", "Bearer " + modifyPasswordResponse.getAccessToken());
+        response.addCookie(CookieUtil.createCookie("refresh", modifyPasswordResponse.getRefreshToken(), ExpiredTime.COOKIE_REFRESH_MAX_AGE));
+
+        return modifyPasswordResponse;
     }
 
 }

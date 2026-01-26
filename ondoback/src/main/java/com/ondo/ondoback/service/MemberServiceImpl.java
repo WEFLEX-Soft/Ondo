@@ -2,27 +2,23 @@ package com.ondo.ondoback.service;
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
 import com.ondo.ondoback.common.constant.ExpiredTime;
-import com.ondo.ondoback.common.exception.DuplicateException;
-import com.ondo.ondoback.common.exception.EmailVerfiyException;
-import com.ondo.ondoback.common.exception.MemberStatusException;
-import com.ondo.ondoback.common.exception.NotFoundMemberException;
+import com.ondo.ondoback.common.exception.*;
+import com.ondo.ondoback.common.util.JwtUtil;
 import com.ondo.ondoback.domain.Auth;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.domain.enums.AuthProvider;
 import com.ondo.ondoback.domain.enums.MemberRole;
 import com.ondo.ondoback.domain.enums.MemberStatus;
-import com.ondo.ondoback.dto.request.EmailVerifyConfirmRequest;
-import com.ondo.ondoback.dto.request.EmailVerifyRequest;
-import com.ondo.ondoback.dto.request.RegisterRequest;
-import com.ondo.ondoback.dto.request.ResetPasswordRequest;
-import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
-import com.ondo.ondoback.dto.response.MemberResponse;
-import com.ondo.ondoback.dto.response.RegisterResponse;
+import com.ondo.ondoback.dto.CustomUserDetails;
+import com.ondo.ondoback.dto.request.*;
+import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.repository.AuthRepository;
 import com.ondo.ondoback.repository.EmailVerifyRepository;
 import com.ondo.ondoback.repository.MemberRepository;
+import com.ondo.ondoback.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +44,10 @@ public class MemberServiceImpl implements MemberService {
     private final MailService mailService;
     private final TemplateEngine templateEngine;
     private final MemberRepository memberRepository;
+
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
 
     @Override
     public void sendVerificationCode(EmailVerifyRequest request, boolean isRegister) {
@@ -125,7 +125,9 @@ public class MemberServiceImpl implements MemberService {
                     return new NotFoundMemberException("Not found member: " + email);
                 });
 
+        Long memberId = auth.getMember().getId();
         auth.changePassword(password);
+        refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
     }
 
     private void checkDuplicatedAuth(AuthProvider authProvider, String email) {
@@ -168,5 +170,44 @@ public class MemberServiceImpl implements MemberService {
                 .orElseThrow(() -> new NotFoundMemberException("Not found member"));
 
         return MemberResponse.from(member);
+    }
+
+    @Override
+    public ModifyUsernameResponse modifyUsername(Long memberId, ModifyUsernameRequest request) {
+        String newName = request.getUsername();
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundMemberException("Not found member"));
+
+        member.setUsername(newName);
+        return new ModifyUsernameResponse(member.getUsername());
+    }
+
+    @Override
+    public ModifyPasswordResponse modifyPassword(CustomUserDetails userDetails, ModifyPasswordRequest request) {
+
+        Long memberId = userDetails.getMemberId();
+        String email = userDetails.getUsername();
+
+        Auth auth = authRepository.findByProviderId(email)
+                .orElseThrow(() -> new NotFoundMemberException("Not found member"));
+
+        String password = request.getPassword();
+
+        if (!passwordEncoder.matches(password, auth.getPassword()))
+            throw new UnauthorizedException("Passwords do not match");
+
+        String newPassword = passwordEncoder.encode(request.getNewPassword());
+        auth.changePassword(newPassword);
+        refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
+
+        String role = auth.getMember().getRole().toString();
+
+        log.info("role: {}", role);
+
+        String access = jwtUtil.createAccessToken(memberId, email, role);
+        String refresh = jwtUtil.createRefreshToken(memberId, email, role);
+        refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(refresh), refresh);
+
+        return ModifyPasswordResponse.of(access, refresh, "Complete change password");
     }
 }
