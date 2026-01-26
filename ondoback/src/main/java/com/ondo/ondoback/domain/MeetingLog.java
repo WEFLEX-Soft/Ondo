@@ -8,13 +8,18 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Getter
-@Table(name = "meeting_log")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(
+        name = "meeting_log",
+        uniqueConstraints = { // 상담 당 하나의 상담일지만 있을 수 있음
+                @UniqueConstraint(name = "uk_meeting_log_meeting", columnNames = "meeting_id")
+        }
+)
 public class MeetingLog extends BaseTimeEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long meetingLogId;
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    private Long meetingLogId;
 
     @OneToOne(fetch = FetchType.LAZY) // 1개만 존재
     @JoinColumn(name = "meeting_id", nullable = false)
