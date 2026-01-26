@@ -1,11 +1,9 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/authStore';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:6080/api';
-
 // 앱 전역에서 사용할 axios 인스턴스 생성
 const apiClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: '/', // Vite 프록시를 사용하기 위해 상대 경로의 기본으로 설정
   headers: {
     'Content-Type': 'application/json',
   },

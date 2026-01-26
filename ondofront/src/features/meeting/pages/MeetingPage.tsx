@@ -57,7 +57,7 @@ const MeetingPage = () => {
 
     async function getToken(roomName: string) {
         // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
-                    const response = await fetch(`${APPLICATION_SERVER_URL}/meeting/token`, { 
+                    const response = await fetch(`/api/meeting/token`, { 
                         method: "POST",            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ studentId: roomName })
         });
