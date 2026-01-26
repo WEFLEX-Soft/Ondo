@@ -37,7 +37,10 @@ export default function LoginPage() {
     setLoginError(null); // 에러 메시지 초기화
     try {
       // authStore의 login 액션 호출
-      await login(data.loginId, data.password);
+      await login({
+        username: data.loginId,
+        password: data.password
+      });
       
       // 로그인 성공 후, 스토어에서 사용자 역할 확인
       const userRole = useAuthStore.getState().user?.role;
