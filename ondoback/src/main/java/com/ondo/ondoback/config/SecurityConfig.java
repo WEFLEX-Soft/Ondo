@@ -72,7 +72,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests((auth) -> auth
                         .requestMatchers(ApiPath.V1, ApiPath.V1 + "/members/**", ApiPath.V1 + "/auth/**").permitAll()
-                        .requestMatchers("/api/token", "/api/meeting/**").permitAll()  // 로그인 구현되면 지우기
+                        .requestMatchers("/api/livekit/webhook").permitAll()  // LiveKit 웹훅은 인증 없이 허용
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",
