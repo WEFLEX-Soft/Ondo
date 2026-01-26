@@ -65,7 +65,11 @@ public class SecurityConfig {
         //경로별 인가 작업
         http
                 .authorizeHttpRequests((auth) -> auth
-                        .requestMatchers(ApiPath.V1, ApiPath.V1 + "/members/**", ApiPath.V1 + "/auth/**").permitAll()
+                        .requestMatchers(ApiPath.V1, ApiPath.V1 + "/auth/**"
+                                , ApiPath.V1 + "/members/email-verifications/**"
+                                , ApiPath.V1 + "/members"
+                                , ApiPath.V1 + "/password-resets"
+                        ).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",

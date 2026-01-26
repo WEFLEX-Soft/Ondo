@@ -16,6 +16,7 @@ import com.ondo.ondoback.dto.request.EmailVerifyRequest;
 import com.ondo.ondoback.dto.request.RegisterRequest;
 import com.ondo.ondoback.dto.request.ResetPasswordRequest;
 import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
+import com.ondo.ondoback.dto.response.MemberResponse;
 import com.ondo.ondoback.dto.response.RegisterResponse;
 import com.ondo.ondoback.repository.AuthRepository;
 import com.ondo.ondoback.repository.EmailVerifyRepository;
@@ -159,5 +160,13 @@ public class MemberServiceImpl implements MemberService {
         context.setVariable("expiredTime", ExpiredTime.EMAIL_VERIFY_AGE);
         String htmlContent = templateEngine.process("mail-auth", context);
         mailService.sendEmail(toEmail, subject, htmlContent);
+    }
+
+    @Override
+    public MemberResponse getMemberInfo(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundMemberException("Not found member"));
+
+        return MemberResponse.from(member);
     }
 }

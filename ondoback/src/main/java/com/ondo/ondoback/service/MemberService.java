@@ -5,6 +5,7 @@ import com.ondo.ondoback.dto.request.EmailVerifyRequest;
 import com.ondo.ondoback.dto.request.RegisterRequest;
 import com.ondo.ondoback.dto.request.ResetPasswordRequest;
 import com.ondo.ondoback.dto.response.EmailVerifyConfirmResponse;
+import com.ondo.ondoback.dto.response.MemberResponse;
 import com.ondo.ondoback.dto.response.RegisterResponse;
 
 public interface MemberService {
@@ -16,4 +17,6 @@ public interface MemberService {
     RegisterResponse register(RegisterRequest request);
 
     void resetPassword(ResetPasswordRequest request);
+
+    MemberResponse getMemberInfo(Long memberId);
 }
