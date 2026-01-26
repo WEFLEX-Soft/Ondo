@@ -97,8 +97,17 @@ export default function TeacherDashboard() {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-  
-  const formatDate = (date: Date) => { /* ... */ };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleString('ko-KR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
   
   const handleSaveRecord = () => { /* ... */ };
 
