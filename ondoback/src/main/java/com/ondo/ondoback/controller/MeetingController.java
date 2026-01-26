@@ -90,10 +90,9 @@ public class MeetingController {
 	) {
 
 		String meetingToken = service.createToken(
-//				user.getMemberId(),
+				user.getMemberId(),
 //				user.getRole(), /// ///////문제점 (PARENT, TEACHER)
-				12345678L,
-				"TEACHER",
+				"TEACHER", // role 추가 이전 에러 방지 위함
 				req.getStudentId(),
 				req.getClassroomId()
 		);
