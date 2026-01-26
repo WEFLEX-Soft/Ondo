@@ -14,14 +14,12 @@ public class CustomUserDetails implements UserDetails {
     private final String password;
     private final String username;
     private final Long memberId;
-    private final String memberUsername;
 
     private CustomUserDetails(Auth auth) {
         this.member = auth.getMember();
         this.password = auth.getPassword();
         this.username = member.getEmail();
         this.memberId = member.getId();
-        this.memberUsername = member.getUsername();
     }
 
     private CustomUserDetails(Member member) {
@@ -29,7 +27,6 @@ public class CustomUserDetails implements UserDetails {
         this.password = null;
         this.username = member.getEmail();
         this.memberId = member.getId();
-        this.memberUsername = member.getUsername();
     }
 
     public static CustomUserDetails forLogin(Auth auth) {
@@ -68,9 +65,5 @@ public class CustomUserDetails implements UserDetails {
 
     public Long getMemberId() {
         return memberId;
-    }
-
-    public String getMemberUsername() {
-        return memberUsername;
     }
 }
