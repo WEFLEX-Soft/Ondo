@@ -1,6 +1,15 @@
 package com.ondo.ondoback.controller;
 
+import java.util.List;
 import java.util.Map;
+
+import com.ondo.ondoback.domain.Member;
+import com.ondo.ondoback.repository.ClassroomRepository;
+import com.ondo.ondoback.repository.FamilyRelationRepository;
+import com.ondo.ondoback.repository.StudentRepository;
+
+import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.dto.response.MeetingResponse;
 
 import com.ondo.ondoback.dto.request.MeetingLogCreateRequest;
 import com.ondo.ondoback.dto.request.MeetingLogUpdateRequest;
@@ -29,6 +38,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class MeetingController {
 
+	private final ClassroomRepository classroomRepository;
+	private final StudentRepository studentRepository;
+	private final FamilyRelationRepository familyRelationRepository;
+
+	private final MeetingService meetingService;
 	private final MeetingService service;
 	private final MeetingLogService logService;
 
@@ -37,6 +51,30 @@ public class MeetingController {
 
 	@Value("${livekit.api.secret}")
 	private String LIVEKIT_API_SECRET;
+
+	/**
+	 * 상담기록 단건 조회
+	 */
+	@GetMapping("/api/meeting/{id}")
+	public ResponseEntity<ApiResponse<MeetingResponse>> findById(@PathVariable Long id) {
+		ApiResponse<MeetingResponse> res = meetingService.findById(id);
+		return ResponseEntity.ok(res);
+	}
+
+	/**
+	 * 상담기록 목록 조회 (전체 또는 학생별)
+	 */
+	@GetMapping("/api/meeting")
+	public ResponseEntity<ApiResponse<List<MeetingResponse>>> findAll(
+			@RequestParam(required = false) Long studentId) {
+		ApiResponse<List<MeetingResponse>> res;
+		if (studentId != null) {
+			res = meetingService.findByStudentId(studentId);
+		} else {
+			res = meetingService.findAll();
+		}
+		return ResponseEntity.ok(res);
+	}
 
 	/**
 	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
@@ -89,16 +127,33 @@ public class MeetingController {
 	/*
 		토큰 생성 최종 수정
 	 */
-	@PostMapping("/api/meeting/token")
+	@PostMapping("/api/v1/meeting/token")
 	public ResponseEntity<Map<String, String>> createToken(
 			@RequestBody MeetingTokenRequest req,
 			@AuthenticationPrincipal CustomUserDetails user
 	) {
+		String role = "DEFAULT";
+		Long myId = user.getMemberId();
+		if(classroomRepository.existsByYearAndTeacherId(2026,myId)){
+			role = "TEACHER";
+		}
+		else if(!studentRepository.findByIdAndClassroomId(myId, req.getClassroomId()).isEmpty()){
+			role = "STUDENT";
+		}
+		else{
+			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
+			for(Member c : children){
+				if(studentRepository.findClassroomIdByStudnetId(c.getId()).equals(req.getClassroomId())){
+					role = "PARENT";
+					break;
+				}
+			}
+		}
 
-		String meetingToken = service.createToken(
-				user.getMemberId(),
+		String meetingToken = meetingService.createToken(
+				myId,
 //				user.getRole(), /// ///////문제점 (PARENT, TEACHER)
-				"TEACHER", // role 추가 이전 에러 방지 위함
+				role,
 				req.getStudentId(),
 				req.getClassroomId()
 		);
@@ -134,7 +189,7 @@ public class MeetingController {
 			return ResponseEntity.badRequest().build();
 		}
 
-		long id = service.save(file, memo);
+		long id = meetingService.save(file, memo);
 		return ResponseEntity.ok(id);
 	}
 

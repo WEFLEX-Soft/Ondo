@@ -34,12 +34,18 @@ export const useAuthStore = create<AuthState>()(
                         password,
                     });
 
-                    // 2. 응답으로부터 토큰과 사용자 정보 추출 (백엔드 응답 형식에 맞춰야 함)
-                    const { accessToken, user } = response.data.data; // 예시 경로
+                    // 2. 응답으로부터 토큰과 사용자 정보 추출
+                    const { accessToken, memberUsername, role } = response.data;
 
-                    if (!accessToken || !user) {
+                    if (!accessToken) {
                         throw new Error('로그인 응답 형식이 올바르지 않습니다.');
                     }
+
+                    // 백엔드 응답을 User 형식으로 변환
+                    const user: User = {
+                        name: memberUsername,
+                        role: role === 'ROLE_TEACHER' ? 'teacher' : 'parent',
+                    };
 
                     // 3. 스토어 상태 업데이트
                     set({ token: accessToken, user, isAuthenticated: true });

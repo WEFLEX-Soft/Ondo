@@ -1,15 +1,11 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback.common.response.ApiResponse;
-import com.ondo.ondoback.domain.Diary;
-import com.ondo.ondoback.domain.Member;
-import com.ondo.ondoback.domain.ObservationLog;
-import com.ondo.ondoback.domain.Student;
+import com.ondo.ondoback.domain.*;
 import com.ondo.ondoback.dto.request.ObservationLogCreateRequest;
-import com.ondo.ondoback.dto.response.DiariesResponse;
-import com.ondo.ondoback.dto.response.ObservationLogResponse;
-import com.ondo.ondoback.dto.response.ObservationLogsResponse;
-import com.ondo.ondoback.dto.response.StudentSummaryResponse;
+import com.ondo.ondoback.dto.request.ObservationLogUpdateRequest;
+import com.ondo.ondoback.dto.request.StudentUpdateRequest;
+import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -97,5 +93,67 @@ public class TeacherServiceImpl implements TeacherService {
         if (myTeacherClassIds.isEmpty()) return ApiResponse.fail("권한 없음");
         if (!myTeacherClassIds.contains(classroomId)) return ApiResponse.fail("권한 없음");
         return ApiResponse.ok(null);
+    }
+
+    @Override
+    @Transactional
+    public ObservationLogResponse updateStudentObservationLog(Long teacherId, Long studentId, Long logId, ObservationLogUpdateRequest req) {
+        ObservationLog updated = observationLogService.updateObservation(teacherId, studentId, logId, req);
+        return ObservationLogResponse.from(updated);
+    }
+
+    @Override
+    @Transactional
+    public void deleteStudentObservationLog(Long teacherId, Long studentId, Long logId) {
+        observationLogService.deleteObservation(teacherId, studentId, logId);
+    }
+
+    @Override
+    public StudentDetailResponse getStudentDetailAsTeacher(Long teacherId, Long classroomId, Long studentId) {
+
+        classroomRepository.findByIdAndTeacherId(classroomId, teacherId)
+                .orElseThrow(() -> new IllegalArgumentException("담당 반이 없거나 권한이 없습니다."));
+
+        Student student = studentRepository.findByIdAndClassroomIdFetchMember(studentId, classroomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 학생이 반에 존재하지 않습니다."));
+
+        return StudentDetailResponse.from(student);
+    }
+
+    @Override
+    @Transactional
+    public StudentDetailResponse updateStudentAsTeacher(Long teacherId, Long classroomId, Long studentId, StudentUpdateRequest req) {
+
+        if (!classroomRepository.existsByIdAndTeacherId(classroomId, teacherId)) {
+            throw new IllegalArgumentException("담당 반이 없거나 권한이 없습니다.");
+        }
+
+        Student student = studentRepository.findByIdAndClassroomId(studentId, classroomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 학생이 반에 존재하지 않습니다."));
+
+        if (req.getName() != null) student.setName(req.getName());
+        if (req.getStudentNumber() != null) student.setStudentNumber(req.getStudentNumber());
+        if (req.getBirthDate() != null) student.setBirthDate(req.getBirthDate());
+        if (req.getGender() != null) student.setGender(req.getGender());
+        if (req.getMemo() != null) student.setMemo(req.getMemo());
+
+        Student reloaded = studentRepository.findByIdAndClassroomIdFetchMember(studentId, classroomId)
+                .orElseThrow(() -> new IllegalStateException("학생 조회 실패"));
+
+        return StudentDetailResponse.from(reloaded);
+    }
+
+    @Override
+    @Transactional
+    public void deleteStudentAsTeacher(Long teacherId, Long classroomId, Long studentId) {
+
+        if (!classroomRepository.existsByIdAndTeacherId(classroomId, teacherId)) {
+            throw new IllegalArgumentException("담당 반이 없거나 권한이 없습니다.");
+        }
+
+        Student student = studentRepository.findByIdAndClassroomId(studentId, classroomId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 학생이 반에 존재하지 않습니다."));
+
+        studentRepository.delete(student);
     }
 }
