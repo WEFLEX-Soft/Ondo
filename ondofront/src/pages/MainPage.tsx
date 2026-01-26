@@ -40,8 +40,8 @@ export default function MainPage() {
   const fetchClassrooms = async () => {
     setIsLoading(true);
     try {
-      const response = await apiClient.get<Classroom[]>('/api/v1/classrooms');
-      setClassrooms(response.data);
+      const response = await apiClient.get('/api/v1/classrooms');
+      setClassrooms(response.data?.data?.classrooms || []);
     } catch (err) {
       console.error("반 목록 조회 실패:", err);
       setError("반 목록을 불러오는 데 실패했습니다.");
