@@ -3,6 +3,7 @@ import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useAuthStore } from "@/stores/authStore"; // 1. authStore 가져오기
+import apiClient from "@/api/apiClient";
 
 type TrackInfo = {
     trackPublication: RemoteTrackPublication;
@@ -50,16 +51,11 @@ const MeetingPage = () => {
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
-    
+
 
     async function getToken(roomName: string) {
-        // 토큰 발급 API는 인증이 필요 없으므로 apiClient 대신 fetch 사용 유지
-                    const response = await fetch(`/api/meeting/token`, { 
-                        method: "POST",            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ studentId: roomName })
-        });
-        const data = await response.json();
-        return data.token;
+        const response = await apiClient.post(`/api/meeting/token`, { studentId: roomName });
+        return response.data.token;
     }
 
     async function joinRoom() {
