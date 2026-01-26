@@ -1,4 +1,4 @@
-package com.ondo.ondoback.meeting;
+package com.ondo.ondoback.common.util;
 
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.ObjectMetadata;

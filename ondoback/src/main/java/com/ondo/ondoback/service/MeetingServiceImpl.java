@@ -1,5 +1,8 @@
-package com.ondo.ondoback.meeting;
+package com.ondo.ondoback.service;
 
+import com.ondo.ondoback.common.util.S3Uploader;
+import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
