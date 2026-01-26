@@ -10,9 +10,10 @@ import { School } from 'lucide-react';
 
 // 반 생성 폼 유효성 검사 스키마
 const classSchema = z.object({
-  school: z.string().min(1, '학교 이름을 입력해주세요.'),
-  grade: z.number(),
-  classNum: z.number(),
+  name: z.string().min(1, '반 이름을 입력해주세요.'),
+  year: z.number(),
+  grade: z.number().min(1, '학년을 입력해주세요.'),
+  description: z.string().optional(),
 });
 
 type ClassFormInputs = z.infer<typeof classSchema>;
@@ -27,6 +28,9 @@ export default function ClassSettingsPage() {
     formState: { errors, isSubmitting },
   } = useForm<ClassFormInputs>({
     resolver: zodResolver(classSchema),
+    defaultValues: {
+      year: new Date().getFullYear(),
+    },
   });
 
   const onSubmit = async (data: ClassFormInputs) => {
@@ -73,29 +77,36 @@ export default function ClassSettingsPage() {
           )}
 
           <div className="space-y-4">
-            <Input
-              label="학교 이름"
-              type="text"
-              placeholder="예: 싸피초등학교"
-              error={errors.school?.message}
-              {...register('school')}
-            />
             <div className="grid grid-cols-2 gap-4">
-              <Input
-                label="학년"
-                type="number"
-                placeholder="예: 6"
-                error={errors.grade?.message}
-                {...register('grade', { valueAsNumber: true })}
-              />
-              <Input
-                label="반"
-                type="number"
-                placeholder="예: 4"
-                error={errors.classNum?.message}
-                {...register('classNum', { valueAsNumber: true })}
-              />
+                <Input
+                    label="연도"
+                    type="number"
+                    placeholder="예: 2024"
+                    error={errors.year?.message}
+                    {...register('year', { valueAsNumber: true })}
+                />
+                <Input
+                    label="학년"
+                    type="number"
+                    placeholder="예: 1"
+                    error={errors.grade?.message}
+                    {...register('grade', { valueAsNumber: true })}
+                />
             </div>
+            <Input
+              label="반 이름"
+              type="text"
+              placeholder="예: 햇님반"
+              error={errors.name?.message}
+              {...register('name')}
+            />
+            <Input
+              label="반 설명 (선택 사항)"
+              type="text"
+              placeholder="예: 1학년 햇님반입니다."
+              error={errors.description?.message}
+              {...register('description')}
+            />
           </div>
           
           <div className="pt-6 border-t border-gray-100 flex justify-end">
