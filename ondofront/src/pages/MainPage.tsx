@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { apiClient } from '@/api/apiClient';
+import { useAuthStore } from '@/stores/authStore';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +36,7 @@ type ClassFormInputs = z.infer<typeof classSchema>;
 // --- 메인 페이지 컴포넌트 ---
 export default function MainPage() {
   const navigate = useNavigate();
+  const setCurrentClassId = useAuthStore((state) => state.setCurrentClassId);
 
   // --- 상태 관리 ---
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
@@ -66,19 +68,23 @@ export default function MainPage() {
       const response = await apiClient.get(`/classrooms/${classId}/entry`);
       const role = response.data?.data; // TEACHER, STUDENT, PARENT, DEFAULT
 
-      // 역할에 따라 다른 페이지로 이동
+      // 역할에 따라 다른 페이지로 이동 전, 현재 교실 ID를 스토어에 저장
+      setCurrentClassId(classId);
+
       if (role === 'TEACHER') {
         navigate('/teacher');
       } else if (role === 'STUDENT') {
-        navigate('/student');
+        navigate('/students');
       } else if (role === 'PARENT') {
         navigate('/parent');
       } else {
         alert('해당 반에 접근 권한이 없습니다.');
+        setCurrentClassId(null); // 진입 실패 시 ID 초기화
       }
     } catch (err) {
       console.error("반 진입 실패:", err);
       alert("반에 진입하는 데 실패했습니다.");
+      setCurrentClassId(null); // 진입 실패 시 ID 초기화
     }
   };
 
