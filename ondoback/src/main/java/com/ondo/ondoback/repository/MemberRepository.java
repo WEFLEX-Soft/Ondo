@@ -10,5 +10,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     Optional<Member> findByEmail(String email);
 
     List<Member> findByIdIn(List<Long> studentIds);
+
+    List<Member> findByUsernameContainingIgnoreCase(String username);
 }
 

@@ -4,12 +4,10 @@ import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.CreateClassRequest;
-import com.ondo.ondoback.dto.response.ClassStudentsResponse;
-import com.ondo.ondoback.dto.response.ClassroomResponse;
-import com.ondo.ondoback.dto.response.MemberRoleResponse;
-import com.ondo.ondoback.dto.response.MyClassroomsResponse;
+import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
+import com.ondo.ondoback.repository.MemberRepository;
 import com.ondo.ondoback.repository.StudentRepository;
 import com.ondo.ondoback.service.ClassService;
 import com.ondo.ondoback.service.StudentService;
@@ -35,6 +33,7 @@ public class ClassController {
     private final ClassroomRepository classroomRepository;
     private final StudentRepository studentRepository;
     private final FamilyRelationRepository familyRelationRepository;
+    private final MemberRepository memberRepository;
 
     @GetMapping
     public ResponseEntity<ApiResponse<MyClassroomsResponse>> getMyClassrooms(Authentication authentication) {
@@ -64,7 +63,6 @@ public class ClassController {
         else{
             return ResponseEntity.status(401).body(ApiResponse.fail("fail"));
         }
-
     }
 
     // 이거도 TeacherController로 넘겨야됨
@@ -74,6 +72,23 @@ public class ClassController {
         Long myId = customUserDetails.getMemberId();
         List<ClassStudentsResponse> data = classService.getClassStudents(myId, classroomId);
         return ResponseEntity.ok(data);
+    }
+
+    @GetMapping("/student")
+    public ResponseEntity<?> getStudentsByName(@RequestParam("q") String name, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+
+        if (name == null || name.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("name(q) is required");
+        }
+
+        List<Member> members = memberRepository.findByUsernameContainingIgnoreCase(name.trim());
+
+        List<MemberSearchResponse> res = members.stream()
+                .map(MemberSearchResponse::from)
+                .toList();
+        return ResponseEntity.ok(res);
     }
 
     @GetMapping("/{classroomId}/entry")
