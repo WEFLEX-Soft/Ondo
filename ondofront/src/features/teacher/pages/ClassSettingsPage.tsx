@@ -110,7 +110,7 @@ export default function ClassSettingsPage() {
 
     try {
         // API CALL: POST /classrooms/{classroomId}/students
-        await apiClient.post(`/classrooms/${classroomId}/students`, { studentId: student.id });
+        await apiClient.post(`/classrooms/${classroomId}/students`, student.id);
         
         // Refetch the student list to confirm addition
         await fetchMyStudents();
