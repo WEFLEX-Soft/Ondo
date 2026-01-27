@@ -54,9 +54,17 @@ public class ClassController {
 
     // 이거 TeacherController로 넘겨야됨
     @PostMapping("/{classroomId}/students")
-    public ResponseEntity<?> registStudentToClass(@PathVariable Long classroomId) {
-        studentService.registerStudent(classroomId, 2L);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<ApiResponse<Long>> registStudentToClass(@PathVariable Long classroomId, @RequestBody Long memberId ,Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+        if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
+            studentService.registerStudent(classroomId, memberId);
+            return ResponseEntity.ok(ApiResponse.ok(memberId));
+        }
+        else{
+            return ResponseEntity.status(401).body(ApiResponse.fail("fail"));
+        }
+
     }
 
     // 이거도 TeacherController로 넘겨야됨
@@ -77,9 +85,11 @@ public class ClassController {
 
         if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
             role = "TEACHER";
-        } else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
+        }
+        else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
             role = "STUDENT";
-        } else {
+        }
+        else {
             List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
 
             if (children != null && !children.isEmpty()) {
@@ -91,7 +101,8 @@ public class ClassController {
                 if (isParent) {
                     role = "PARENT";
                 }
-            } else role = "NULL";
+            }
+            else role = "NULL";
         }
 
         return ResponseEntity.ok(ApiResponse.ok(role));
