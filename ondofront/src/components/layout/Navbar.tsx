@@ -15,24 +15,32 @@ import {
   House,
   Menu,
   X,
+  BookMarked, // 일기장 아이콘
 } from 'lucide-react';
+import { DiaryListModal } from '@/features/student/components/DiaryListModal';
 
 export const Navbar = () => {
   const location = useLocation();
   const path = location.pathname;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
 
   // 역할 및 메뉴 결정 로직 (기존과 동일)
   let role = 'teacher';
   let roleLabel = 'Teacher';
-  let menus = [];
+  let menus: any[] = []; // `action` 속성을 추가하기 위해 any[]로 변경
 
-  if (path.startsWith('/student')) {
+  if (path.startsWith('/students')) {
     role = 'student';
     roleLabel = 'Student';
     menus = [
-      { name: '하루 일지 쓰기', path: '/student', icon: PenTool },
-      { name: '자기소개서', path: '/student/intro', icon: UserCircle },
+      { name: '하루 일지 쓰기', path: '/students', icon: PenTool },
+      { name: '자기소개서', path: '/students/intro', icon: UserCircle },
+      {
+        name: '내 일기장',
+        icon: BookMarked,
+        action: () => setIsDiaryModalOpen(true), // 링크 대신 액션 정의
+      },
     ];
   } else if (path.startsWith('/parent')) {
     role = 'parent';
@@ -55,29 +63,56 @@ export const Navbar = () => {
     ];
   }
 
-  const renderMenuItems = (isMobile = false) => (
+  const renderMenuItems = (isMobile = false) =>
     menus.map((menu) => {
-      const isActive = menu.path === path || (menu.path !== `/${role}` && path.startsWith(menu.path));
+      // `action`이 있는 버튼의 경우 `isActive`는 항상 false
+      const isActive = menu.path
+        ? menu.path === path ||
+          (menu.path !== `/${role}` && path.startsWith(menu.path))
+        : false;
       const Icon = menu.icon;
-      return (
-        <Link
-          key={menu.path}
-          to={menu.path}
-          onClick={() => isMobile && setIsMobileMenuOpen(false)}
-          className={clsx(
-            'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 group',
-            isActive
-              ? 'bg-primary-50 text-primary-600'
-              : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900',
-            isMobile ? 'text-base' : ''
-          )}
-        >
+
+      const className = clsx(
+        'flex w-full items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 group',
+        isActive
+          ? 'bg-primary-50 text-primary-600'
+          : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900',
+        isMobile ? 'text-base' : '',
+      );
+
+      const content = (
+        <>
           <Icon size={16} />
           {menu.name}
+        </>
+      );
+
+      if (menu.action) {
+        return (
+          <button
+            key={menu.name}
+            onClick={() => {
+              menu.action();
+              if (isMobile) setIsMobileMenuOpen(false);
+            }}
+            className={className}
+          >
+            {content}
+          </button>
+        );
+      }
+
+      return (
+        <Link
+          key={menu.name}
+          to={menu.path}
+          onClick={() => isMobile && setIsMobileMenuOpen(false)}
+          className={className}
+        >
+          {content}
         </Link>
       );
-    })
-  );
+    });
 
   return (
     <header className="bg-white/80 backdrop-blur-sm border-b border-gray-100 sticky top-0 z-20">
@@ -86,7 +121,7 @@ export const Navbar = () => {
           {/* 왼쪽 영역: 로고 + 메뉴 */}
           <div className="flex items-center gap-8">
             {/* 로고 */}
-            <Link to={`/${role}`} className="flex items-center gap-2">
+            <Link to={role === 'student' ? '/students' : `/${role}`} className="flex items-center gap-2">
               <span className="text-2xl font-extrabold tracking-tight text-gray-900">
                 온도<span className="text-primary-500">.</span>
               </span>
@@ -130,6 +165,12 @@ export const Navbar = () => {
           </nav>
         </div>
       )}
+
+      {/* 일기장 모달 */}
+      <DiaryListModal
+        isOpen={isDiaryModalOpen}
+        onClose={() => setIsDiaryModalOpen(false)}
+      />
     </header>
   );
 };
