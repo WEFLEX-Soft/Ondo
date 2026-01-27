@@ -1,24 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '@/api/apiClient'; // API 클라이언트
+import { apiClient } from '@/api/apiClient'; // API 클라이언트
 import { Button } from '@/components/ui/Button';
 import {
-  Smile, Meh, Frown, Calendar, ChevronRight, PenLine, MessageCircle, X, Check, User, Folder, Tag, ChevronDown, Loader, ServerCrash,
+  Smile,
+  Meh,
+  Frown,
+  Calendar,
+  ChevronRight,
+  PenLine,
+  MessageCircle,
+  X,
+  Check,
+  User,
+  Folder,
+  Tag,
+  ChevronDown,
+  Loader,
+  ServerCrash,
 } from 'lucide-react';
 
-// --- API 응답 타입 정의 ---
+// --- API 응답 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
 interface Classroom {
-  classroomId: number;
-  school: string;
-  grade: number;
-  classNum: number;
-  teacherName: string;
+  id: number;
+  name: string;
+  year: number;
+  description: string;
+  teacher: {
+    id: number;
+    username: string;
+  };
+  myRole: string;
 }
 
+// 백엔드 StudentSummaryResponse와 일치
 interface Student {
   studentId: number;
-  studentName: string;
-  // 필요한 다른 학생 정보 필드 추가 가능
+  name: string;
+  memberId?: number;
+  studentNumber?: number;
+  gender?: string;
 }
 
 interface TeacherHomeData {
@@ -29,14 +50,15 @@ interface TeacherHomeData {
   moods: any; // 기분 상태 타입 정의 필요
 }
 
-
 export default function TeacherDashboard() {
   const navigate = useNavigate();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(null);
+  const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(
+    null,
+  );
   const [classroom, setClassroom] = useState<Classroom | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -46,39 +68,37 @@ export default function TeacherDashboard() {
   const [selectedStudent, setSelectedStudent] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState('교우관계');
   const [selectedTag, setSelectedTag] = useState('긍정');
-  
+
   const CATEGORIES = ['교우관계', '학습태도', '생활습관', '건강/신체'];
   const TAGS = ['긍정', '성장', '지도', '재능'];
-
 
   // --- 데이터 패칭 ---
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
         // 1. 반 정보 조회
-        const classResponse = await apiClient.get('/api/v1/classrooms');
+        const classResponse = await apiClient.get('/classrooms');
         const classrooms = classResponse.data?.data?.classrooms || [];
         if (classrooms.length > 0) {
           const mainClass = classrooms[0];
           setClassroom(mainClass);
 
-          // 2. 반 ID로 대시보드 데이터 조회 (새로운 API 명세에 맞춰 /students로 변경)
-          // TODO: 최종 백엔드 API가 확정되면 /home 또는 다른 경로로 수정해야 할 수 있음
-          const dashboardResponse = await apiClient.get<Student[]>(`/api/v1/teacher/${mainClass.classroomId}/students`);
-          
+          // 2. 반 ID로 대시보드 데이터 조회 (ApiResponse<List<StudentSummaryResponse>> 구조)
+          const dashboardResponse = await apiClient.get(`/teacher/${mainClass.id}/students`);
+          const studentList = dashboardResponse.data?.data || [];
+
           // 임시로 대시보드 데이터 구조를 만듦
           setDashboardData({
-            students: dashboardResponse.data,
+            students: studentList,
             classTemperature: 36.5, // TODO: API에서 받아와야 함
             schedule: [], // TODO: API에서 받아와야 함
             moods: {}, // TODO: API에서 받아와야 함
           });
-          
-          // 학생 목록이 있으면 첫 번째 학생을 빠른 기록 모달의 기본값으로 설정
-          if (dashboardResponse.data.length > 0) {
-            setSelectedStudent(dashboardResponse.data[0].studentId.toString());
-          }
 
+          // 학생 목록이 있으면 첫 번째 학생을 빠른 기록 모달의 기본값으로 설정
+          if (studentList.length > 0) {
+            setSelectedStudent(studentList[0].studentId.toString());
+          }
         } else {
           throw new Error("소속된 반이 없습니다.");
         }
@@ -92,13 +112,13 @@ export default function TeacherDashboard() {
 
     fetchInitialData();
   }, []);
-  
+
   // 실시간 시계
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-  
+
   const formatDate = (date: Date) => {
     return date.toLocaleString('ko-KR', {
       year: 'numeric',
@@ -126,7 +146,7 @@ export default function TeacherDashboard() {
   if (error || !dashboardData) {
     return <div className="flex h-full flex-col items-center justify-center gap-2 text-red-500"><ServerCrash /> {error || "데이터를 표시할 수 없습니다."}</div>;
   }
-  
+
   const theme = getTempTheme(dashboardData.classTemperature);
   const TempIcon = theme.icon;
 
@@ -142,7 +162,7 @@ export default function TeacherDashboard() {
                             <div className="relative w-36 shrink-0">
                                 <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} className="w-full pl-9 pr-8 py-2.5 bg-gray-50 border rounded-xl">
                                     {dashboardData.students.map((student) => (
-                                        <option key={student.studentId} value={student.studentId}>{student.studentName}</option>
+                                        <option key={student.studentId} value={student.studentId}>{student.name}</option>
                                     ))}
                                 </select>
                             </div>
@@ -165,7 +185,7 @@ export default function TeacherDashboard() {
 
       {/* 상단 인사말 */}
       <div className="flex justify-between items-end px-1">
-        <div><h1 className="text-2xl font-bold">안녕하세요, {classroom?.teacherName || ''} 선생님!</h1><p className="text-gray-500 mt-1">오늘도 아이들과 따뜻한 하루 보내세요.</p></div>
+        <div><h1 className="text-2xl font-bold">안녕하세요, {classroom?.teacher?.username || ''} 선생님!</h1><p className="text-gray-500 mt-1">오늘도 아이들과 따뜻한 하루 보내세요.</p></div>
         <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full shadow-sm border">🕒 {formatDate(currentTime)}</div>
       </div>
 
@@ -185,7 +205,7 @@ export default function TeacherDashboard() {
             <button onClick={() => navigate('/teacher/counseling')}>상담 관리</button>
           </div>
         </div>
-        
+
         {/* 학생 목록이 비어있을 경우 */}
         {dashboardData.students.length === 0 ? (
           <div className="md:col-span-12 text-center py-10 bg-white rounded-3xl shadow-sm border">

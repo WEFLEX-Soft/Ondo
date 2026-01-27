@@ -2,6 +2,7 @@ package com.ondo.ondoback.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.repository.ClassroomRepository;
@@ -143,7 +144,8 @@ public class MeetingController {
 		else{
 			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
 			for(Member c : children){
-				if(studentRepository.findClassroomIdByStudnetId(c.getId()).equals(req.getClassroomId())){
+				Optional<Long> classroomId = studentRepository.findClassroomIdByMemberId(c.getId());
+				if(classroomId.isPresent() && classroomId.get().equals(req.getClassroomId())){
 					role = "PARENT";
 					break;
 				}
@@ -161,6 +163,44 @@ public class MeetingController {
 		return ResponseEntity.ok(Map.of("token", meetingToken));
 	}
 
+
+	/**
+	 * 학부모: 자녀의 학생 정보 조회 (상담 입장용)
+	 */
+	@GetMapping("/api/meeting/parent/child-info")
+	public ResponseEntity<Map<String, Object>> getParentChildInfo(
+			@AuthenticationPrincipal CustomUserDetails user
+	) {
+		Long myId = user.getMemberId();
+		List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
+		if (children.isEmpty()) {
+			return ResponseEntity.ok(Map.of("found", false));
+		}
+		// 첫 번째 자녀의 학생 정보 조회
+		for (Member child : children) {
+			var studentOpt = studentRepository.findClassroomIdByMemberId(child.getId());
+			if (studentOpt.isPresent()) {
+				// student 테이블에서 studentId(PK) 조회
+				var students = studentRepository.findClassroomsByMemberId(child.getId());
+				if (!students.isEmpty()) {
+					Long classroomId = students.get(0).getId();
+					// studentId는 student 테이블 PK
+					var studentList = studentRepository.findByClassroomIdWithMember(classroomId);
+					for (var s : studentList) {
+						if (s.getMember() != null && s.getMember().getId().equals(child.getId())) {
+							return ResponseEntity.ok(Map.of(
+								"found", true,
+								"studentId", s.getId(),
+								"studentName", s.getName(),
+								"classroomId", classroomId
+							));
+						}
+					}
+				}
+			}
+		}
+		return ResponseEntity.ok(Map.of("found", false));
+	}
 
 	/**
 	 * 웹 훅 받기

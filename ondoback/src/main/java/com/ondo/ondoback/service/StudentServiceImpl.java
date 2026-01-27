@@ -5,6 +5,7 @@ import com.ondo.ondoback.domain.Classroom;
 import com.ondo.ondoback.domain.Diary;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.domain.Student;
+import com.ondo.ondoback.domain.enums.Gender;
 import com.ondo.ondoback.dto.request.DiaryCreateRequest;
 import com.ondo.ondoback.dto.response.DiariesResponse;
 import com.ondo.ondoback.dto.response.DiaryResponse;
@@ -16,9 +17,14 @@ import com.ondo.ondoback.repository.MemberRepository;
 import com.ondo.ondoback.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -40,6 +46,46 @@ public class StudentServiceImpl implements StudentService{
         Student cm = Student.of(classroom,member,member.getUsername(),2026);
 
         studentRepository.save(cm);
+    }
+
+    // 엑셀로 학생 등록하기
+    @Override
+    public void uploadExcel(MultipartFile file, Long classroomId) {
+        try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
+
+            Classroom classroom = classroomRepository.findById(classroomId)
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 반"));
+
+            Sheet sheet = workbook.getSheetAt(0);
+            List<Student> students = new ArrayList<>();
+
+            // 0행은 헤더 → 1행부터
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) continue;
+
+                String studentNo = getString(row.getCell(0));
+                String name = getString(row.getCell(1));
+                String gender = getString(row.getCell(2));
+                String memo = getString(row.getCell(3));
+
+                Gender gen = switch (gender.trim()) {
+                    case "여", "여자", "F", "FEMALE" -> Gender.FEMALE;
+                    case "남", "남자", "M", "MALE" -> Gender.MALE;
+                    default -> Gender.MALE;
+                };
+
+                validate(studentNo, name, gender, i);
+
+                students.add(Student.of(classroom,null, name, Integer.parseInt(studentNo), gen, memo));
+
+            }
+
+            studentRepository.saveAll(students);
+
+        } catch (IOException e) {
+            throw new RuntimeException("엑셀 처리 실패", e);
+        }
     }
 
     @Override
@@ -89,5 +135,26 @@ public class StudentServiceImpl implements StudentService{
         return StudentDetailResponse.from(student);
     }
 
+
+    private String getString(Cell cell) {
+        if (cell == null) return null;
+        cell.setCellType(CellType.STRING);
+        return cell.getStringCellValue().trim();
+    }
+
+    private void validate(String studentNo, String name, String gender, int rowNum) {
+
+        if (studentNo == null || studentNo.isBlank()) {
+            throw new IllegalArgumentException(rowNum + "행: 번호 누락");
+        }
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(rowNum + "행: 이름 누락");
+        }
+
+        if (!("남".equals(gender) || "여".equals(gender))) {
+            throw new IllegalArgumentException(rowNum + "행: 성별은 남/여만 가능");
+        }
+    }
 
 }

@@ -10,12 +10,17 @@ interface VideoComponentProps {
 function VideoComponent({ track, participantIdentity, local = false }: VideoComponentProps) {
     const videoElement = useRef<HTMLVideoElement | null>(null);
 
+    console.log("VideoComponent render - track:", track, "participantIdentity:", participantIdentity);
+
     useEffect(() => {
+        console.log("VideoComponent useEffect - videoElement:", videoElement.current);
         if (videoElement.current) {
+            console.log("Attaching track to video element");
             track.attach(videoElement.current);
         }
 
         return () => {
+            console.log("Detaching track");
             track.detach();
         };
     }, [track]);
@@ -36,10 +41,13 @@ function VideoComponent({ track, participantIdentity, local = false }: VideoComp
             </div>
 
             {/* video 태그: 부모 크기에 꽉 차게 설정 */}
-            <video 
-                ref={videoElement} 
+            <video
+                ref={videoElement}
                 id={track.sid}
                 className="w-full h-full object-cover"
+                autoPlay
+                playsInline
+                muted={local}
             ></video>
         </div>
     );

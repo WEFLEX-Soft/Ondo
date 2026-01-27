@@ -16,7 +16,7 @@ interface MeetingRoomProps {
     onToggleMute: () => void;
     onLeaveRoom: () => void;
     onMemoChange: (text: string) => void;
-    userRole: 'teacher' | 'parent'; 
+    userRole: 'teacher' | 'parent' | 'student'; 
 }
 
 export const MeetingRoom = ({
@@ -34,7 +34,11 @@ export const MeetingRoom = ({
     onMemoChange,
     userRole
 }: MeetingRoomProps) => {
-    
+
+    console.log("MeetingRoom render - localTrack:", localTrack);
+    console.log("MeetingRoom render - isCameraOff:", isCameraOff);
+    console.log("MeetingRoom render - userRole:", userRole);
+
     const isTeacher = userRole === 'teacher';
 
     return (
@@ -58,7 +62,7 @@ export const MeetingRoom = ({
                 </div>
 
                 {/* 비디오 영역 */}
-                <div className="flex-1 relative bg-gray-900 overflow-hidden">
+                <div className="flex-1 relative bg-gray-900 overflow-hidden min-h-[700px]">
                     
                     {/* 1. 상대방 화면 (배경 전체) */}
                     <div className="absolute inset-0 w-full h-full flex items-center justify-center">

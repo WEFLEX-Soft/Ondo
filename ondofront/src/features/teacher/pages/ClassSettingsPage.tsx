@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import apiClient from '@/api/apiClient';
+import { apiClient } from '@/api/apiClient';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -36,8 +36,8 @@ export default function ClassSettingsPage() {
   const onSubmit = async (data: ClassFormInputs) => {
     setError(null);
     try {
-      // API 요청: POST /api/v1/classrooms
-      await apiClient.post('/api/v1/classrooms', data);
+      // API 요청: POST /classrooms
+      await apiClient.post('/classrooms', data);
 
       alert('🎉 새로운 반이 성공적으로 생성되었습니다!');
       

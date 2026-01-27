@@ -16,9 +16,11 @@ import com.ondo.ondoback.service.StudentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -105,4 +107,15 @@ public class ClassController {
 
         return ResponseEntity.ok(ApiResponse.ok(role));
     }
+
+    // 엑셀로 학생 일괄 등록하기
+    @PostMapping(
+            value = "/{classId}/students/excel",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE // swagger에서 file 인식
+    )
+    public ResponseEntity<?> registStudentToClassByExcel(@RequestParam MultipartFile file, @PathVariable Long classId) {
+        studentService.uploadExcel(file, classId);
+        return ResponseEntity.ok().build();
+    }
+
 }
