@@ -58,7 +58,7 @@ public class Meeting {
 
     // === 녹음 파일 정보 ===
     // S3 파일 경로
-    @Column(name = "s3_key")
+    @Column(name = "s3key")
     private String s3Key;
 
     // 원본 파일명

@@ -214,7 +214,7 @@ const MeetingPage = () => {
 
     // 상담 종료 처리
     const leaveRoom = async () => {
-        if (userRole === "teacher" && isRecording) {
+        if (!isParentRoute && isRecording) {
             stopRecording(true, memo);
         }
 
