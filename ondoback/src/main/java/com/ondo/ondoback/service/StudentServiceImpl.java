@@ -36,8 +36,8 @@ public class StudentServiceImpl implements StudentService{
     public void registerStudent(Long classId, Long memberId) {
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new IllegalArgumentException("존재하지 않는 학생입니다."));
         Classroom classroom = classroomRepository.findById(classId).orElseThrow(()->new IllegalArgumentException("존재하지 않는 반입니다."));
-
-        Student cm = Student.of(classroom,member,member.getUsername(),2026);
+        String sId = memberId.toString();
+        Student cm = Student.of(classroom,member,member.getUsername(), Integer.valueOf(sId));
 
         studentRepository.save(cm);
     }
