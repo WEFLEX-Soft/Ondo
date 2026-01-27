@@ -44,6 +44,11 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    if (originalRequest.url?.includes('/reissue')) {
+      // 여기서 에러를 반환하면 아래 catch 블록으로 넘어가서 로그아웃 처리됨
+      return Promise.reject(error);
+    }
+
     // 401 에러이고, 아직 재시도하지 않은 요청이라면 (!originalRequest._retry)
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true; // 무한 루프 방지용 플래그
