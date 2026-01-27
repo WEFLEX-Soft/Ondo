@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { apiClient } from '@/api/apiClient';
 import {
   User,
   FileText,
@@ -19,12 +20,6 @@ import {
 } from 'lucide-react';
 
 // --- 더미 데이터 영역 ---
-
-const STUDENTS = [
-  { id: 1, name: '김도윤', number: 1, gender: '남' },
-  { id: 2, name: '이서윤', number: 2, gender: '여' },
-  { id: 3, name: '박지호', number: 3, gender: '남' },
-];
 
 const STUDENT_DETAILS: Record<number, any> = {
   1: {
@@ -72,15 +67,51 @@ const dummySTT = [
 const dummySummary = `1. 상담 목적: 학생(철수)의 교우 관계 및 학교 생활 적응 문제 논의\n2. 학부모 의견: 최근 학생이 가정에서도 말수가 줄어 걱정하고 있었음\n3. 교사 조치 계획: 학생과의 개별 면담을 통해 친구 관계 회복 지원 예정`;
 
 export default function StudentManagementPage() {
-  const [selectedStudentId, setSelectedStudentId] = useState<number>(1);
+  const [students, setStudents] = useState<any[]>([]);
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<string>('INFO');
-  
+
   // 상담일지 상세 페이지를 위한 상태
   const [viewingCounselingId, setViewingCounselingId] = useState<number | null>(null);
   const [logText, setLogText] = useState('');
+  const [diaryList, setDiaryList] = useState<any[]>([]);
+  const [diaryLoading, setDiaryLoading] = useState(false);
 
-  const selectedStudent = STUDENTS.find((s) => s.id === selectedStudentId);
-  const details = STUDENT_DETAILS[selectedStudentId];
+  // 학생 목록 가져오기
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        const classRes = await apiClient.get('/classrooms');
+        const classrooms = classRes.data?.data?.classrooms || [];
+        if (classrooms.length > 0) {
+          const classroomId = classrooms[0].id;
+          const res = await apiClient.get(`/teacher/${classroomId}/students`);
+          const list = res.data?.data || [];
+          setStudents(list);
+          if (list.length > 0) setSelectedStudentId(list[0].studentId);
+        }
+      } catch (e) {
+        console.error('학생 목록 조회 실패:', e);
+      }
+    };
+    fetchStudents();
+  }, []);
+
+  // 일지 가져오기
+  useEffect(() => {
+    if (activeTab === 'DIARY' && selectedStudentId) {
+      setDiaryLoading(true);
+      apiClient.get(`/teacher/${selectedStudentId}/diary`)
+        .then((res) => {
+          setDiaryList(res.data?.data?.diaries || []);
+        })
+        .catch(() => setDiaryList([]))
+        .finally(() => setDiaryLoading(false));
+    }
+  }, [activeTab, selectedStudentId]);
+
+  const selectedStudent = students.find((s) => s.studentId === selectedStudentId);
+  const details = STUDENT_DETAILS[selectedStudentId ?? 0];
 
   const TABS = [ { id: 'INFO', label: '기본 정보', icon: User }, { id: 'SURVEY', label: '기초조사서', icon: FileText }, { id: 'INTRO', label: '자기소개서', icon: PenTool }, { id: 'DIARY', label: '하루 일지', icon: BookOpen }, { id: 'OBSERVATION', label: '관찰 기록', icon: Eye }, { id: 'COUNSELING', label: '상담 일지', icon: MessageCircle } ];
 
@@ -140,12 +171,12 @@ export default function StudentManagementPage() {
       <div className="w-64 bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
         <div className="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
             <h2 className="font-bold text-gray-800">학생 명단</h2>
-            <span className="text-xs font-bold text-gray-500 bg-white px-2 py-1 rounded-md border border-gray-200">{STUDENTS.length}명</span>
+            <span className="text-xs font-bold text-gray-500 bg-white px-2 py-1 rounded-md border border-gray-200">{students.length}명</span>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {STUDENTS.map((student) => (
-                <button key={student.id} onClick={() => { setSelectedStudentId(student.id); setViewingCounselingId(null); }} className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between ${selectedStudentId === student.id ? 'bg-primary-50 text-primary-700 font-bold' : 'hover:bg-gray-50 text-gray-600'}`}>
-                    <div className="flex items-center gap-2"><div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${selectedStudentId === student.id ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-500'}`}>{student.number}</div><span>{student.name}</span></div><span className="text-xs text-gray-400">{student.gender}</span>
+            {students.map((student) => (
+                <button key={student.studentId} onClick={() => { setSelectedStudentId(student.studentId); setViewingCounselingId(null); }} className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between ${selectedStudentId === student.studentId ? 'bg-primary-50 text-primary-700 font-bold' : 'hover:bg-gray-50 text-gray-600'}`}>
+                    <div className="flex items-center gap-2"><div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${selectedStudentId === student.studentId ? 'bg-white text-primary-600' : 'bg-gray-100 text-gray-500'}`}>{student.studentNumber}</div><span>{student.name}</span></div><span className="text-xs text-gray-400">{student.gender === 'MALE' ? '남' : '여'}</span>
                 </button>
             ))}
         </div>
@@ -172,8 +203,8 @@ export default function StudentManagementPage() {
                     <>
                         <h2 className="text-2xl font-bold text-gray-900 mb-6">{selectedStudent?.name} 학생의 상담 일지 목록</h2>
                         <div className="space-y-4">
-                            {(MOCK_COUNSELING[selectedStudentId] || []).length > 0 ? (
-                                MOCK_COUNSELING[selectedStudentId].map((couns) => (
+                            {(MOCK_COUNSELING[selectedStudentId!] || []).length > 0 ? (
+                                MOCK_COUNSELING[selectedStudentId!].map((couns) => (
                                 <button
                                     key={couns.id}
                                     onClick={() => couns.status === 'COMPLETED' && setViewingCounselingId(couns.id)}
@@ -207,7 +238,47 @@ export default function StudentManagementPage() {
                     {activeTab === 'INFO' && <div>{/* INFO 탭 내용 */}</div>}
                     {activeTab === 'SURVEY' && <div>{/* SURVEY 탭 내용 */}</div>}
                     {activeTab === 'INTRO' && <div>{/* INTRO 탭 내용 */}</div>}
-                    {activeTab === 'DIARY' && <div>{/* DIARY 탭 내용 */}</div>}
+                    {activeTab === 'DIARY' && (
+                      <div className="space-y-4">
+                        {diaryLoading ? (
+                          <div className="text-center text-gray-400 py-20 flex items-center justify-center gap-2"><Loader size={16} className="animate-spin" /> 불러오는 중...</div>
+                        ) : diaryList.length > 0 ? (
+                          diaryList.map((diary: any) => (
+                            <div key={diary.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+                              <div className="flex items-center justify-between mb-3">
+                                <span className="font-bold text-indigo-700 flex items-center gap-1">
+                                  <Calendar size={16} /> {diary.diaryDate}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  {diary.mood === 'HAPPY' && <span className="flex items-center gap-1 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-full"><Smile size={14} /> 좋음</span>}
+                                  {diary.mood === 'NORMAL' && <span className="flex items-center gap-1 text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded-full"><Meh size={14} /> 보통</span>}
+                                  {diary.mood === 'SAD' && <span className="flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-full"><Frown size={14} /> 슬픔</span>}
+                                </div>
+                              </div>
+                              <p className="text-gray-800 mb-4">{diary.content}</p>
+                              {/* AI 감정분석 결과 */}
+                              {diary.aiEmotion ? (
+                                <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-xs font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">AI 감정분석</span>
+                                    {diary.aiEmotion === 'HAPPY' && <span className="flex items-center gap-1 text-xs font-bold text-amber-600"><Smile size={12} /> 긍정</span>}
+                                    {diary.aiEmotion === 'NORMAL' && <span className="flex items-center gap-1 text-xs font-bold text-gray-600"><Meh size={12} /> 보통</span>}
+                                    {diary.aiEmotion === 'SAD' && <span className="flex items-center gap-1 text-xs font-bold text-blue-600"><Frown size={12} /> 부정</span>}
+                                  </div>
+                                  <p className="text-sm text-purple-900">{diary.aiAnalysis}</p>
+                                </div>
+                              ) : (
+                                <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 flex items-center gap-2 text-xs text-gray-400">
+                                  <Loader size={12} className="animate-spin" /> AI 감정분석 대기 중...
+                                </div>
+                              )}
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-center text-gray-400 py-20">작성된 일지가 없습니다.</div>
+                        )}
+                      </div>
+                    )}
                     {activeTab === 'OBSERVATION' && <div>{/* OBSERVATION 탭 내용 */}</div>}
                 </>
             )}
