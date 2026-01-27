@@ -11,4 +11,6 @@ public interface MeetingContentService {
     ApiResponse<MeetingContentResponse> findByMeetingId(Long meetingId);
 
     ApiResponse<MeetingContentResponse> updateAiSummary(Long meetingId, String aiSummary);
+
+    ApiResponse<Void> deleteByMeetingId(Long meetingId);
 }

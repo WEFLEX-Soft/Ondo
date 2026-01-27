@@ -1,4 +1,4 @@
-import apiClient from './apiClient'; // 공용 apiClient를 import 합니다.
+import { apiClient } from './apiClient'; // 공용 apiClient를 import 합니다.
 
 // =================================================================
 // 1. API 및 WebSocket 기본 설정

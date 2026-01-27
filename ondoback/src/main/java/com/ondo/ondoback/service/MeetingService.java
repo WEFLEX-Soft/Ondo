@@ -17,4 +17,6 @@ public interface MeetingService {
     ApiResponse<List<MeetingResponse>> findAll();
 
     ApiResponse<List<MeetingResponse>> findByStudentId(Long studentId);
+
+    ApiResponse<Void> deleteById(Long id);
 }
