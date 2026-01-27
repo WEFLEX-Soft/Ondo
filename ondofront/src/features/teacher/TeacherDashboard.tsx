@@ -77,14 +77,14 @@ export default function TeacherDashboard() {
     const fetchInitialData = async () => {
       try {
         // 1. 반 정보 조회
-        const classResponse = await apiClient.get('/api/v1/classrooms');
+        const classResponse = await apiClient.get('/classrooms');
         const classrooms = classResponse.data?.data?.classrooms || [];
         if (classrooms.length > 0) {
           const mainClass = classrooms[0];
           setClassroom(mainClass);
 
           // 2. 반 ID로 대시보드 데이터 조회 (ApiResponse<List<StudentSummaryResponse>> 구조)
-          const dashboardResponse = await apiClient.get(`/api/v1/teacher/${mainClass.id}/students`);
+          const dashboardResponse = await apiClient.get(`/teacher/${mainClass.id}/students`);
           const studentList = dashboardResponse.data?.data || [];
 
           // 임시로 대시보드 데이터 구조를 만듦

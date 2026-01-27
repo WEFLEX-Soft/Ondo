@@ -61,7 +61,7 @@ const MeetingPage = () => {
     useEffect(() => {
         const fetchClassrooms = async () => {
             try {
-                const response = await apiClient.get('/api/v1/classrooms');
+                const response = await apiClient.get('/classrooms');
                 const classroomList = response.data?.data?.classrooms || [];
                 setClassrooms(classroomList);
 
@@ -86,7 +86,7 @@ const MeetingPage = () => {
             try {
                 // 해당 반의 학생 목록 조회 API 호출
                 // ApiResponse<List<StudentSummaryResponse>> 구조
-                const response = await apiClient.get(`/api/v1/teacher/${selectedClassroomId}/students`);
+                const response = await apiClient.get(`/teacher/${selectedClassroomId}/students`);
                 const studentList = response.data?.data || [];
                 setStudents(studentList);
 
@@ -140,7 +140,7 @@ const MeetingPage = () => {
             throw new Error("학생을 선택해주세요.");
         }
         // 백엔드에 studentId와 classroomId를 보내서 토큰 발급
-        const response = await apiClient.post(`/api/v1/meeting/token`, {
+        const response = await apiClient.post(`/meeting/token`, {
             studentId: Number(selectedStudentId),
             classroomId: Number(selectedClassroomId)
         });

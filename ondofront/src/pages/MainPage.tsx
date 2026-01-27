@@ -46,7 +46,7 @@ export default function MainPage() {
   const fetchClassrooms = async () => {
     setIsLoading(true);
     try {
-      const response = await apiClient.get('/api/v1/classrooms');
+      const response = await apiClient.get('/classrooms');
       setClassrooms(response.data?.data?.classrooms || []);
     } catch (err) {
       console.error("반 목록 조회 실패:", err);
@@ -63,7 +63,7 @@ export default function MainPage() {
   // --- 핸들러 함수 ---
   const handleClassroomEntry = async (classId: number) => {
     try {
-      const response = await apiClient.get(`/api/v1/classrooms/${classId}/entry`);
+      const response = await apiClient.get(`/classrooms/${classId}/entry`);
       const role = response.data?.data; // TEACHER, STUDENT, PARENT, DEFAULT
 
       // 역할에 따라 다른 페이지로 이동
@@ -174,7 +174,7 @@ function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModalProps)
   const onSubmit = async (data: ClassFormInputs) => {
     setError(null);
     try {
-      await apiClient.post('/api/v1/classrooms', data);
+      await apiClient.post('/classrooms', data);
       alert('🎉 새로운 반이 성공적으로 생성되었습니다!');
       reset(); // 폼 초기화
       onSuccess(); // 부모 컴포넌트에 성공 알림 -> 목록 새로고침
