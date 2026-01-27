@@ -158,12 +158,12 @@ public class MeetingServiceImpl implements MeetingService {
     // ===== 권한 검증 : 학부모 =====
     private void validateParent(Long userId, Student student) {
 
-        Long studentId = student.getId();
+        Long studentMemberId = student.getMember().getId();
         boolean isParent = false;
 
         List<Long> childList = familyRelationRepo.findChildIdsByParentId(userId);
         for (Long childId : childList) {
-            if (childId.equals(studentId)) {
+            if (childId.equals(studentMemberId)) {
                 isParent = true;
                 break;
             }

@@ -75,21 +75,25 @@ public class ClassController {
 
         String role = "DEFAULT";
 
-        if(classroomRepository.existsByYearAndTeacherId(2026,myId)){
+        if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
             role = "TEACHER";
-        }
-        else if(!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()){
+        } else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
             role = "STUDENT";
-        }
-        else{
+        } else {
             List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
-            for(Member c : children){
-                if(studentRepository.findClassroomIdByStudnetId(c.getId()).equals(classroomId)){
+
+            if (children != null && !children.isEmpty()) {
+                List<Long> childMemberIds = children.stream()
+                        .map(Member::getId)
+                        .toList();
+
+                boolean isParent = studentRepository.existsByClassroom_IdAndMember_IdIn(classroomId, childMemberIds);
+                if (isParent) {
                     role = "PARENT";
-                    break;
                 }
-            }
+            } else role = "NULL";
         }
+
         return ResponseEntity.ok(ApiResponse.ok(role));
     }
 
