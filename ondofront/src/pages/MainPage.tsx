@@ -9,18 +9,24 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { PlusCircle, Loader, ServerCrash, School, Users } from 'lucide-react';
 
-// --- 타입 정의 ---
+// --- 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
 interface Classroom {
-  classroomId: number;
-  school: string;
-  grade: number;
-  classNum: number;
+  id: number;
+  name: string;
+  year: number;
+  description: string;
+  teacher: {
+    id: number;
+    username: string;
+  };
+  myRole: string;
 }
 
 const classSchema = z.object({
-  school: z.string().min(1, '학교 이름을 입력해주세요.'),
-  grade: z.number(),
-  classNum: z.number(),
+  name: z.string().min(1, '반 이름을 입력해주세요.'),
+  year: z.number().min(2020, '연도를 입력해주세요.'),
+  grade: z.number().min(1, '학년을 입력해주세요.'),
+  description: z.string().optional(),
 });
 
 type ClassFormInputs = z.infer<typeof classSchema>;
@@ -29,7 +35,7 @@ type ClassFormInputs = z.infer<typeof classSchema>;
 // --- 메인 페이지 컴포넌트 ---
 export default function MainPage() {
   const navigate = useNavigate();
-  
+
   // --- 상태 관리 ---
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,10 +63,19 @@ export default function MainPage() {
   // --- 핸들러 함수 ---
   const handleClassroomEntry = async (classId: number) => {
     try {
-      // TODO: 로딩 인디케이터 추가
-      await apiClient.get(`/api/v1/classrooms/${classId}/entry`);
-      // TODO: 여기서 반 ID를 스토어에 저장하는 로직이 필요할 수 있음
-      navigate('/teacher'); // 우선 교사 대시보드로 이동
+      const response = await apiClient.get(`/api/v1/classrooms/${classId}/entry`);
+      const role = response.data?.data; // TEACHER, STUDENT, PARENT, DEFAULT
+
+      // 역할에 따라 다른 페이지로 이동
+      if (role === 'TEACHER') {
+        navigate('/teacher');
+      } else if (role === 'STUDENT') {
+        navigate('/student');
+      } else if (role === 'PARENT') {
+        navigate('/parent');
+      } else {
+        alert('해당 반에 접근 권한이 없습니다.');
+      }
     } catch (err) {
       console.error("반 진입 실패:", err);
       alert("반에 진입하는 데 실패했습니다.");
@@ -87,8 +102,8 @@ export default function MainPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {classrooms.map((room) => (
           <button
-            key={room.classroomId}
-            onClick={() => handleClassroomEntry(room.classroomId)}
+            key={room.id}
+            onClick={() => handleClassroomEntry(room.id)}
             className="p-6 bg-white rounded-2xl shadow-sm border border-gray-200 hover:border-primary-500 hover:shadow-lg transition-all text-left group"
           >
             <div className="flex items-center gap-4 mb-4">
@@ -97,9 +112,9 @@ export default function MainPage() {
               </div>
               <div>
                 <h3 className="font-bold text-lg text-gray-900 group-hover:text-primary-600">
-                  {room.school}
+                  {room.name}
                 </h3>
-                <p className="text-sm text-gray-500">{room.grade}학년 {room.classNum}반</p>
+                <p className="text-sm text-gray-500">{room.year}년 | {room.teacher?.username} 선생님</p>
               </div>
             </div>
             {/* 추가 정보 (예: 학생 수) */}
@@ -120,7 +135,7 @@ export default function MainPage() {
           <h1 className="text-3xl font-bold text-gray-900">내 워크스페이스</h1>
           <p className="text-gray-500">참여하고 있는 반 목록입니다. 입장할 반을 선택하거나 새 반을 생성하세요.</p>
         </div>
-        
+
         <div className="flex justify-end mb-4">
             <Button onClick={() => setIsCreateModalOpen(true)}>
                 <PlusCircle size={18} className="mr-2" />
@@ -174,11 +189,12 @@ function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModalProps)
     <Modal isOpen={isOpen} onClose={onClose} title="새로운 반 생성">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>}
-            <Input label="학교 이름" placeholder="예: 싸피초등학교" error={errors.school?.message} {...register('school')} />
+            <Input label="반 이름" placeholder="예: 6학년 4반" error={errors.name?.message} {...register('name')} />
             <div className="grid grid-cols-2 gap-4">
+                <Input label="연도" type="number" placeholder="예: 2026" error={errors.year?.message} {...register('year', { valueAsNumber: true })} />
                 <Input label="학년" type="number" placeholder="예: 6" error={errors.grade?.message} {...register('grade', { valueAsNumber: true })} />
-                <Input label="반" type="number" placeholder="예: 4" error={errors.classNum?.message} {...register('classNum', { valueAsNumber: true })} />
             </div>
+            <Input label="설명 (선택)" placeholder="반 설명을 입력하세요" error={errors.description?.message} {...register('description')} />
             <div className="pt-4 flex justify-end">
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? '생성 중...' : '생성하기'}

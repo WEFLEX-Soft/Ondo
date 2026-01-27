@@ -6,19 +6,26 @@ import {
   Smile, Meh, Frown, Calendar, ChevronRight, PenLine, MessageCircle, X, Check, User, Folder, Tag, ChevronDown, Loader, ServerCrash,
 } from 'lucide-react';
 
-// --- API 응답 타입 정의 ---
+// --- API 응답 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
 interface Classroom {
-  classroomId: number;
-  school: string;
-  grade: number;
-  classNum: number;
-  teacherName: string;
+  id: number;
+  name: string;
+  year: number;
+  description: string;
+  teacher: {
+    id: number;
+    username: string;
+  };
+  myRole: string;
 }
 
+// 백엔드 StudentSummaryResponse와 일치
 interface Student {
   studentId: number;
-  studentName: string;
-  // 필요한 다른 학생 정보 필드 추가 가능
+  name: string;
+  memberId?: number;
+  studentNumber?: number;
+  gender?: string;
 }
 
 interface TeacherHomeData {
@@ -62,21 +69,21 @@ export default function TeacherDashboard() {
           const mainClass = classrooms[0];
           setClassroom(mainClass);
 
-          // 2. 반 ID로 대시보드 데이터 조회 (새로운 API 명세에 맞춰 /students로 변경)
-          // TODO: 최종 백엔드 API가 확정되면 /home 또는 다른 경로로 수정해야 할 수 있음
-          const dashboardResponse = await apiClient.get<Student[]>(`/api/v1/teacher/${mainClass.classroomId}/students`);
-          
+          // 2. 반 ID로 대시보드 데이터 조회 (ApiResponse<List<StudentSummaryResponse>> 구조)
+          const dashboardResponse = await apiClient.get(`/api/v1/teacher/${mainClass.id}/students`);
+          const studentList = dashboardResponse.data?.data || [];
+
           // 임시로 대시보드 데이터 구조를 만듦
           setDashboardData({
-            students: dashboardResponse.data,
+            students: studentList,
             classTemperature: 36.5, // TODO: API에서 받아와야 함
             schedule: [], // TODO: API에서 받아와야 함
             moods: {}, // TODO: API에서 받아와야 함
           });
           
           // 학생 목록이 있으면 첫 번째 학생을 빠른 기록 모달의 기본값으로 설정
-          if (dashboardResponse.data.length > 0) {
-            setSelectedStudent(dashboardResponse.data[0].studentId.toString());
+          if (studentList.length > 0) {
+            setSelectedStudent(studentList[0].studentId.toString());
           }
 
         } else {
@@ -142,7 +149,7 @@ export default function TeacherDashboard() {
                             <div className="relative w-36 shrink-0">
                                 <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} className="w-full pl-9 pr-8 py-2.5 bg-gray-50 border rounded-xl">
                                     {dashboardData.students.map((student) => (
-                                        <option key={student.studentId} value={student.studentId}>{student.studentName}</option>
+                                        <option key={student.studentId} value={student.studentId}>{student.name}</option>
                                     ))}
                                 </select>
                             </div>
@@ -165,7 +172,7 @@ export default function TeacherDashboard() {
 
       {/* 상단 인사말 */}
       <div className="flex justify-between items-end px-1">
-        <div><h1 className="text-2xl font-bold">안녕하세요, {classroom?.teacherName || ''} 선생님!</h1><p className="text-gray-500 mt-1">오늘도 아이들과 따뜻한 하루 보내세요.</p></div>
+        <div><h1 className="text-2xl font-bold">안녕하세요, {classroom?.teacher?.username || ''} 선생님!</h1><p className="text-gray-500 mt-1">오늘도 아이들과 따뜻한 하루 보내세요.</p></div>
         <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full shadow-sm border">🕒 {formatDate(currentTime)}</div>
       </div>
 
