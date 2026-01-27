@@ -38,7 +38,7 @@ export default function LoginPage() {
     try {
       // authStore의 login 액션 호출
       await login({
-        loginId: data.loginId,
+        username: data.loginId,
         password: data.password
       });
       
