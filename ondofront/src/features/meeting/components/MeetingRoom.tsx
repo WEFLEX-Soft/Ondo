@@ -16,7 +16,7 @@ interface MeetingRoomProps {
     onToggleMute: () => void;
     onLeaveRoom: () => void;
     onMemoChange: (text: string) => void;
-    userRole: 'teacher' | 'parent'; 
+    userRole: 'teacher' | 'parent' | 'student'; 
 }
 
 export const MeetingRoom = ({

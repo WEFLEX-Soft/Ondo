@@ -30,7 +30,7 @@ function App() {
       </Route>
 
       {/* 학생 */}
-      <Route path="/student" element={<DashboardLayout />}>
+      <Route path="/students" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
         <Route path="intro" element={<div>자기소개서 페이지</div>} />
       </Route>

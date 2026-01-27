@@ -1,11 +1,12 @@
 package com.ondo.ondoback.config;
 
-import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,6 +28,8 @@ public class OpenApiConfig {
                         .title("Demo API")
                         .description("API 문서")
                         .version("v1"))
+                .addServersItem(new Server().url("https://i14a604.p.ssafy.io").description("Production"))
+                .addServersItem(new Server().url("http://localhost:8080").description("Local"))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
                 .components(new Components().addSecuritySchemes(
                         SECURITY_SCHEME_NAME,
