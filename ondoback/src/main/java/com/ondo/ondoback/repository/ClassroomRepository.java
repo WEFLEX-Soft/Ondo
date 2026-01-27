@@ -38,5 +38,5 @@ public interface ClassroomRepository extends JpaRepository<Classroom, Long> {
 
     boolean existsByIdAndTeacherId(Long classroomId, Long teacherId);
 
-    boolean existsByYearAndTeacherId(Integer year, Long teacherId);
+    boolean existsByYearAndTeacher_IdAndId(Integer year, Long teacherId, Long classroomId);
 }

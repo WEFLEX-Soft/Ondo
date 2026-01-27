@@ -2,10 +2,14 @@ package com.ondo.ondoback.dto.response;
 
 import com.ondo.ondoback.domain.enums.FieldType;
 import com.ondo.ondoback.domain.enums.TemplateStatus;
+import com.ondo.ondoback.domain.selfintro.SelfIntroField;
+import com.ondo.ondoback.domain.selfintro.SelfIntroTemplate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Getter
 @AllArgsConstructor
@@ -32,5 +36,36 @@ public class SelfIntroTemplateResponse {
         private String optionsJson;
         private String validationJson;
     }
-}
 
+    public static SelfIntroTemplateResponse from(SelfIntroTemplate t) {
+        List<FieldRes> fieldResList = (t.getFields() == null)
+                ? Collections.emptyList()
+                : t.getFields().stream()
+                .map(SelfIntroTemplateResponse::fromField)
+                .collect(Collectors.toList());
+
+        return new SelfIntroTemplateResponse(
+                t.getId(),
+                t.getClassroom().getId(),
+                t.getSchoolYear(),
+                t.getName(),
+                t.getVersion(),
+                t.getStatus(),
+                fieldResList
+        );
+    }
+
+    private static FieldRes fromField(SelfIntroField f) {
+        return new FieldRes(
+                f.getId(),
+                f.getFieldKey(),
+                f.getLabel(),
+                f.getType(),
+                f.isRequired(),
+                f.getOrderNo(),
+                f.getPlaceholder(),
+                f.getOptionsJson(),
+                f.getValidationJson()
+        );
+    }
+}
