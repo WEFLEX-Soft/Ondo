@@ -1,9 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import apiClient from '@/api/apiClient'; // API 클라이언트
+import { apiClient } from '@/api/apiClient'; // API 클라이언트
 import { Button } from '@/components/ui/Button';
 import {
-  Smile, Meh, Frown, Calendar, ChevronRight, PenLine, MessageCircle, X, Check, User, Folder, Tag, ChevronDown, Loader, ServerCrash,
+  Smile,
+  Meh,
+  Frown,
+  Calendar,
+  ChevronRight,
+  PenLine,
+  MessageCircle,
+  X,
+  Check,
+  User,
+  Folder,
+  Tag,
+  ChevronDown,
+  Loader,
+  ServerCrash,
 } from 'lucide-react';
 
 // --- API 응답 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
@@ -36,14 +50,15 @@ interface TeacherHomeData {
   moods: any; // 기분 상태 타입 정의 필요
 }
 
-
 export default function TeacherDashboard() {
   const navigate = useNavigate();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(null);
+  const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(
+    null,
+  );
   const [classroom, setClassroom] = useState<Classroom | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -53,10 +68,9 @@ export default function TeacherDashboard() {
   const [selectedStudent, setSelectedStudent] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState('교우관계');
   const [selectedTag, setSelectedTag] = useState('긍정');
-  
+
   const CATEGORIES = ['교우관계', '학습태도', '생활습관', '건강/신체'];
   const TAGS = ['긍정', '성장', '지도', '재능'];
-
 
   // --- 데이터 패칭 ---
   useEffect(() => {
@@ -80,12 +94,11 @@ export default function TeacherDashboard() {
             schedule: [], // TODO: API에서 받아와야 함
             moods: {}, // TODO: API에서 받아와야 함
           });
-          
+
           // 학생 목록이 있으면 첫 번째 학생을 빠른 기록 모달의 기본값으로 설정
           if (studentList.length > 0) {
             setSelectedStudent(studentList[0].studentId.toString());
           }
-
         } else {
           throw new Error("소속된 반이 없습니다.");
         }
@@ -99,13 +112,13 @@ export default function TeacherDashboard() {
 
     fetchInitialData();
   }, []);
-  
+
   // 실시간 시계
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-  
+
   const formatDate = (date: Date) => {
     return date.toLocaleString('ko-KR', {
       year: 'numeric',
@@ -133,7 +146,7 @@ export default function TeacherDashboard() {
   if (error || !dashboardData) {
     return <div className="flex h-full flex-col items-center justify-center gap-2 text-red-500"><ServerCrash /> {error || "데이터를 표시할 수 없습니다."}</div>;
   }
-  
+
   const theme = getTempTheme(dashboardData.classTemperature);
   const TempIcon = theme.icon;
 
@@ -192,7 +205,7 @@ export default function TeacherDashboard() {
             <button onClick={() => navigate('/teacher/counseling')}>상담 관리</button>
           </div>
         </div>
-        
+
         {/* 학생 목록이 비어있을 경우 */}
         {dashboardData.students.length === 0 ? (
           <div className="md:col-span-12 text-center py-10 bg-white rounded-3xl shadow-sm border">
