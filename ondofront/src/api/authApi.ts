@@ -21,7 +21,7 @@ export interface RegisterRequest {
 
 // 로그인 요청
 export interface LoginRequest {
-  loginId: string;
+  username: string;
   password: string;
 }
 
