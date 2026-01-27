@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { UserPlus, Users, Trash2, Search, Loader } from 'lucide-react';
-import { apiClient } from '@/api/apiClient'; // eslint-disable-line @typescript-eslint/no-unused-vars
+import { apiClient } from '@/api/apiClient';
 
 const searchSchema = z.object({
   studentName: z.string().min(1, '학생 이름을 입력해주세요.'),
@@ -17,7 +17,7 @@ type SearchFormInputs = z.infer<typeof searchSchema>;
 type Student = {
   id: string; // member_id or student_id
   name: string;
-  school?: string; // This might not be available in member search
+  email?: string;
 };
 
 export default function ClassSettingsPage() {
@@ -40,44 +40,48 @@ export default function ClassSettingsPage() {
     resolver: zodResolver(searchSchema),
   });
 
+  const fetchMyStudents = async () => {
+    setIsLoading(true);
+    try {
+      // API CALL: GET /api/v1/classrooms/{classroomId}/students
+      const response = await apiClient.get(`/api/v1/classrooms/${classroomId}/students`);
+      // Assuming the response data is an array of student objects with { id, name, ... }
+      setMyStudents(response.data.map((student: any) => ({
+        id: student.id,
+        name: student.name
+      })));
+
+    } catch (error) {
+      console.error("Failed to fetch students:", error);
+      setSearchError("내 반 학생 목록을 불러오는 데 실패했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Fetch current students in the class on mount
   useEffect(() => {
-    const fetchMyStudents = async () => {
-      setIsLoading(true);
-      try {
-        // API CALL: GET /api/v1/classrooms/{classroomId}/students
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        // const response = await apiClient.get(`/api/v1/classrooms/${classroomId}/students`);
-        // setMyStudents(response.data);
-        
-        // Placeholder until API is ready
-        setMyStudents([]); 
-
-      } catch (error) {
-        console.error("Failed to fetch students:", error);
-        setSearchError("내 반 학생 목록을 불러오는 데 실패했습니다.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchMyStudents();
-  }, []);
+  }, [classroomId]);
 
   const handleSearch = async (data: SearchFormInputs) => {
     setSearchError(null);
     setIsSearching(true);
     try {
-        // API CALL: GET /api/v1/members (assuming this can be filtered by name and role=student)
-        // const response = await apiClient.get(`/api/v1/members?name=${data.studentName}&role=student`); // Example with filtering
-        // const results = response.data.map((member: any) => ({ id: member.id, name: member.username, school: member.school })); // Adjust mapping
+        // API CALL: GET /api/v1/classrooms/student?q={name}
+        const response = await apiClient.get(`/api/v1/classrooms/student?q=${data.studentName}`);
+        const results = response.data.map((member: any) => ({
+            id: member.memberId.toString(),
+            name: member.username,
+            email: member.email,
+        }));
 
-        // Placeholder until API is ready
-        const results: Student[] = []; 
-
-        if (results.length === 0) {
-            setSearchError('검색 결과가 없습니다.');
+        { // Explicit block added
+            if (results.length === 0) {
+                setSearchError('검색 결과가 없습니다.');
+            }
+            setSearchResults(results);
         }
-        setSearchResults(results);
 
     } catch (error) {
         console.error("Failed to search students:", error);
@@ -93,9 +97,10 @@ export default function ClassSettingsPage() {
 
     try {
         // API CALL: POST /api/v1/classrooms/{classroomId}/students
-        // await apiClient.post(`/api/v1/classrooms/${classroomId}/students`, { studentId: student.id });
+        await apiClient.post(`/api/v1/classrooms/${classroomId}/students`, { studentId: student.id });
         
-        setMyStudents([...myStudents, student]);
+        // Refetch the student list to confirm addition
+        await fetchMyStudents();
         setSearchResults([]);
         reset(); // Reset search form
     } catch (error) {
@@ -107,7 +112,7 @@ export default function ClassSettingsPage() {
   const removeStudent = async (studentId: string) => {
     try {
         // API CALL: DELETE /api/v1/teacher/{classroomId}/students/{studentId}
-        // await apiClient.delete(`/api/v1/teacher/${classroomId}/students/${studentId}`);
+        await apiClient.delete(`/api/v1/teacher/${classroomId}/students/${studentId}`);
         
         setMyStudents(myStudents.filter((s) => s.id !== studentId));
     } catch (error) {
@@ -157,7 +162,7 @@ export default function ClassSettingsPage() {
               <div key={student.id} className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
                 <div>
                   <p className="font-semibold">{student.name}</p>
-                  {student.school && <p className="text-sm text-gray-500">{student.school}</p>}
+                  {student.email && <p className="text-sm text-gray-500">{student.email}</p>}
                 </div>
                 <Button 
                   size="sm" 
@@ -187,7 +192,7 @@ export default function ClassSettingsPage() {
                 <div key={student.id} className="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-100">
                   <div>
                     <p className="font-semibold text-blue-800">{student.name}</p>
-                    {student.school && <p className="text-sm text-blue-600">{student.school}</p>}
+                    {student.email && <p className="text-sm text-blue-600">{student.email}</p>}
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => removeStudent(student.id)}>
                     <Trash2 size={18} className="text-gray-500 hover:text-red-500" />
