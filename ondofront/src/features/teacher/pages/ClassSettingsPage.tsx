@@ -13,11 +13,24 @@ const searchSchema = z.object({
 
 type SearchFormInputs = z.infer<typeof searchSchema>;
 
-// This type might need adjustment based on the actual API response
+// This type is used for the component's state and might need adjustment
 type Student = {
   id: string; // member_id or student_id
   name: string;
   email?: string;
+};
+
+// Type for the API response when searching for students
+type SearchedStudent = {
+  memberId: number;
+  username: string;
+  email: string;
+};
+
+// Type for the API response for students already in the class
+type ClassroomStudent = {
+  id: string;
+  name: string;
 };
 
 export default function ClassSettingsPage() {
@@ -43,10 +56,10 @@ export default function ClassSettingsPage() {
   const fetchMyStudents = async () => {
     setIsLoading(true);
     try {
-      // API CALL: GET /api/v1/classrooms/{classroomId}/students
-      const response = await apiClient.get(`/api/v1/classrooms/${classroomId}/students`);
+      // API CALL: GET /classrooms/{classroomId}/students
+      const response = await apiClient.get(`/classrooms/${classroomId}/students`);
       // Assuming the response data is an array of student objects with { id, name, ... }
-      setMyStudents(response.data.map((student: any) => ({
+      setMyStudents(response.data.map((student: ClassroomStudent) => ({
         id: student.id,
         name: student.name
       })));
@@ -68,9 +81,9 @@ export default function ClassSettingsPage() {
     setSearchError(null);
     setIsSearching(true);
     try {
-        // API CALL: GET /api/v1/classrooms/student?q={name}
-        const response = await apiClient.get(`/api/v1/classrooms/student?q=${data.studentName}`);
-        const results = response.data.map((member: any) => ({
+        // API CALL: GET /classrooms/student?q={name}
+        const response = await apiClient.get(`/classrooms/student?q=${data.studentName}`);
+        const results = response.data.map((member: SearchedStudent) => ({
             id: member.memberId.toString(),
             name: member.username,
             email: member.email,
@@ -96,8 +109,8 @@ export default function ClassSettingsPage() {
     if (myStudents.find((s) => s.id === student.id)) return;
 
     try {
-        // API CALL: POST /api/v1/classrooms/{classroomId}/students
-        await apiClient.post(`/api/v1/classrooms/${classroomId}/students`, { studentId: student.id });
+        // API CALL: POST /classrooms/{classroomId}/students
+        await apiClient.post(`/classrooms/${classroomId}/students`, { studentId: student.id });
         
         // Refetch the student list to confirm addition
         await fetchMyStudents();
@@ -111,8 +124,8 @@ export default function ClassSettingsPage() {
 
   const removeStudent = async (studentId: string) => {
     try {
-        // API CALL: DELETE /api/v1/teacher/{classroomId}/students/{studentId}
-        await apiClient.delete(`/api/v1/teacher/${classroomId}/students/${studentId}`);
+        // API CALL: DELETE /teacher/{classroomId}/students/{studentId}
+        await apiClient.delete(`/teacher/${classroomId}/students/${studentId}`);
         
         setMyStudents(myStudents.filter((s) => s.id !== studentId));
     } catch (error) {
