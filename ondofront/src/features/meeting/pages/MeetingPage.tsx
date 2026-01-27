@@ -51,46 +51,62 @@ const MeetingPage = () => {
     const [students, setStudents] = useState<Student[]>([]);
     const [selectedStudentId, setSelectedStudentId] = useState<string>("");
 
+    // URL 경로 기반으로 역할 판단 (/parent/meeting → parent, /teacher/meeting → teacher)
+    const isParentRoute = window.location.pathname.includes('/parent/');
+
     useEffect(() => {
         if (window.location.protocol === 'http:' && window.location.hostname !== 'localhost') {
             window.location.href = `https://${window.location.hostname}${window.location.pathname}`;
         }
     }, []);
 
-    // 반 목록 가져오기
+    // 데이터 초기화: 학부모는 자녀 정보 API, 선생님은 반/학생 목록 API 사용
     useEffect(() => {
-        const fetchClassrooms = async () => {
-            try {
-                const response = await apiClient.get('/classrooms');
-                const classroomList = response.data?.data?.classrooms || [];
-                setClassrooms(classroomList);
-
-                // URL에서 classroomId가 없고, 반 목록이 있으면 첫 번째 반 선택
-                if (!urlClassroomId && classroomList.length > 0) {
-                    setSelectedClassroomId(classroomList[0].id.toString());
+        const initData = async () => {
+            if (isParentRoute) {
+                // 학부모: 자녀 정보 한 번에 가져오기
+                try {
+                    const response = await apiClient.get('/meeting/parent/child-info', { baseURL: '/api' });
+                    const data = response.data;
+                    if (data.found) {
+                        setSelectedClassroomId(data.classroomId.toString());
+                        setSelectedStudentId(data.studentId.toString());
+                        setStudents([{ studentId: data.studentId, name: data.studentName }]);
+                    }
+                } catch (error) {
+                    console.error("자녀 정보 조회 실패:", error);
                 }
-            } catch (error) {
-                console.error("반 목록 조회 실패:", error);
+            } else {
+                // 선생님: 반 목록 가져오기
+                try {
+                    const response = await apiClient.get('/classrooms');
+                    const classroomList = response.data?.data?.classrooms || [];
+                    setClassrooms(classroomList);
+
+                    if (!urlClassroomId && classroomList.length > 0) {
+                        setSelectedClassroomId(classroomList[0].id.toString());
+                    }
+                } catch (error) {
+                    console.error("반 목록 조회 실패:", error);
+                }
             }
         };
-        fetchClassrooms();
-    }, [urlClassroomId]);
+        initData();
+    }, [urlClassroomId, user?.role]);
 
-    // 반 선택 시 해당 반의 학생 목록 가져오기
+    // 선생님: 반 선택 시 해당 반의 학생 목록 가져오기
     useEffect(() => {
+        if (isParentRoute) return; // 학부모는 위에서 처리
         const fetchStudents = async () => {
             if (!selectedClassroomId) {
                 setStudents([]);
                 return;
             }
             try {
-                // 해당 반의 학생 목록 조회 API 호출
-                // ApiResponse<List<StudentSummaryResponse>> 구조
                 const response = await apiClient.get(`/teacher/${selectedClassroomId}/students`);
                 const studentList = response.data?.data || [];
                 setStudents(studentList);
 
-                // 학생이 1명이면 자동 선택
                 if (studentList.length === 1) {
                     setSelectedStudentId(studentList[0].studentId.toString());
                 } else {
@@ -102,7 +118,7 @@ const MeetingPage = () => {
             }
         };
         fetchStudents();
-    }, [selectedClassroomId]);
+    }, [selectedClassroomId, user?.role]);
 
     // 1. 화상 채팅 핵심 객체들
     const [room, setRoom] = useState<Room | undefined>(undefined);
@@ -173,9 +189,20 @@ const MeetingPage = () => {
             await room.localParticipant.enableCameraAndMicrophone();
 
             // 로컬 비디오/오디오 트랙 설정
-            const videoTrack = room.localParticipant.videoTrackPublications.values().next().value?.videoTrack;
-            if (videoTrack) setLocalTrack(videoTrack);
-            const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.audioTrack;
+            console.log("videoTrackPublications:", room.localParticipant.videoTrackPublications);
+            const videoPub = room.localParticipant.videoTrackPublications.values().next().value;
+            console.log("videoPub:", videoPub);
+            console.log("videoPub.track:", videoPub?.track);
+
+            const videoTrack = videoPub?.track;
+            if (videoTrack) {
+                console.log("Setting localTrack:", videoTrack);
+                setLocalTrack(videoTrack as LocalVideoTrack);
+            } else {
+                console.log("videoTrack is undefined!");
+            }
+
+            const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
             if (audioTrack?.mediaStreamTrack) setAudioStreamTrack(audioTrack.mediaStreamTrack);
         } catch (error) {
             console.error("Join Room Error:", error);
@@ -260,6 +287,31 @@ const MeetingPage = () => {
 
     // 입장 전 대기 화면
     if (!room) {
+        // 학부모용 간소화된 UI
+        if (isParentRoute) {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
+                    <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100 text-center">
+                        <h2 className="text-2xl font-bold text-gray-800 mb-4">화상 상담실</h2>
+                        <p className="text-gray-600 mb-2">참여자: {participantName}</p>
+                        {selectedStudentId && students.length > 0 && (
+                            <p className="text-gray-600 mb-6">
+                                자녀: {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
+                            </p>
+                        )}
+                        <button
+                            onClick={joinRoom}
+                            disabled={!selectedStudentId}
+                            className="w-full py-3 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        >
+                            {selectedStudentId ? '상담실 입장하기' : '상담 정보를 불러오는 중...'}
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // 선생님용 UI (기존)
         return (
             <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
                 <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
@@ -334,7 +386,7 @@ const MeetingPage = () => {
             isMuted={isMuted}
             recordingTime={recordingTime}
             memo={memo}
-            userRole={user.role}
+            userRole={isParentRoute ? 'parent' : 'teacher'}
             onToggleCamera={toggleCamera}
             onToggleMute={toggleMute}
             onLeaveRoom={leaveRoom}
