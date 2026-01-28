@@ -143,13 +143,17 @@ public class MeetingController {
 		}
 		else{
 			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
+			System.out.println("##### myId: " + myId + ", children size: " + children.size());
 			for(Member c : children){
+				System.out.println("##### child id: " + c.getId());
 				Optional<Long> classroomId = studentRepository.findClassroomIdByMemberId(c.getId());
+				System.out.println("##### classroomId: " + classroomId + ", req classroomId: " + req.getClassroomId());
 				if(classroomId.isPresent() && classroomId.get().equals(req.getClassroomId())){
 					role = "PARENT";
 					break;
 				}
 			}
+			System.out.println("##### final role: " + role);
 		}
 
 		String meetingToken = meetingService.createToken(
