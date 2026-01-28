@@ -1,7 +1,6 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback.common.constant.CommonErrorMessage;
-import com.ondo.ondoback.common.exception.LoginException;
 import com.ondo.ondoback.common.util.JwtUtil;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.LoginRequest;
@@ -36,7 +35,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginResponse login(LoginRequest request) {
 
-        String username = request.getUsername();
+        String username = request.getEmail();
         String password = request.getPassword();
 
         UsernamePasswordAuthenticationToken authToken =
@@ -48,18 +47,19 @@ public class AuthServiceImpl implements AuthService {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long memberId = customUserDetails.getMemberId();
         String email = customUserDetails.getUsername();
-        String memberUsername = customUserDetails.getMemberUsername();
 
         String role = authentication.getAuthorities().stream()
                 .findFirst()
                 .map(GrantedAuthority::getAuthority)
-                .orElseThrow(() -> new LoginException(CommonErrorMessage.LOGIN_FAILED));
+                .orElseThrow(() -> new IllegalStateException("Authorities not found."));
 
-        String access = jwtUtil.createAccessToken(memberId, email, memberUsername, role);
-        String refresh = jwtUtil.createRefreshToken(memberId, email, memberUsername, role);
+        log.info("role: {}", role);
+
+        String access = jwtUtil.createAccessToken(memberId, email, role);
+        String refresh = jwtUtil.createRefreshToken(memberId, email, role);
         refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(refresh), refresh);
 
-        return LoginResponse.of(access, refresh, memberId, email, memberUsername, role);
+        return LoginResponse.of(access, refresh, memberId, email, role);
     }
 
     @Override

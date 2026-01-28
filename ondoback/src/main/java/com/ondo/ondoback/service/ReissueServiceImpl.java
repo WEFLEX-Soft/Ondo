@@ -54,10 +54,9 @@ public class ReissueServiceImpl implements ReissueService {
 
         String email = claims.get("email", String.class);
         String role = claims.get("role", String.class);
-        String memberUsername = claims.get("username", String.class);
 
-        String newAccessToken = jwtUtil.createAccessToken(memberId, email, memberUsername, role);
-        String newRefreshToken = jwtUtil.createRefreshToken(memberId, email, memberUsername, role);
+        String newAccessToken = jwtUtil.createAccessToken(memberId, email, role);
+        String newRefreshToken = jwtUtil.createRefreshToken(memberId, email, role);
 
         refreshTokenRepository.deleteRefreshToken(memberId, identifier);
         refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(newRefreshToken), newRefreshToken);

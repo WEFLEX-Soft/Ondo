@@ -2,11 +2,11 @@ package com.ondo.ondoback.repository;
 
 public interface EmailVerifyRepository {
 
-    void saveVerificationCode(String email, String code);
+    void saveVerificationCode(String email, String code, String keyPrefix);
 
-    boolean existsVerificationCode(String email, String code);
+    boolean existsVerificationCode(String email, String code, String keyPrefix);
 
-    void saveVerificationToken(String email, String token);
+    void saveVerificationToken(String email, String token, String keyPrefix);
 
-    boolean existsVerificationToken(String email, String token);
+    boolean existsVerificationToken(String email, String token, String keyPrefix);
 }

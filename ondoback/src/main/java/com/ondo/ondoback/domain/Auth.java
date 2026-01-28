@@ -49,5 +49,9 @@ public class Auth extends BaseTimeEntity {
         return new Auth(member, provider, providerId, password);
     }
 
+    public void changePassword(String password) {
+        this.password = password;
+    }
+
 
 }

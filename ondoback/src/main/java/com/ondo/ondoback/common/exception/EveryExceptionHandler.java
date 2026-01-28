@@ -39,13 +39,19 @@ public class EveryExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(AuthenticationException.class)
     public StatusResponse handleAuthenticationException() {
-        return StatusResponse.of(HttpStatus.UNAUTHORIZED, CommonErrorMessage.LOGIN_FAILED);
+        return StatusResponse.of(HttpStatus.UNAUTHORIZED, CommonErrorMessage.UNAUTHORIZED_USER);
     }
 
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(UnauthorizedException.class)
     public StatusResponse handleUnauthorizedException(UnauthorizedException ex) {
         return StatusResponse.of(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(NotFoundException.class)
+    public StatusResponse handleUnauthorizedException(NotFoundException ex) {
+        return StatusResponse.of(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 }
 

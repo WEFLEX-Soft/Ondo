@@ -25,46 +25,46 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Long> findMemberIdsByClassroomId(@Param("classroomId") Long classroomId);
 
     @Query("""
-        select s
-        from Student s
-        left join fetch s.member
-        where s.classroom.id = :classroomId
-    """)
+                select s
+                from Student s
+                left join fetch s.member
+                where s.classroom.id = :classroomId
+            """)
     List<Student> findByClassroomIdWithMember(@Param("classroomId") Long classroomId);
 
     @Query("""
-        select s
-        from Student s
-        where s.id = :studentId
-          and s.classroom.id = :classroomId
-    """)
+                select s
+                from Student s
+                where s.id = :studentId
+                  and s.classroom.id = :classroomId
+            """)
     Optional<Student> findByIdAndClassroomId(@Param("studentId") Long studentId, @Param("classroomId") Long classroomId);
 
     @Query("""
-        select s
-        from Student s
-        where s.member.id = :memberId
-          and s.classroom.id = :classroomId
-    """)
+                select s
+                from Student s
+                where s.member.id = :memberId
+                  and s.classroom.id = :classroomId
+            """)
     Optional<Student> findByMemberIdAndClassroomId(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
 
     @Query("""
-        select s
-        from Student s
-        where s.member.id = :memberId
-          and s.classroom.id = :classroomId
-    """)
+                select s
+                from Student s
+                where s.member.id = :memberId
+                  and s.classroom.id = :classroomId
+            """)
     Optional<Student> findStudent(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
 
     @Query("select s.classroom.id from Student s where s.member.id = :memberId")
     Optional<Long> findClassroomIdByMemberId(@Param("memberId") Long memberId);
 
     @Query("""
-        select s
-        from Student s  
-        left join fetch s.member m
-        where s.id = :studentId and s.classroom.id = :classroomId
-    """)
+                select s
+                from Student s  
+                left join fetch s.member m
+                where s.id = :studentId and s.classroom.id = :classroomId
+            """)
     Optional<Student> findByIdAndClassroomIdFetchMember(Long studentId, Long classroomId);
 
     boolean existsByClassroom_IdAndMember_IdIn(Long classroomId, List<Long> memberIds);

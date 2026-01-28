@@ -1,0 +1,27 @@
+package com.ondo.ondoback.dto.response;
+
+import com.ondo.ondoback.domain.Member;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class MemberResponse {
+
+    private String email;
+    private String username;
+    private String phoneNumber;
+    private String profileImageUrl;
+
+    private MemberResponse(String email, String username, String phoneNumber, String profileImageUrl) {
+        this.email = email;
+        this.username = username;
+        this.phoneNumber = phoneNumber;
+        this.profileImageUrl = profileImageUrl;
+    }
+
+    public static MemberResponse from(Member member) {
+        return new MemberResponse(member.getEmail(), member.getUsername(), member.getPhoneNumber(), member.getProfileImageUrl());
+    }
+}
