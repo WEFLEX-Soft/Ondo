@@ -10,6 +10,7 @@ import StudentManagementPage from '@/features/teacher/pages/StudentManagementPag
 import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPage';
 import ClassSettingsPage from '@/features/teacher/pages/ClassSettingsPage';
 import MainPage from '@/pages/MainPage';
+import StudentIntro from './features/student/pages/StudentIntro';
 
 function App() {
   return (
@@ -32,7 +33,7 @@ function App() {
       {/* 학생 */}
       <Route path="/students" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
-        <Route path="intro" element={<div>자기소개서 페이지</div>} />
+        <Route path="intro" element={<StudentIntro />} />
       </Route>
 
       {/* 학부모 */}
@@ -48,4 +49,3 @@ function App() {
 }
 
 export default App;
-
