@@ -2,6 +2,7 @@ package com.ondo.ondoback.config;
 
 import com.ondo.ondoback.common.constant.ApiPath;
 import com.ondo.ondoback.common.util.JwtUtil;
+import com.ondo.ondoback.domain.enums.MemberRole;
 import com.ondo.ondoback.filter.JwtFilter;
 import com.ondo.ondoback.repository.AccessTokenRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -89,6 +90,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/webjars/**"
                         ).permitAll()
+                        .requestMatchers(ApiPath.V1 + "/familyRelation").hasAuthority(MemberRole.ROLE_PARENT.name())
                         .anyRequest().authenticated());
 
         http
