@@ -45,3 +45,5 @@ ssafy-web.*
 .DS_store
 
 *.ini
+
+stt.json

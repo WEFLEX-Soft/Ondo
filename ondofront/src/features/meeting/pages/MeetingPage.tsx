@@ -1,9 +1,9 @@
-import { useState, useCallback, useEffect} from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack } from "livekit-client";
+import { Room, RoomEvent, RemoteTrack, RemoteTrackPublication, RemoteParticipant, LocalVideoTrack, Track } from "livekit-client";
 import { MeetingRoom } from "../components/MeetingRoom";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
-import { useAuthStore } from "@/stores/authStore"; // 1. authStore 가져오기
+import { useAuthStore } from "@/stores/authStore";
 import { apiClient } from "@/api/apiClient";
 
 type TrackInfo = {
@@ -126,8 +126,14 @@ const MeetingPage = () => {
     const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
 
     // 2. 오디오 녹음 관련(커스텀 훅 사용)
+    // 로컬(내 마이크) 녹음
     const [audioStreamTrack, setAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { isRecording, stopRecording, recordingTime } = useAudioRecorder(audioStreamTrack);
+    const { isRecording, stopRecording, recordingTime, onSaveCompleteRef } = useAudioRecorder(audioStreamTrack);
+    // 원격(상대방) 녹음
+    const [remoteAudioStreamTrack, setRemoteAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
+    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onRemoteBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
+    // 상대방 speakerId 저장
+    const remoteSpeakerIdRef = useRef<string>("");
     
     // 3. 사용자 정보
     // 로그인한 사용자 이름 사용
@@ -142,6 +148,8 @@ const MeetingPage = () => {
     
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
+    // [상태] 뒤로가기 종료 확인 모달
+    const [showLeaveModal, setShowLeaveModal] = useState(false);
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
@@ -175,6 +183,14 @@ const MeetingPage = () => {
         // 다른 참가자의 트랙 구독 이벤트
         room.on(RoomEvent.TrackSubscribed, (_track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
             setRemoteTracks((prev) => [...prev, { trackPublication: publication, participantIdentity: participant.identity }]);
+
+            // 원격 오디오 트랙 추출 → 녹음용
+            if (publication.kind === 'audio' && publication.audioTrack?.mediaStreamTrack) {
+                setRemoteAudioStreamTrack(publication.audioTrack.mediaStreamTrack);
+                // participant.identity 형식: "teacher_13" 또는 "parent_16"
+                const idPart = participant.identity.split('_')[1];
+                if (idPart) remoteSpeakerIdRef.current = idPart;
+            }
         });
 
         // 다른 참가자의 트랙 구독 해제 이벤트
@@ -212,22 +228,117 @@ const MeetingPage = () => {
         }
     }
 
+    // STT용 transcript 업로드
+    const uploadTranscript = async (
+        meetingId: number,
+        blob: Blob,
+        audioStartEpoch: number,
+        speakerRole: string,
+        speakerId: number
+    ) => {
+        try {
+            const formData = new FormData();
+            formData.append('audioFile', blob, `${speakerRole.toLowerCase()}_${Date.now()}.webm`);
+            formData.append('audioStartEpoch', audioStartEpoch.toString());
+            formData.append('speakerRole', speakerRole);
+            formData.append('speakerId', speakerId.toString());
+
+            await fetch(`/api/meeting-content/${meetingId}/transcript`, {
+                method: 'POST',
+                body: formData,
+            });
+            console.log(`${speakerRole} transcript 업로드 완료`);
+        } catch (error) {
+            console.error(`${speakerRole} transcript 업로드 실패:`, error);
+        }
+    };
+
     // 상담 종료 처리
     const leaveRoom = async () => {
+        // save 완료 후 transcript 호출하는 콜백 등록
+        if (!isParentRoute) {
+            // 원격(학부모) blob 임시 저장용
+            let remoteBlobData: { blob: Blob; audioStartEpoch: number } | null = null;
+
+            // 원격 녹음 blob 캡처 콜백 등록
+            onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                remoteBlobData = { blob, audioStartEpoch };
+                console.log("PARENT 녹음 blob 캡처 완료");
+            };
+
+            onSaveCompleteRef.current = async (meetingId: number, blob: Blob, audioStartEpoch: number) => {
+                console.log("meeting 저장 완료, meetingId:", meetingId);
+
+                // 선생님 transcript 업로드
+                await uploadTranscript(meetingId, blob, audioStartEpoch, 'TEACHER', user?.memberId || 0);
+
+                // 학부모 녹음 S3 저장 + transcript 업로드
+                if (remoteBlobData) {
+                    const remoteSpeakerId = Number(remoteSpeakerIdRef.current) || 0;
+
+                    // S3 저장
+                    try {
+                        const parentFormData = new FormData();
+                        parentFormData.append('file', remoteBlobData.blob, `parent_${Date.now()}.webm`);
+                        await fetch(`/api/meeting/${meetingId}/parent-recording`, {
+                            method: 'POST',
+                            body: parentFormData,
+                        });
+                        console.log("PARENT 녹음 S3 저장 완료");
+                    } catch (error) {
+                        console.error("PARENT 녹음 S3 저장 실패:", error);
+                    }
+
+                    // transcript 업로드
+                    await uploadTranscript(meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
+                }
+            };
+        }
+
+        // 기존대로 stopRecording(true, memo) → 내부에서 /api/meeting/save 호출
         if (!isParentRoute && isRecording) {
             stopRecording(true, memo);
         }
+        stopRemoteRecording(false);
 
-        await room?.disconnect();              
-        
+        await room?.disconnect();
+
         setRoom(undefined);
         setLocalTrack(undefined);
         setRemoteTracks([]);
         setAudioStreamTrack(undefined);
+        setRemoteAudioStreamTrack(undefined);
         setMemo("");
-
-        setShowTerminationScreen(true);
+        setShowLeaveModal(false);
+        if (!isParentRoute) {
+            setShowTerminationScreen(true);
+        }
     };
+
+    // 상담 중 뒤로가기/새로고침 방지 (선생님만)
+    useEffect(() => {
+        if (!room || isParentRoute) return;
+
+        // 브라우저 새로고침/탭 닫기 방지
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+
+        // 브라우저 뒤로가기 방지 (popstate)
+        window.history.pushState(null, '', window.location.href);
+        const handlePopState = () => {
+            window.history.pushState(null, '', window.location.href);
+            setShowLeaveModal(true);
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        window.addEventListener('popstate', handlePopState);
+
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+            window.removeEventListener('popstate', handlePopState);
+        };
+    }, [room]);
 
     const toggleMute = useCallback(async () => {
         if (!room) return;
@@ -376,6 +487,7 @@ const MeetingPage = () => {
 
     // 상담 진행 화면
     return (
+        <>
         <MeetingRoom
             room={room}
             localTrack={localTrack}
@@ -392,6 +504,29 @@ const MeetingPage = () => {
             onLeaveRoom={leaveRoom}
             onMemoChange={setMemo}
         />
+        {showLeaveModal && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-2xl p-6 w-80 text-center shadow-lg">
+                    <h3 className="text-lg font-bold text-gray-800 mb-2">상담 종료</h3>
+                    <p className="text-gray-600 mb-6">상담을 종료하시겠습니까?<br/>종료 시 녹음이 저장됩니다.</p>
+                    <div className="flex gap-3">
+                        <button
+                            onClick={() => setShowLeaveModal(false)}
+                            className="flex-1 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
+                        >
+                            취소
+                        </button>
+                        <button
+                            onClick={() => leaveRoom()}
+                            className="flex-1 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                        >
+                            종료
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
+        </>
     );
 };
 
