@@ -198,6 +198,21 @@ const MeetingPage = () => {
             setRemoteTracks((prev) => prev.filter((track) => track.trackPublication.trackSid !== publication.trackSid));
         });
 
+        // 상대방(선생님) 퇴장 시 학부모 화면 자동 종료
+        room.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
+            // 선생님이 퇴장한 경우 (identity가 "teacher_"로 시작)
+            if (participant.identity.startsWith('teacher_')) {
+                console.log("선생님이 상담을 종료했습니다.");
+                room.disconnect();
+                setRoom(undefined);
+                setLocalTrack(undefined);
+                setRemoteTracks([]);
+                setAudioStreamTrack(undefined);
+                setRemoteAudioStreamTrack(undefined);
+                setShowTerminationScreen(true);
+            }
+        });
+
         try {
             // 토큰 발급 후 LiveKit 서버에 연결
             const token = await getToken();
