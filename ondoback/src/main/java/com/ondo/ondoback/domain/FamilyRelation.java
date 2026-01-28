@@ -23,4 +23,8 @@ public class FamilyRelation extends BaseTimeEntity {
         this.child = child;
         this.parent = parent;
     }
+
+    public static FamilyRelation of(Member child, Member parent) {
+        return new FamilyRelation(child, parent);
+    }
 }

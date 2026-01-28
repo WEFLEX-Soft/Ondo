@@ -5,6 +5,7 @@ import com.ondo.ondoback.domain.enums.TemplateStatus;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.*;
 import com.ondo.ondoback.dto.response.*;
+import com.ondo.ondoback.service.FamilyRelationService;
 import com.ondo.ondoback.service.SelfIntroService;
 import com.ondo.ondoback.service.StudentService;
 import com.ondo.ondoback.service.TeacherService;
@@ -25,6 +26,8 @@ public class TeacherController {
     private final TeacherService teacherService;
     private final SelfIntroService selfIntroService;
     private final StudentService studentService;
+    private final FamilyRelationService familyRelationService;
+
 
     @GetMapping("/{classroomId}/students/{studentId}")
     public ResponseEntity<StudentDetailResponse> getStudentDetail(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
@@ -161,5 +164,23 @@ public class TeacherController {
     ) {
         Long teacherId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
         return ResponseEntity.ok(selfIntroService.getTemplateDetail(teacherId, templateId));
+    }
+
+    @GetMapping("/{classroomId}/family-relations/parent-candidates")
+    public ResponseEntity<ApiResponse<List<ParentCandidateResponse>>> findParentCandidates(@PathVariable Long classroomId, @RequestParam String studentName, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
+        List<ParentCandidateResponse> res = familyRelationService.findParentCandidates(teacherId, classroomId, studentName);
+
+        return ResponseEntity.ok(ApiResponse.ok(res));
+    }
+
+    @PostMapping("/{classroomId}/family-relations")
+    public ResponseEntity<ApiResponse<Void>> createFamilyRelation(@PathVariable Long classroomId, @RequestBody @Valid FamilyRelationCreateRequest req, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
+        familyRelationService.createFamilyRelation(teacherId, classroomId, req);
+
+        return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }

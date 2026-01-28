@@ -70,4 +70,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     boolean existsByClassroom_IdAndMember_IdIn(Long classroomId, List<Long> memberIds);
 
     int countByClassroomId(Long classroomId);
+
+    Optional<Student> findByClassroom_IdAndName(Long classroomId, String name);
+
+    Optional<Student> findByClassroom_IdAndMember_Id(Long classroomId, Long memberId);
 }
