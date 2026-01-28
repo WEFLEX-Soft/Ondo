@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { authApi, type LoginRequest } from '../api/authApi';
 
 interface User {
+  memberId: number;
   name: string;
   role: 'teacher' | 'parent' | 'student';
 }
@@ -33,7 +34,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (data: LoginRequest) => {
         try {
           const response = await authApi.login(data);
-          const { accessToken, refreshToken, memberUsername, role } = response;
+          const { accessToken, refreshToken, memberId, memberUsername, role } = response;
 
           if (!accessToken || !refreshToken) {
             throw new Error('로그인 응답에 토큰이 없습니다.');
@@ -50,6 +51,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           const user: User = {
+            memberId,
             name: memberUsername,
             role: getFrontendRole(role),
           };

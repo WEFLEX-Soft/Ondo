@@ -66,4 +66,8 @@ public class CustomUserDetails implements UserDetails {
     public Long getMemberId() {
         return memberId;
     }
+
+    public String getMemberName() {
+        return member.getUsername();
+    }
 }
