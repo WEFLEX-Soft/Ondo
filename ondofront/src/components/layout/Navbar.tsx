@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
+import { useAuthStore } from '@/stores/authStore'; // 로그인 유저 정보 store
+import { apiClient } from '@/api/apiClient'; // 반 정보 조회용
 import {
   LogOut,
   LayoutGrid,
@@ -21,11 +23,37 @@ import { DiaryListModal } from '@/features/student/components/DiaryListModal';
 
 export const Navbar = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const path = location.pathname;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
 
-  // 역할 및 메뉴 결정 로직
+  // authStore에서 유저 정보 가져오기
+  const { user, logout: storeLogout, currentClassId } = useAuthStore();
+  // 반 이름 상태
+  const [className, setClassName] = useState<string>('');
+
+  // 반 정보 조회 - currentClassId에 맞는 반 이름 표시
+  useEffect(() => {
+    const fetchClassInfo = async () => {
+      try {
+        const res = await apiClient.get('/classrooms');
+        const classrooms = res.data?.data?.classrooms || [];
+        if (classrooms.length > 0) {
+          // currentClassId가 있으면 해당 반, 없으면 첫 번째 반
+          const matched = currentClassId
+            ? classrooms.find((c: any) => c.id === currentClassId)
+            : classrooms[0];
+          setClassName(matched?.name || classrooms[0].name);
+        }
+      } catch (e) {
+        console.error('반 정보 조회 실패:', e);
+      }
+    };
+    fetchClassInfo();
+  }, [currentClassId]);
+
+  // 역할 및 메뉴 결정 로직 (기존과 동일)
   let role = 'teacher';
   let roleLabel = 'Teacher';
   let menus: any[] = [];
@@ -56,7 +84,6 @@ export const Navbar = () => {
     menus = [
       { name: '대시보드', path: '/teacher', icon: LayoutGrid },
       { name: '학생 관리', path: '/teacher/students', icon: Users },
-      { name: '관찰 및 기록', path: '/teacher/records', icon: ClipboardList },
       { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
       { name: '화상 상담', path: '/teacher/meeting', icon: Video },
       { name: '반 설정', path: '/teacher/settings', icon: Settings },
@@ -163,12 +190,12 @@ export const Navbar = () => {
                 <div className="text-right">
                   <p className="text-sm font-bold text-gray-900 truncate">
                     {role === 'student'
-                      ? '김학생'
+                      ? (user?.name || '학생')
                       : role === 'parent'
                         ? '학부모님'
-                        : '김싸피 선생님'}
+                        : `${user?.name || '선생님'} 선생님`}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">6학년 4반</p>
+                  <p className="text-xs text-gray-500 truncate">{className || ''}</p>
                 </div>
                 <button className="text-gray-400 hover:text-red-500 transition-colors">
                   <LogOut size={18} />
