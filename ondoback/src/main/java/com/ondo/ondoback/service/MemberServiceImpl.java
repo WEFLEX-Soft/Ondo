@@ -90,7 +90,7 @@ public class MemberServiceImpl implements MemberService {
     public RegisterResponse register(RegisterRequest request) {
 
         String email = request.getEmail();
-        String username = "USER_" + NanoIdUtils.randomNanoId();
+        String username = request.getUsername();
         AuthProvider authProvider = AuthProvider.LOCAL;
         String password = passwordEncoder.encode(request.getPassword());
 
