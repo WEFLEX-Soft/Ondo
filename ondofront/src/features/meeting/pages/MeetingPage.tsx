@@ -131,7 +131,7 @@ const MeetingPage = () => {
     const { isRecording, stopRecording, recordingTime, onSaveCompleteRef } = useAudioRecorder(audioStreamTrack);
     // 원격(상대방) 녹음
     const [remoteAudioStreamTrack, setRemoteAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { stopRecording: stopRemoteRecording, onSaveCompleteRef: onRemoteSaveCompleteRef } = useAudioRecorder(remoteAudioStreamTrack);
+    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onRemoteBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
     // 상대방 speakerId 저장
     const remoteSpeakerIdRef = useRef<string>("");
     
@@ -257,9 +257,41 @@ const MeetingPage = () => {
     const leaveRoom = async () => {
         // save 완료 후 transcript 호출하는 콜백 등록
         if (!isParentRoute) {
+            // 원격(학부모) blob 임시 저장용
+            let remoteBlobData: { blob: Blob; audioStartEpoch: number } | null = null;
+
+            // 원격 녹음 blob 캡처 콜백 등록
+            onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                remoteBlobData = { blob, audioStartEpoch };
+                console.log("PARENT 녹음 blob 캡처 완료");
+            };
+
             onSaveCompleteRef.current = async (meetingId: number, blob: Blob, audioStartEpoch: number) => {
                 console.log("meeting 저장 완료, meetingId:", meetingId);
+
+                // 선생님 transcript 업로드
                 await uploadTranscript(meetingId, blob, audioStartEpoch, 'TEACHER', user?.memberId || 0);
+
+                // 학부모 녹음 S3 저장 + transcript 업로드
+                if (remoteBlobData) {
+                    const remoteSpeakerId = Number(remoteSpeakerIdRef.current) || 0;
+
+                    // S3 저장
+                    try {
+                        const parentFormData = new FormData();
+                        parentFormData.append('file', remoteBlobData.blob, `parent_${Date.now()}.webm`);
+                        await fetch(`/api/meeting/${meetingId}/parent-recording`, {
+                            method: 'POST',
+                            body: parentFormData,
+                        });
+                        console.log("PARENT 녹음 S3 저장 완료");
+                    } catch (error) {
+                        console.error("PARENT 녹음 S3 저장 실패:", error);
+                    }
+
+                    // transcript 업로드
+                    await uploadTranscript(meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
+                }
             };
         }
 

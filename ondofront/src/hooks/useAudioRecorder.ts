@@ -17,6 +17,8 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
     // save 완료 후 meetingId를 전달하기 위한 콜백
     const onSaveCompleteRef = useRef<((meetingId: number, blob: Blob, audioStartEpoch: number) => void) | null>(null);
+    // 녹음 중단 시 blob 캡처 콜백 (S3 저장 여부와 무관하게 항상 호출)
+    const onBlobCapturedRef = useRef<((blob: Blob, audioStartEpoch: number) => void) | null>(null);
 
     const uploadRecordingToBackend = useCallback(async (blob: Blob, filename: string) => {
         try {
@@ -81,10 +83,18 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
             const studentId = config?.studentId || 'unknown';
             const filename = `${dateStr}_${studentId}_${timestamp}.webm`;
 
+            const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+
+            // S3 저장 (saveFile=true일 때만)
             if (isUserStopRef.current) {
-                const audioBlob = new Blob(chunks, { type: 'audio/webm' });
                 uploadRecordingToBackend(audioBlob, filename);
                 if (config?.onFileSaved) config.onFileSaved(audioBlob, filename);
+            }
+
+            // blob 캡처 콜백 (S3 저장 여부와 무관)
+            if (onBlobCapturedRef.current) {
+                onBlobCapturedRef.current(audioBlob, audioStartEpochRef.current);
+                onBlobCapturedRef.current = null;
             }
 
             setIsRecording(false);
@@ -134,5 +144,6 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         stopRecording,
         recordingTime: formatTime(),
         onSaveCompleteRef,
+        onBlobCapturedRef,
     };
 };

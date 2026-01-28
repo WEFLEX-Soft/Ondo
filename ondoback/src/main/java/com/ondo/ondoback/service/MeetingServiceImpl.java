@@ -70,6 +70,22 @@ public class MeetingServiceImpl implements MeetingService {
     }
 
     @Override
+    public void saveParentRecording(Long meetingId, MultipartFile file) {
+        Meeting meeting = meetingRepository.findById(meetingId)
+                .orElseThrow(() -> new IllegalArgumentException("상담 기록이 존재하지 않습니다"));
+
+        String originalName = file.getOriginalFilename();
+        String datePath = LocalDate.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String newFileName = datePath + "_parent_" + UUID.randomUUID() + ".webm";
+        String s3Key = "records/parent/" + newFileName;
+
+        s3Uploader.upload(file, s3Key);
+        meeting.updateParentFileInfo(s3Key, originalName);
+        meetingRepository.save(meeting);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ApiResponse<MeetingResponse> findById(Long id) {
         Meeting meeting = meetingRepository.findById(id).orElse(null);
