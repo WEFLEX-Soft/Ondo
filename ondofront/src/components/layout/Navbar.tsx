@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
+import { useAuthStore } from '@/stores/authStore';
+import { apiClient } from '@/api/apiClient';
 import {
   LogOut,
   LayoutGrid,
@@ -21,9 +23,42 @@ import { DiaryListModal } from '@/features/student/components/DiaryListModal';
 
 export const Navbar = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const path = location.pathname;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
+
+  // authStore에서 유저 정보 가져오기
+  const { user, logout: storeLogout, currentClassId } = useAuthStore();
+  // 반 이름 상태
+  const [className, setClassName] = useState<string>('');
+
+  // 로그아웃 핸들러
+  const handleLogout = async () => {
+    if (window.confirm('정말 로그아웃 하시겠습니까?')) {
+      await storeLogout();
+      navigate('/login');
+    }
+  };
+
+  // 반 정보 조회
+  useEffect(() => {
+    const fetchClassInfo = async () => {
+      try {
+        const res = await apiClient.get('/classrooms');
+        const classrooms = res.data?.data?.classrooms || [];
+        if (classrooms.length > 0) {
+          const matched = currentClassId
+            ? classrooms.find((c: any) => c.id === currentClassId)
+            : classrooms[0];
+          setClassName(matched?.name || classrooms[0].name);
+        }
+      } catch (e) {
+        console.error('반 정보 조회 실패:', e);
+      }
+    };
+    fetchClassInfo();
+  }, [currentClassId]);
 
   // 역할 및 메뉴 결정 로직
   let role = 'teacher';
@@ -56,7 +91,6 @@ export const Navbar = () => {
     menus = [
       { name: '대시보드', path: '/teacher', icon: LayoutGrid },
       { name: '학생 관리', path: '/teacher/students', icon: Users },
-      { name: '관찰 및 기록', path: '/teacher/records', icon: ClipboardList },
       { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
       { name: '화상 상담', path: '/teacher/meeting', icon: Video },
       { name: '반 설정', path: '/teacher/settings', icon: Settings },
@@ -66,12 +100,9 @@ export const Navbar = () => {
   const renderMenuItems = (isMobile = false) =>
     menus.map((menu) => {
       let isActive = false;
-
       if (menu.path) {
         const mainDashboardPaths = ['/students', '/parent', '/teacher'];
-
         const isMainTab = mainDashboardPaths.includes(menu.path);
-
         if (isMainTab) {
           isActive = path === menu.path;
         } else {
@@ -80,7 +111,6 @@ export const Navbar = () => {
       }
 
       const Icon = menu.icon;
-
       const className = clsx(
         'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200',
         isActive
@@ -159,18 +189,27 @@ export const Navbar = () => {
 
             {/* 3. 오른쪽 영역 (Profile) */}
             <div className="flex-1 flex justify-end items-center gap-4">
-              <div className="hidden md:flex items-center gap-3 cursor-pointer">
+              {/* [수정 포인트] cursor-pointer 제거: 텍스트 부분은 클릭되지 않음을 명확히 함 */}
+              <div className="hidden md:flex items-center gap-3">
                 <div className="text-right">
                   <p className="text-sm font-bold text-gray-900 truncate">
                     {role === 'student'
-                      ? '김학생'
+                      ? user?.name || '학생'
                       : role === 'parent'
                         ? '학부모님'
-                        : '김싸피 선생님'}
+                        : `${user?.name || '선생님'} 선생님`}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">6학년 4반</p>
+                  <p className="text-xs text-gray-500 truncate">
+                    {className || ''}
+                  </p>
                 </div>
-                <button className="text-gray-400 hover:text-red-500 transition-colors">
+
+                {/* 아이콘 버튼에만 클릭 이벤트와 포인터 커서 적용 */}
+                <button
+                  onClick={handleLogout}
+                  className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-gray-100 cursor-pointer"
+                  title="로그아웃"
+                >
                   <LogOut size={18} />
                 </button>
               </div>
@@ -192,12 +231,18 @@ export const Navbar = () => {
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-gray-100 bg-white absolute w-full left-0 shadow-lg">
             <nav className="p-4 space-y-2">{renderMenuItems(true)}</nav>
-            <div className="p-4 border-t border-gray-100 flex items-center justify-between">
+
+            {/* 모바일 로그아웃 버튼 (통합됨) */}
+            <button
+              onClick={handleLogout}
+              className="w-full p-4 border-t border-gray-100 flex items-center justify-between hover:bg-gray-50 transition-colors"
+            >
               <div className="text-sm font-bold text-gray-900">
-                {role === 'student' ? '김학생' : '사용자'} (로그아웃)
+                {user?.name || (role === 'student' ? '학생' : '사용자')}{' '}
+                (로그아웃)
               </div>
               <LogOut size={16} className="text-gray-500" />
-            </div>
+            </button>
           </div>
         )}
       </header>
