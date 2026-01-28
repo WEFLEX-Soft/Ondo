@@ -14,6 +14,7 @@ export interface EmailVerifyConfirmRequest {
 // 회원가입 요청
 export interface RegisterRequest {
   email: string;
+  username: string;
   password: string;
   confirmPassword: string;
   token: string;
@@ -21,7 +22,7 @@ export interface RegisterRequest {
 
 // 로그인 요청
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
@@ -31,7 +32,7 @@ export const authApi = {
   // 인증번호 전송
   sendVerificationEmail: async (email: string) => {
     // MemberController: @PostMapping("/email/send")
-    const response = await apiClient.post('/members/email/send', { email });
+    const response = await apiClient.post('/members/email-verifications/register', { email });
     return response.data;
   },
 
@@ -39,7 +40,7 @@ export const authApi = {
   confirmVerificationCode: async (data: EmailVerifyConfirmRequest) => {
     // MemberController: @PostMapping("/email/verify")
     // 응답에 아마 { token: "..." } 같은 값이 들어있을 것임
-    const response = await apiClient.post('/members/email/verify', data);
+    const response = await apiClient.post('/members/email-verifications/register/confirm', data);
     return response.data; // 여기서 받은 데이터를 확인해서 token을 추출해야 함
   },
 

@@ -14,6 +14,4 @@ public class EmailVerifyRequest {
     @NotBlank
     @Email
     private String email;
-    
-    private boolean isRegister;
 }

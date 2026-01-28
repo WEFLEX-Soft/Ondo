@@ -8,5 +8,7 @@ public interface RefreshTokenRepository {
 
     void deleteRefreshToken(Long memberId, String identifier);
 
+    void deleteRefreshTokenByMemberId(Long memberId);
+
 
 }

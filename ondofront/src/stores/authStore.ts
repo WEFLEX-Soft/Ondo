@@ -15,7 +15,7 @@ interface AuthState {
   currentClassId: number | null; // 현재 선택된 반 ID
   setCurrentClassId: (id: number | null) => void; // 반 ID 설정 함수
   login: (data: LoginRequest) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   setTokens: (accessToken: string, refreshToken: string) => void;
 }
 
@@ -74,15 +74,27 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
-        set({
-          accessToken: null,
-          refreshToken: null,
-          user: null,
-          isAuthenticated: false,
-          currentClassId: null, // 로그아웃 시 반 ID도 초기화
-        });
-        localStorage.removeItem('auth-storage');
+      logout: async () => {
+        try {
+          if (authApi.logout) {
+            await authApi.logout();
+            console.log('서버 로그아웃 성공');
+          }
+        } catch (error) {
+          console.error(
+            '서버 로그아웃 실패 (클라이언트 강제 로그아웃 진행):',
+            error,
+          );
+        } finally {
+          set({
+            accessToken: null,
+            refreshToken: null,
+            user: null,
+            isAuthenticated: false,
+            currentClassId: null,
+          });
+          localStorage.removeItem('auth-storage');
+        }
       },
 
       setTokens: (accessToken, refreshToken) => {

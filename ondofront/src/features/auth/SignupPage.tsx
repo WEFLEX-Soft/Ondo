@@ -107,6 +107,7 @@ export default function SignupPage() {
     try {
       await authApi.signup({
         email: data.email,
+        username: data.name,
         password: data.password,
         confirmPassword: data.confirmPassword,
         token: verificationToken, // 필수: 인증된 토큰 함께 전송

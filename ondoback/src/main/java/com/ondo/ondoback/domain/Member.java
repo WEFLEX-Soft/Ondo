@@ -6,11 +6,13 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Getter
+@Setter
 @Table(name = "member")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member extends BaseTimeEntity {
@@ -44,10 +46,9 @@ public class Member extends BaseTimeEntity {
         this.status = MemberStatus.ACTIVE;
     }
 
-    private Member(Long id, String email, String username, MemberRole role) {
+    private Member(Long id, String email, MemberRole role) {
         this.setId(id);
         this.email = email;
-        this.username = username;
         this.role = role;
     }
 
@@ -56,7 +57,7 @@ public class Member extends BaseTimeEntity {
         return new Member(email, username, role);
     }
 
-    public static Member jwtOf(Long id, String email, String username, String role) {
-        return new Member(id, email, username, MemberRole.valueOf(role));
+    public static Member jwtOf(Long id, String email, String role) {
+        return new Member(id, email, MemberRole.valueOf(role));
     }
 }

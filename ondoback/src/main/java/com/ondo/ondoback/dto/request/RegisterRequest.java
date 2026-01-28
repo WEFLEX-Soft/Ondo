@@ -3,6 +3,7 @@ package com.ondo.ondoback.dto.request;
 
 import com.ondo.ondoback.common.validation.AlphaNumericSpecialCharOnly;
 import com.ondo.ondoback.common.validation.PasswordComplexity;
+import com.ondo.ondoback.common.validation.Username;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -18,6 +19,10 @@ public class RegisterRequest {
     @NotBlank
     @Email
     private String email;
+
+    @NotBlank
+    @Username
+    private String username;
 
     @NotBlank
     @AlphaNumericSpecialCharOnly
