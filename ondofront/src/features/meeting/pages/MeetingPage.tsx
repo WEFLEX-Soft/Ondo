@@ -256,40 +256,21 @@ const MeetingPage = () => {
     // 상담 종료 처리
     const leaveRoom = async () => {
         if (!isParentRoute) {
-            // 1) 원격(학부모) blob을 Promise로 기다리기
-            const remoteBlobPromise = new Promise<{ blob: Blob; audioStartEpoch: number } | null>((resolve) => {
-                if (remoteAudioStreamTrack) {
-                    onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
-                        console.log("PARENT 녹음 blob 캡처 완료");
-                        resolve({ blob, audioStartEpoch });
-                    };
-                    // 타임아웃: 5초 안에 캡처 안 되면 null
-                    setTimeout(() => resolve(null), 5000);
-                } else {
-                    resolve(null);
-                }
-            });
-
-            // 2) 선생님 save 완료를 Promise로 기다리기
-            const saveCompletePromise = new Promise<{ meetingId: number; blob: Blob; audioStartEpoch: number } | null>((resolve) => {
-                onSaveCompleteRef.current = (meetingId: number, blob: Blob, audioStartEpoch: number) => {
-                    console.log("meeting 저장 완료, meetingId:", meetingId);
-                    resolve({ meetingId, blob, audioStartEpoch });
+            // 원격(학부모) blob 캡처 콜백 등록
+            let remoteBlobData: { blob: Blob; audioStartEpoch: number } | null = null;
+            if (remoteAudioStreamTrack) {
+                onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                    remoteBlobData = { blob, audioStartEpoch };
+                    console.log("PARENT 녹음 blob 캡처 완료");
                 };
-            });
-
-            // 3) 녹음 중단 (비동기 - onstop 콜백이 위의 Promise를 resolve함)
-            if (isRecording) {
-                stopRecording(true, memo);
             }
-            stopRemoteRecording(false);
 
-            // 4) 둘 다 기다린 후 처리
-            const [remoteBlobData, saveData] = await Promise.all([remoteBlobPromise, saveCompletePromise]);
+            // save 완료 후 백그라운드에서 transcript + 학부모 S3 저장
+            onSaveCompleteRef.current = async (meetingId: number, blob: Blob, audioStartEpoch: number) => {
+                console.log("meeting 저장 완료, meetingId:", meetingId);
 
-            if (saveData) {
                 // 선생님 transcript 업로드
-                await uploadTranscript(saveData.meetingId, saveData.blob, saveData.audioStartEpoch, 'TEACHER', user?.memberId || 0);
+                await uploadTranscript(meetingId, blob, audioStartEpoch, 'TEACHER', user?.memberId || 0);
 
                 // 학부모 녹음 S3 저장 + transcript 업로드
                 if (remoteBlobData) {
@@ -298,7 +279,7 @@ const MeetingPage = () => {
                     try {
                         const parentFormData = new FormData();
                         parentFormData.append('file', remoteBlobData.blob, `parent_${Date.now()}.webm`);
-                        await fetch(`/api/meeting/${saveData.meetingId}/parent-recording`, {
+                        await fetch(`/api/meeting/${meetingId}/parent-recording`, {
                             method: 'POST',
                             body: parentFormData,
                         });
@@ -307,14 +288,20 @@ const MeetingPage = () => {
                         console.error("PARENT 녹음 S3 저장 실패:", error);
                     }
 
-                    await uploadTranscript(saveData.meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
+                    await uploadTranscript(meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
                 }
+            };
+
+            // 녹음 중단 (onstop에서 S3 업로드 + 콜백 호출)
+            if (isRecording) {
+                stopRecording(true, memo);
             }
+            stopRemoteRecording(false);
         } else {
             stopRemoteRecording(false);
         }
 
-        // 모든 저장 완료 후 disconnect
+        // 바로 UI 정리 + disconnect
         await room?.disconnect();
 
         setRoom(undefined);
