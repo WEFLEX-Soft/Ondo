@@ -72,6 +72,8 @@ public class SecurityConfig {
         //경로별 인가 작업
         http
                 .authorizeHttpRequests((auth) -> auth
+                        //test 경로 (삭제해야함)
+                        .requestMatchers("/test/**").permitAll()
                         .requestMatchers(ApiPath.V1, ApiPath.V1 + "/auth/**"
                                 , ApiPath.V1 + "/members/email-verifications/**"
                                 , ApiPath.V1 + "/members"
