@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/api/apiClient';
+import ParentConnector from '../components/ParentConnector'; // 1. ParentConnector 컴포넌트 임포트
 import {
   User,
   FileText,
@@ -70,6 +71,7 @@ export default function StudentManagementPage() {
   const [students, setStudents] = useState<any[]>([]);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<string>('INFO');
+  const [classroomId, setClassroomId] = useState<number | null>(null); // 2. classroomId 상태 추가
 
   // 상담일지 상세 페이지를 위한 상태
   const [viewingCounselingId, setViewingCounselingId] = useState<number | null>(null);
@@ -84,9 +86,11 @@ export default function StudentManagementPage() {
         const classRes = await apiClient.get('/classrooms');
         const classrooms = classRes.data?.data?.classrooms || [];
         if (classrooms.length > 0) {
-          const classroomId = classrooms[0].id;
-          const res = await apiClient.get(`/teacher/${classroomId}/students`);
+          const currentClassroomId = classrooms[0].id;
+          setClassroomId(currentClassroomId); // 3. classroomId 상태 설정
+          const res = await apiClient.get(`/teacher/${currentClassroomId}/students`);
           const list = res.data?.data || [];
+          // ParentConnector에 memberId가 필요하므로, 학생 목록 API 응답에 memberId가 포함되어야 합니다.
           setStudents(list);
           if (list.length > 0) setSelectedStudentId(list[0].studentId);
         }
@@ -235,7 +239,17 @@ export default function StudentManagementPage() {
             ) : (
                 <>
                     <div className="flex justify-between items-center mb-6"><h2 className="text-2xl font-bold text-gray-900">{selectedStudent?.name} 학생의 {TABS.find((t) => t.id === activeTab)?.label}</h2></div>
-                    {activeTab === 'INFO' && <div>{/* INFO 탭 내용 */}</div>}
+                    {/* 4. ParentConnector 렌더링 */}
+                    {activeTab === 'INFO' && (
+                      <div>
+                        {classroomId && selectedStudent ? (
+                          <ParentConnector classroomId={classroomId} student={selectedStudent} />
+                        ) : (
+                          <div className="text-center text-gray-400 py-20">학생을 선택해주세요.</div>
+                        )}
+                        {/* 여기에 다른 기본 정보들을 추가할 수 있습니다. 예: details.info */}
+                      </div>
+                    )}
                     {activeTab === 'SURVEY' && <div>{/* SURVEY 탭 내용 */}</div>}
                     {activeTab === 'INTRO' && <div>{/* INTRO 탭 내용 */}</div>}
                     {activeTab === 'DIARY' && (
