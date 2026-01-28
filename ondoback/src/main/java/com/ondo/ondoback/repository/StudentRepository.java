@@ -46,6 +46,14 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
                 where s.member.id = :memberId
                   and s.classroom.id = :classroomId
             """)
+    Optional<Student> findByMemberIdAndClassroomId(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
+
+    @Query("""
+                select s
+                from Student s
+                where s.member.id = :memberId
+                  and s.classroom.id = :classroomId
+            """)
     Optional<Student> findStudent(@Param("memberId") Long memberId, @Param("classroomId") Long classroomId);
 
     @Query("select s.classroom.id from Student s where s.member.id = :memberId")
@@ -58,4 +66,12 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
                 where s.id = :studentId and s.classroom.id = :classroomId
             """)
     Optional<Student> findByIdAndClassroomIdFetchMember(Long studentId, Long classroomId);
+
+    boolean existsByClassroom_IdAndMember_IdIn(Long classroomId, List<Long> memberIds);
+
+    int countByClassroomId(Long classroomId);
+
+    Optional<Student> findByClassroom_IdAndName(Long classroomId, String name);
+
+    Optional<Student> findByClassroom_IdAndMember_Id(Long classroomId, Long memberId);
 }

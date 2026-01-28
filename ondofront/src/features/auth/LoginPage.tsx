@@ -6,10 +6,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { useAuthStore } from '@/stores/authStore'; // 1. authStore 가져오기
 
-// 로그인 유효성 검사 (이메일, 비밀번호)
+// 로그인 유효성 검사 (loginId로 변경)
 const loginSchema = z.object({
-  email: z.string().email('올바른 이메일 형식을 입력해주세요.'),
+  loginId: z.string().min(1, '아이디를 입력해주세요.'), // 이메일 대신 loginId 사용
   password: z.string().min(1, '비밀번호를 입력해주세요.'),
 });
 
@@ -17,6 +18,9 @@ type LoginFormInputs = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuthStore(); // 2. store에서 login 액션 가져오기
+  const [loginError, setLoginError] = useState<string | null>(null); // 3. 로그인 에러 상태 추가
+  
   const [isFindIdOpen, setIsFindIdOpen] = useState(false);
   const [isFindPwOpen, setIsFindPwOpen] = useState(false);
 
@@ -28,11 +32,35 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
+  // 4. onSubmit 함수를 실제 로그인 로직으로 교체
   const onSubmit = async (data: LoginFormInputs) => {
-    console.log('로그인 요청:', data);
-    // TODO: 백엔드 API 연결 (JWT 토큰 받기 등)
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    navigate('/main');
+    setLoginError(null); // 에러 메시지 초기화
+    try {
+      // authStore의 login 액션 호출
+      await login({
+        email: data.loginId,
+        password: data.password
+      });
+      
+      // 로그인 성공 후, 스토어에서 사용자 역할 확인
+      const userRole = useAuthStore.getState().user?.role;
+      
+      // 역할에 따라 다른 페이지로 이동
+      if (userRole === 'teacher') {
+        // navigate('/teacher/dashboard'); // 선생님 대시보드
+        navigate('/main'); // 임시로 main으로 이동
+      } else if (userRole === 'parent') {
+        // navigate('/parent/dashboard'); // 학부모 대시보드
+        navigate('/main'); // 임시로 main으로 이동
+      } else {
+        navigate('/main'); // 역할이 없거나 예외상황일 경우
+      }
+
+    } catch (error) {
+      // 로그인 실패 시 에러 처리
+      console.error(error);
+      setLoginError('아이디 또는 비밀번호가 올바르지 않습니다.');
+    }
   };
 
   return (
@@ -54,13 +82,19 @@ export default function LoginPage() {
 
         <div className="bg-white/80 backdrop-blur-xl p-8 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 animate-in zoom-in-95 duration-500 delay-75">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            {/* 5. 로그인 실패 에러 메시지 표시 */}
+            {loginError && (
+              <div className="bg-red-100 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-center text-sm">
+                {loginError}
+              </div>
+            )}
             <div className="space-y-4">
               <Input
-                label="이메일"
-                type="email"
-                placeholder="example@ondo.com"
-                error={errors.email?.message}
-                {...register('email')}
+                label="아이디"
+                type="text"
+                placeholder="아이디를 입력하세요"
+                error={errors.loginId?.message}
+                {...register('loginId')}
                 className="bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
               />
               <Input

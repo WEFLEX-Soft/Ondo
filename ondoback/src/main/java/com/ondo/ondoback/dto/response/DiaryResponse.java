@@ -16,6 +16,8 @@ public class DiaryResponse {
     private String content;
     private LocalDate writtenDate;
     private Mood mood;
+    private Mood aiEmotion;
+    private String aiAnalysis;
 
     public static DiaryResponse from(Diary d) {
         return new DiaryResponse(
@@ -24,7 +26,9 @@ public class DiaryResponse {
                 d.getClassroom().getId(),
                 d.getContent(),
                 d.getWrittenDate(),
-                d.getMood()
+                d.getMood(),
+                d.getAiEmotion(),
+                d.getAiAnalysis()
         );
     }
 }

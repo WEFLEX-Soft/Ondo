@@ -1,14 +1,17 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.domain.enums.TemplateStatus;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.*;
 import com.ondo.ondoback.dto.response.*;
+import com.ondo.ondoback.service.FamilyRelationService;
 import com.ondo.ondoback.service.SelfIntroService;
 import com.ondo.ondoback.service.StudentService;
 import com.ondo.ondoback.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +26,8 @@ public class TeacherController {
     private final TeacherService teacherService;
     private final SelfIntroService selfIntroService;
     private final StudentService studentService;
+    private final FamilyRelationService familyRelationService;
+
 
     @GetMapping("/{classroomId}/students/{studentId}")
     public ResponseEntity<StudentDetailResponse> getStudentDetail(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
@@ -133,6 +138,49 @@ public class TeacherController {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long teacherId = customUserDetails.getMemberId();
         selfIntroService.publish(teacherId, templateId);
+        return ResponseEntity.ok(ApiResponse.ok(null));
+    }
+
+    @GetMapping("/{classroomId}/self-intro/templates")
+    public ResponseEntity<ApiResponse<Page<SelfIntroTemplateSummaryResponse>>> listTemplates(
+            @PathVariable Long classroomId,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) TemplateStatus status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            Authentication authentication
+    ) {
+        Long teacherId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        return ResponseEntity.ok(
+                selfIntroService.listTemplates(teacherId, classroomId, year, status, keyword, page, size)
+        );
+    }
+
+    @GetMapping("/self-intro/templates/{templateId}")
+    public ResponseEntity<ApiResponse<SelfIntroTemplateResponse>> getTemplateDetail(
+            @PathVariable Long templateId,
+            Authentication authentication
+    ) {
+        Long teacherId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        return ResponseEntity.ok(selfIntroService.getTemplateDetail(teacherId, templateId));
+    }
+
+    @GetMapping("/{classroomId}/family-relations/parent-candidates")
+    public ResponseEntity<ApiResponse<List<ParentCandidateResponse>>> findParentCandidates(@PathVariable Long classroomId, @RequestParam String studentName, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
+        List<ParentCandidateResponse> res = familyRelationService.findParentCandidates(teacherId, classroomId, studentName);
+
+        return ResponseEntity.ok(ApiResponse.ok(res));
+    }
+
+    @PostMapping("/{classroomId}/family-relations")
+    public ResponseEntity<ApiResponse<Void>> createFamilyRelation(@PathVariable Long classroomId, @RequestBody @Valid FamilyRelationCreateRequest req, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
+        familyRelationService.createFamilyRelation(teacherId, classroomId, req);
+
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }

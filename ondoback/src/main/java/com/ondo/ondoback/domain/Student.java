@@ -62,4 +62,19 @@ public class Student extends BaseTimeEntity {
         // 필요한 기본값들(성별/생일 null 허용 여부에 따라) 세팅
         return s;
     }
+
+    // 전체를 다 받을 경우
+    public static Student of(
+            Classroom classroom,
+            Member member,
+            String name,
+            Integer studentNumber,
+            Gender gender,
+            String memo
+    ) {
+        Student s = new Student(classroom, member, name, studentNumber);
+        s.gender = gender;
+        s.memo = memo;
+        return s;
+    }
 }

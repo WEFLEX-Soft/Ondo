@@ -15,4 +15,6 @@ public interface FamilyRelationRepository extends JpaRepository<FamilyRelation, 
 
     @Query("select fr.child from FamilyRelation fr where fr.parent.id = :parentId")
     List<Member> findChildrenByParentId(@Param("parentId") Long parentId);
+
+    boolean existsByChild_Id(Long childId);
 }

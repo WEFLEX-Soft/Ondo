@@ -1,15 +1,18 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { authApi } from '@/api/authApi';
 
 // 유효성 검사 규칙
 const signupSchema = z
   .object({
     name: z.string().min(2, '이름은 2글자 이상이어야 합니다.'),
     email: z.string().email('올바른 이메일 형식을 입력해주세요.'),
+    authCode: z.string().optional(), // 인증번호 필드
     phone: z
       .string()
       .regex(/^010-\d{4}-\d{4}$/, '010-0000-0000 형식으로 입력해주세요.'),
@@ -31,46 +34,113 @@ type SignupFormInputs = z.infer<typeof signupSchema>;
 export default function SignupPage() {
   const navigate = useNavigate();
 
+  // 상태 관리
+  const [isEmailSent, setIsEmailSent] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState('');
+
   const {
     register,
     handleSubmit,
     watch,
+    trigger,
+    getValues,
+    setError,
     formState: { errors, isSubmitting, touchedFields },
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
     mode: 'onChange',
   });
 
-  // 실시간 입력값 가져오기
   const watchAll = watch();
 
-  const onSubmit = async (data: SignupFormInputs) => {
-    console.log('회원가입 요청:', data);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    alert('회원가입 완료! 로그인 페이지로 이동합니다.');
-    navigate('/login');
+  // [1] 이메일 인증번호 전송
+  const handleSendEmail = async () => {
+    const isEmailValid = await trigger('email');
+    if (!isEmailValid) return;
+
+    const email = getValues('email');
+    try {
+      await authApi.sendVerificationEmail(email);
+      setIsEmailSent(true);
+      alert('인증번호가 발송되었습니다. 이메일을 확인해주세요.');
+    } catch (error: any) {
+      alert(error.response?.data?.message || '인증번호 발송 실패');
+    }
   };
 
-  // 성공 메시지 판별 함수
-  const getSuccessMessage = (field: keyof SignupFormInputs) => {
-    // 1. 사용자가 건드리지 않았거나 값이 비어있으면 표시 안 함
-    if (!touchedFields[field] || !watchAll[field]) return undefined;
+  // [2] 인증번호 확인
+  const handleVerifyCode = async () => {
+    const email = getValues('email');
+    const code = getValues('authCode');
 
-    // 2. 에러가 있다면 표시 안 함 (Input 컴포넌트가 에러를 우선 표시함)
+    if (!code) {
+      setError('authCode', { message: '인증번호를 입력해주세요.' });
+      return;
+    }
+
+    try {
+      const response = await authApi.confirmVerificationCode({ email, code });
+
+      // ✅ 확인 완료: 백엔드에서 'token' 필드로 주므로 response.token 사용
+      if (response && response.token) {
+        setVerificationToken(response.token);
+        setIsVerified(true);
+        alert('이메일 인증이 완료되었습니다!');
+      } else {
+        // 혹시 모를 예외 처리
+        console.error('토큰이 없습니다:', response);
+        alert('인증은 성공했으나 토큰을 받지 못했습니다.');
+      }
+    } catch (error: any) {
+      setError('authCode', { message: '인증번호가 올바르지 않습니다.' });
+    }
+  };
+
+  // [3] 회원가입 요청
+  const onSubmit = async (data: SignupFormInputs) => {
+    if (!isVerified || !verificationToken) {
+      alert('이메일 인증을 먼저 완료해주세요.');
+      return;
+    }
+
+    try {
+      await authApi.signup({
+        email: data.email,
+        username: data.name,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
+        token: verificationToken, // 필수: 인증된 토큰 함께 전송
+        // name, phone은 백엔드 RegisterRequest에 없으면 생략될 수 있습니다.
+        // 현재 RegisterRequest에는 email, password, confirmPassword, token만 보임
+      });
+
+      alert('회원가입 완료! 로그인 페이지로 이동합니다.');
+      navigate('/login');
+    } catch (error: any) {
+      console.error(error);
+      alert(
+        error.response?.data?.message || '회원가입 중 오류가 발생했습니다.',
+      );
+    }
+  };
+
+  const getSuccessMessage = (field: keyof SignupFormInputs) => {
+    if (!touchedFields[field] || !watchAll[field]) return undefined;
     if (errors[field]) return undefined;
 
-    // 3. 각 필드별 성공 메시지
     switch (field) {
       case 'name':
         return '사용 가능한 이름입니다.';
       case 'email':
-        return '올바른 이메일 형식입니다.';
+        return isVerified
+          ? '인증이 완료되었습니다.'
+          : '올바른 이메일 형식입니다.';
       case 'phone':
         return '올바른 휴대폰 번호입니다.';
       case 'password':
         return '안전한 비밀번호입니다.';
       case 'confirmPassword':
-        // 비밀번호 확인은 값이 있고, 비밀번호와 일치할 때만
         return watchAll.password === watchAll.confirmPassword
           ? '비밀번호가 일치합니다.'
           : undefined;
@@ -92,8 +162,8 @@ export default function SignupPage() {
         </div>
 
         <div className="bg-white/80 backdrop-blur-xl py-8 px-8 shadow-xl border border-white/50 rounded-3xl">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-1">
-            {' '}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* 이름 입력 */}
             <Input
               label="이름"
               placeholder="홍길동"
@@ -102,15 +172,53 @@ export default function SignupPage() {
               {...register('name')}
               className="bg-gray-50/50"
             />
-            <Input
-              label="이메일 (아이디)"
-              type="email"
-              placeholder="teacher@school.edu"
-              error={errors.email?.message}
-              success={getSuccessMessage('email')}
-              {...register('email')}
-              className="bg-gray-50/50"
-            />
+
+            {/* 이메일 & 인증 버튼 */}
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Input
+                  label="이메일 (아이디)"
+                  type="email"
+                  placeholder="teacher@school.edu"
+                  error={errors.email?.message}
+                  success={getSuccessMessage('email')}
+                  disabled={isVerified}
+                  {...register('email')}
+                  className="bg-gray-50/50"
+                />
+              </div>
+              <Button
+                type="button"
+                onClick={handleSendEmail}
+                disabled={isVerified}
+                className="mb-1 h-[42px] w-24 shrink-0"
+              >
+                {isEmailSent ? '재전송' : '인증'}
+              </Button>
+            </div>
+
+            {/* 인증번호 입력 (발송 시 표시) */}
+            {isEmailSent && !isVerified && (
+              <div className="flex items-start gap-2 animate-in fade-in slide-in-from-top-2">
+                <div className="flex-1">
+                  <Input
+                    placeholder="인증번호 6자리"
+                    error={errors.authCode?.message}
+                    {...register('authCode')}
+                    className="bg-gray-50/50"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={handleVerifyCode}
+                  className="h-[42px] w-24 shrink-0"
+                >
+                  확인
+                </Button>
+              </div>
+            )}
+
+            {/* 전화번호 입력 */}
             <Input
               label="휴대폰 번호"
               placeholder="010-1234-5678"
@@ -119,6 +227,8 @@ export default function SignupPage() {
               {...register('phone')}
               className="bg-gray-50/50"
             />
+
+            {/* 비밀번호 입력 */}
             <Input
               label="비밀번호"
               type="password"
@@ -128,6 +238,8 @@ export default function SignupPage() {
               {...register('password')}
               className="bg-gray-50/50"
             />
+
+            {/* 비밀번호 확인 */}
             <Input
               label="비밀번호 확인"
               type="password"
@@ -137,12 +249,13 @@ export default function SignupPage() {
               {...register('confirmPassword')}
               className="bg-gray-50/50"
             />
+
             <Button
               type="submit"
               className="w-full h-12 text-lg font-bold mt-6 shadow-lg shadow-primary-500/20"
               disabled={isSubmitting}
             >
-              {isSubmitting ? '가입 처리 중...' : '가입하기'}
+              {isSubmitting ? '처리 중...' : '가입하기'}
             </Button>
           </form>
 
@@ -158,7 +271,6 @@ export default function SignupPage() {
             </p>
           </div>
         </div>
-        {/* 하단 저작권 표시 */}
         <p className="text-center text-xs text-gray-400 font-medium">
           © 2026 On-Do Platform. All rights reserved.
         </p>

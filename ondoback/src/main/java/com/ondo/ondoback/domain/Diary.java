@@ -32,6 +32,15 @@ public class Diary extends BaseTimeEntity {
     @Column(length = 20)
     private Mood mood;
 
+    // AI 감정분석 결과
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ai_emotion", length = 20)
+    private Mood aiEmotion;
+
+    // AI 분석 코멘트
+    @Column(name = "ai_analysis", columnDefinition = "TEXT")
+    private String aiAnalysis;
+
     // 생성자
     private Diary(Student student, Classroom classroom, String content, LocalDate writtenDate, Mood mood) {
         this.student = student;      // Member -> Student
@@ -44,5 +53,11 @@ public class Diary extends BaseTimeEntity {
     // 팩토리 메소드
     public static Diary of(Student student, Classroom classroom, String content, LocalDate writtenDate, Mood mood){
         return new Diary(student,classroom,content,writtenDate,mood);
+    }
+
+    // AI 감정분석 결과 업데이트
+    public void updateAiAnalysis(Mood aiEmotion, String aiAnalysis) {
+        this.aiEmotion = aiEmotion;
+        this.aiAnalysis = aiAnalysis;
     }
 }
