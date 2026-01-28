@@ -1,5 +1,10 @@
 package com.ondo.ondoback.service;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ondo.ondoback.domain.FamilyRelation;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.domain.Student;
@@ -9,12 +14,9 @@ import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.MemberRepository;
 import com.ondo.ondoback.repository.StudentRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Slf4j
 @Service
@@ -39,7 +41,7 @@ public class FamilyRelationServiceImpl implements FamilyRelationService{
         Student student = studentRepository.findByClassroom_IdAndName(classroomId, studentName)
                 .orElseThrow(() -> new IllegalArgumentException("해당 반에 이름이 일치하는 학생이 없습니다."));
 
-        String parentUsername = student.getName() + "_부모님";
+        String parentUsername = student.getName() + "학생부모님";
 
         return memberRepository.findByUsername(parentUsername)
                 .map(m -> List.of(ParentCandidateResponse.from(m)))
@@ -59,7 +61,7 @@ public class FamilyRelationServiceImpl implements FamilyRelationService{
         Member parent = memberRepository.findById(req.getParentMemberId())
                 .orElseThrow(() -> new IllegalArgumentException("부모 Member를 찾을 수 없습니다."));
 
-        String expectedParentUsername = student.getName() + "_부모님";
+        String expectedParentUsername = student.getName() + "학생부모님";
         if (!expectedParentUsername.equals(parent.getUsername())) {
             throw new IllegalArgumentException("부모 계정 username이 '" + expectedParentUsername + "' 와 일치하지 않습니다.");
         }
