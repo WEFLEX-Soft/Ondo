@@ -152,12 +152,14 @@ export const MeetingRoom = ({
                         </div>
                     )}
 
-                    <button 
-                        onClick={onLeaveRoom}
-                        className="px-6 py-2 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700 transition-colors shadow-sm"
-                    >
-                        상담 종료
-                    </button>
+                    {userRole !== 'parent' && (
+                        <button
+                            onClick={onLeaveRoom}
+                            className="px-6 py-2 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700 transition-colors shadow-sm"
+                        >
+                            상담 종료
+                        </button>
+                    )}
                 </div>
             </div>
 

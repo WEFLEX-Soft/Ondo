@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'; // memo import는 필요없어 제거했습니다.
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 interface AudioRecorderConfig {
     onFileSaved?: (blob: Blob, filename: string) => void;
@@ -14,12 +14,15 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const onendedHandlerRef = useRef<(() => void) | null>(null);
     const isUserStopRef = useRef(false);
     const memoRef = useRef<string>(''); // 메모를 저장할 Ref
+    const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
+    // save 완료 후 meetingId를 전달하기 위한 콜백
+    const onSaveCompleteRef = useRef<((meetingId: number, blob: Blob, audioStartEpoch: number) => void) | null>(null);
 
     const uploadRecordingToBackend = useCallback(async (blob: Blob, filename: string) => {
         try {
             const formData = new FormData();
             formData.append('file', blob, filename);
-            formData.append('memo', memoRef.current); // Ref에 저장된 최신 메모 사용
+            formData.append('memo', memoRef.current);
 
             if (config?.meetingId) formData.append('meetingId', config.meetingId);
             if (config?.studentId) formData.append('studentId', config.studentId);
@@ -30,7 +33,15 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
             });
 
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
-            console.log("상담 데이터(녹음+메모) 저장 완료");
+
+            const meetingId = await response.json();
+            console.log("상담 데이터(녹음+메모) 저장 완료, meetingId:", meetingId);
+
+            // save 완료 콜백 호출 (transcript 처리용)
+            if (onSaveCompleteRef.current) {
+                onSaveCompleteRef.current(meetingId, blob, audioStartEpochRef.current);
+                onSaveCompleteRef.current = null;
+            }
         } catch (error) {
             console.error("업로드 실패:", error);
         }
@@ -92,6 +103,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         onendedHandlerRef.current = endHandler;
         streamTrack.addEventListener('ended', endHandler, { once: true });
 
+        audioStartEpochRef.current = Date.now(); // 녹음 시작 시각 기록
         mediaRecorder.start();
         setRecorder(mediaRecorder);
         setIsRecording(true);
@@ -117,9 +129,10 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     };
 
-    return { 
-        isRecording, 
-        stopRecording, 
-        recordingTime: formatTime() 
+    return {
+        isRecording,
+        stopRecording,
+        recordingTime: formatTime(),
+        onSaveCompleteRef,
     };
 };
