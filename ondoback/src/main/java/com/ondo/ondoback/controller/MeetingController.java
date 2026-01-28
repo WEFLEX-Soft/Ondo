@@ -236,6 +236,22 @@ public class MeetingController {
 
 
 
+	/**
+	 * 학부모 녹음 파일 저장 (선생님 저장 후 meetingId로 호출)
+	 */
+	@PostMapping("/api/meeting/{meetingId}/parent-recording")
+	public ResponseEntity<Void> saveParentRecording(
+			@PathVariable Long meetingId,
+			@RequestParam("file") MultipartFile file) {
+
+		if (file == null || file.isEmpty()) {
+			return ResponseEntity.badRequest().build();
+		}
+
+		meetingService.saveParentRecording(meetingId, file);
+		return ResponseEntity.ok().build();
+	}
+
 	//////////////// 상담일지 ////////////////
 	// 상담일지 저장
 	@PostMapping("api/meeting/log/{meetingId}")

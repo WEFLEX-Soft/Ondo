@@ -11,17 +11,20 @@ import org.springframework.context.annotation.Configuration;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+
 @Slf4j
 @Configuration
 public class GoogleCloudConfig {
 //    @Value("${spring.cloud.gcp.credentials.location}")
     private String credPath = "C:\\Users\\SSAFY\\Desktop\\pjtpjt\\S14P11A604\\ondoback\\stt.json";
 
+    @Value("${GOOGLE_APPLICATION_CREDENTIALS}")
+    private String credPath;
+
     @Bean
     public SpeechSettings speechSettings() {
+        log.info("credPath: {}", credPath);
         try {
-            log.info("credPath = {}", credPath);
-//            String credPath = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
             if (credPath == null) {
                 throw new IllegalStateException("GOOGLE_APPLICATION_CREDENTIALS is not set");
             }
@@ -41,7 +44,6 @@ public class GoogleCloudConfig {
     @Bean
     public SpeechClient speechClient() throws IOException {
 
-//        String credPath = System.getenv("GOOGLE_APPLICATION_CREDENTIALS");
         if (credPath == null) {
             throw new IllegalStateException("GOOGLE_APPLICATION_CREDENTIALS is not set");
         }

@@ -65,6 +65,13 @@ public class Meeting {
     @Column(name = "original_file_name")
     private String originalFileName;
 
+    // === 학부모 녹음 파일 정보 ===
+    @Column(name = "s3key_parent")
+    private String s3KeyParent;
+
+    @Column(name = "original_file_name_parent")
+    private String originalFileNameParent;
+
     // 생성일시만 저장
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
@@ -111,6 +118,12 @@ public class Meeting {
     public void updateFileInfo(String s3Key, String originalFileName) {
         this.s3Key = s3Key;
         this.originalFileName = originalFileName;
+    }
+
+    // 학부모 녹음 파일 정보 업데이트
+    public void updateParentFileInfo(String s3KeyParent, String originalFileNameParent) {
+        this.s3KeyParent = s3KeyParent;
+        this.originalFileNameParent = originalFileNameParent;
     }
 
     // 메모 업데이트

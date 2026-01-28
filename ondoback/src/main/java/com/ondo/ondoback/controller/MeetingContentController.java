@@ -80,20 +80,23 @@ public class MeetingContentController {
 //        );
 //    }
 
-    //클라이언트마다 파일 받아서(현재 : WAV) 문장화 후 DB 저장
+    /**
+     * 클라이언트별 녹음 파일 업로드
+     * → 변환 → STT → 문장 단위 발화 DB 저장
+     */
     @PostMapping(
             value = "/{meetingId}/transcript",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<Void> upload(
+    public ResponseEntity<Void> uploadAudio(
             @PathVariable Long meetingId,
-            @RequestParam MultipartFile audioFile,
+            @RequestParam MultipartFile audioFile,   // webm
             @RequestParam Long audioStartEpoch,
-            @RequestParam String speakerRole, // TEACHER, PARENT
+            @RequestParam String speakerRole,        // TEACHER, PARENT
             @RequestParam Long speakerId
     ) throws Exception {
 
-        transcriptService.createTranscript(
+        transcriptService.uploadAudioAndProcess(
                 meetingId,
                 audioFile,
                 audioStartEpoch,
@@ -104,9 +107,11 @@ public class MeetingContentController {
         return ResponseEntity.ok().build();
     }
 
-    //대본 GET (하나의 긴 String이 아니라, 문장 리스트 리턴)
+    /**
+     * 대본 조회 (문장 리스트)
+     */
     @GetMapping("/{meetingId}/transcript")
-    public ResponseEntity<List<MeetingUtterance>> get(
+    public ResponseEntity<List<MeetingUtterance>> getTranscript(
             @PathVariable Long meetingId
     ) {
         return ResponseEntity.ok(
