@@ -1,12 +1,20 @@
 package com.ondo.ondoback.controller;
 
 import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback.domain.MeetingUtterance;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
 import com.ondo.ondoback.dto.response.MeetingContentResponse;
+import com.ondo.ondoback.dto.response.MeetingSttResponse;
 import com.ondo.ondoback.service.MeetingContentService;
+import com.ondo.ondoback.service.MeetingTranscriptService;
+import com.ondo.ondoback.service.SttService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -14,6 +22,8 @@ import org.springframework.web.bind.annotation.*;
 public class MeetingContentController {
 
     private final MeetingContentService meetingContentService;
+    private final SttService sttService;
+    private final MeetingTranscriptService transcriptService;
 
     /**
      * STT / 요약 저장 (AI가 생성한 데이터)
@@ -54,4 +64,56 @@ public class MeetingContentController {
         ApiResponse<Void> res = meetingContentService.deleteByMeetingId(meetingId);
         return ResponseEntity.ok(res);
     }
+
+    /**
+     * 상담 음성 STT 변환
+     * @param meetingId 상담 ID
+     * @param file 녹음 파일 (webm)
+     */
+//    @PostMapping("/{meetingId}/stt")
+//    public ResponseEntity<List<Utterance>> convertStt(
+//            @PathVariable Long meetingId,
+//            @RequestParam("file") MultipartFile file
+//    ) {
+//        return ResponseEntity.ok(
+//                meetingContentService.createStt(meetingId, file)
+//        );
+//    }
+
+    //클라이언트마다 파일 받아서(현재 : WAV) 문장화 후 DB 저장
+    @PostMapping(
+            value = "/{meetingId}/transcript",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<Void> upload(
+            @PathVariable Long meetingId,
+            @RequestParam MultipartFile audioFile,
+            @RequestParam Long audioStartEpoch,
+            @RequestParam String speakerRole, // TEACHER, PARENT
+            @RequestParam Long speakerId
+    ) throws Exception {
+
+        transcriptService.createTranscript(
+                meetingId,
+                audioFile,
+                audioStartEpoch,
+                speakerRole,
+                speakerId
+        );
+
+        return ResponseEntity.ok().build();
+    }
+
+    //대본 GET (하나의 긴 String이 아니라, 문장 리스트 리턴)
+    @GetMapping("/{meetingId}/transcript")
+    public ResponseEntity<List<MeetingUtterance>> get(
+            @PathVariable Long meetingId
+    ) {
+        return ResponseEntity.ok(
+                transcriptService.getTranscript(meetingId)
+        );
+    }
+
+
+
 }
