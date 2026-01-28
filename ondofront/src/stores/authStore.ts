@@ -4,7 +4,7 @@ import { authApi, type LoginRequest } from '../api/authApi';
 
 interface User {
   name: string;
-  role: 'teacher' | 'parent';
+  role: 'teacher' | 'parent' | 'student';
 }
 
 interface AuthState {
@@ -12,6 +12,8 @@ interface AuthState {
   refreshToken: string | null;
   user: User | null;
   isAuthenticated: boolean;
+  currentClassId: number | null; // 현재 선택된 반 ID
+  setCurrentClassId: (id: number | null) => void; // 반 ID 설정 함수
   login: (data: LoginRequest) => Promise<void>;
   logout: () => void;
   setTokens: (accessToken: string, refreshToken: string) => void;
@@ -24,8 +26,10 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       isAuthenticated: false,
+      currentClassId: null,
 
-      // 로그인 액션 구현
+      setCurrentClassId: (id: number | null) => set({ currentClassId: id }),
+
       login: async (data: LoginRequest) => {
         try {
           const response = await authApi.login(data);
@@ -35,9 +39,19 @@ export const useAuthStore = create<AuthState>()(
             throw new Error('로그인 응답에 토큰이 없습니다.');
           }
 
+          const getFrontendRole = (
+            backendRole: string,
+          ): 'teacher' | 'parent' | 'student' => {
+            if (backendRole === 'ROLE_TEACHER') return 'teacher';
+            if (backendRole === 'ROLE_STUDENT') return 'student';
+            if (backendRole === 'ROLE_PARENT') return 'parent';
+            // 기본값 또는 예외 처리 (백엔드와 협의 필요)
+            return 'parent';
+          };
+
           const user: User = {
             name: memberUsername,
-            role: role === 'ROLE_USER' ? 'teacher' : 'parent', // USER_ROLE 매핑 교사로 하는지 확인 필요
+            role: getFrontendRole(role),
           };
 
           set({
@@ -60,15 +74,15 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      // 로그아웃 액션
       logout: () => {
         set({
           accessToken: null,
           refreshToken: null,
           user: null,
           isAuthenticated: false,
+          currentClassId: null, // 로그아웃 시 반 ID도 초기화
         });
-        localStorage.removeItem('auth-storage'); // 스토리지도 비워줌
+        localStorage.removeItem('auth-storage');
       },
 
       setTokens: (accessToken, refreshToken) => {

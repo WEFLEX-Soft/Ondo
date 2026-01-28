@@ -37,13 +37,14 @@ public class StudentServiceImpl implements StudentService{
     private final StudentRepository studentRepository;
     private final ClassroomRepository classroomRepository;
     private final DiaryRepository diaryRepository;
+    private final AiEmotionService aiEmotionService;
 
     @Override
     public void registerStudent(Long classId, Long memberId) {
         Member member = memberRepository.findById(memberId).orElseThrow(() -> new IllegalArgumentException("존재하지 않는 학생입니다."));
         Classroom classroom = classroomRepository.findById(classId).orElseThrow(()->new IllegalArgumentException("존재하지 않는 반입니다."));
-
-        Student cm = Student.of(classroom,member,member.getUsername(),2026);
+        int nextNumber = studentRepository.countByClassroomId(classId) + 1;
+        Student cm = Student.of(classroom,member,member.getUsername(), nextNumber);
 
         studentRepository.save(cm);
     }
@@ -122,6 +123,9 @@ public class StudentServiceImpl implements StudentService{
 
         Diary diary = Diary.of(me, classroom, req.getContent(), req.getWrittenDate(), req.getMood());
         Diary saved = diaryRepository.save(diary);
+
+        // AI 감정분석 비동기 호출
+        aiEmotionService.analyzeDiaryEmotion(saved.getId());
 
         return ApiResponse.ok(DiaryResponse.from(saved));
     }

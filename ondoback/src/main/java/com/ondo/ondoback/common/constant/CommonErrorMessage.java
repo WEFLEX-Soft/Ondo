@@ -14,5 +14,5 @@ public class CommonErrorMessage {
     public static final String notRefreshToken = "This Jwt is not refresh token";
 
     public static final String jsonError = "JSON Error";
-    public static final String LOGIN_FAILED = "Login failed";
+    public static final String UNAUTHORIZED_USER = "Unauthorized user";
 }

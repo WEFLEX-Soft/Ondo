@@ -72,9 +72,8 @@ public class JwtFilter extends OncePerRequestFilter {
         Long memberId = claims.get("id", Long.class);
         String email = claims.get("email", String.class);
         String role = claims.get("role", String.class);
-        String memberUsername = claims.get("username", String.class);
 
-        Member member = Member.jwtOf(memberId, email, memberUsername, role);
+        Member member = Member.jwtOf(memberId, email, role);
         CustomUserDetails customUserDetails = CustomUserDetails.forJwt(member);
         Authentication authToken = new UsernamePasswordAuthenticationToken(customUserDetails, null, customUserDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(authToken);

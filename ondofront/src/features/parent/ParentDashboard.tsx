@@ -174,9 +174,12 @@ export default function ParentDashboard() {
                   </div>
                 </div>
 
-                <button className="mt-4 w-full py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-bold rounded-xl transition-colors shadow-indigo-200 shadow-md flex items-center justify-center gap-2">
+                <button
+                  onClick={() => navigate('/parent/meeting')}
+                  className="mt-4 w-full py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-bold rounded-xl transition-colors shadow-indigo-200 shadow-md flex items-center justify-center gap-2"
+                >
                   <Video size={16} />
-                  상담실 입장 대기
+                  상담실 입장
                 </button>
               </div>
 

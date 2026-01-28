@@ -4,12 +4,10 @@ import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.CreateClassRequest;
-import com.ondo.ondoback.dto.response.ClassStudentsResponse;
-import com.ondo.ondoback.dto.response.ClassroomResponse;
-import com.ondo.ondoback.dto.response.MemberRoleResponse;
-import com.ondo.ondoback.dto.response.MyClassroomsResponse;
+import com.ondo.ondoback.dto.response.*;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
+import com.ondo.ondoback.repository.MemberRepository;
 import com.ondo.ondoback.repository.StudentRepository;
 import com.ondo.ondoback.service.ClassService;
 import com.ondo.ondoback.service.StudentService;
@@ -35,6 +33,7 @@ public class ClassController {
     private final ClassroomRepository classroomRepository;
     private final StudentRepository studentRepository;
     private final FamilyRelationRepository familyRelationRepository;
+    private final MemberRepository memberRepository;
 
     @GetMapping
     public ResponseEntity<ApiResponse<MyClassroomsResponse>> getMyClassrooms(Authentication authentication) {
@@ -54,9 +53,16 @@ public class ClassController {
 
     // 이거 TeacherController로 넘겨야됨
     @PostMapping("/{classroomId}/students")
-    public ResponseEntity<?> registStudentToClass(@PathVariable Long classroomId) {
-        studentService.registerStudent(classroomId, 2L);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<ApiResponse<Long>> registStudentToClass(@PathVariable Long classroomId, @RequestBody Long memberId ,Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+        if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
+            studentService.registerStudent(classroomId, memberId);
+            return ResponseEntity.ok(ApiResponse.ok(memberId));
+        }
+        else{
+            return ResponseEntity.status(401).body(ApiResponse.fail("fail"));
+        }
     }
 
     // 이거도 TeacherController로 넘겨야됨
@@ -68,6 +74,23 @@ public class ClassController {
         return ResponseEntity.ok(data);
     }
 
+    @GetMapping("/student")
+    public ResponseEntity<?> getStudentsByName(@RequestParam("q") String name, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+
+        if (name == null || name.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("name(q) is required");
+        }
+
+        List<Member> members = memberRepository.findByUsernameContainingIgnoreCase(name.trim());
+
+        List<MemberSearchResponse> res = members.stream()
+                .map(MemberSearchResponse::from)
+                .toList();
+        return ResponseEntity.ok(res);
+    }
+
     @GetMapping("/{classroomId}/entry")
     public ResponseEntity<ApiResponse<String>> goEntry(@PathVariable Long classroomId, Authentication authentication) {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
@@ -75,21 +98,28 @@ public class ClassController {
 
         String role = "DEFAULT";
 
-        if(classroomRepository.existsByYearAndTeacherId(2026,myId)){
+        if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
             role = "TEACHER";
         }
-        else if(!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()){
+        else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
             role = "STUDENT";
         }
-        else{
+        else {
             List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
-            for(Member c : children){
-                if(studentRepository.findClassroomIdByStudnetId(c.getId()).equals(classroomId)){
+
+            if (children != null && !children.isEmpty()) {
+                List<Long> childMemberIds = children.stream()
+                        .map(Member::getId)
+                        .toList();
+
+                boolean isParent = studentRepository.existsByClassroom_IdAndMember_IdIn(classroomId, childMemberIds);
+                if (isParent) {
                     role = "PARENT";
-                    break;
                 }
             }
+            else role = "NULL";
         }
+
         return ResponseEntity.ok(ApiResponse.ok(role));
     }
 
