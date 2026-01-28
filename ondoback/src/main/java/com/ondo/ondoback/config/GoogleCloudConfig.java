@@ -15,6 +15,8 @@ import java.io.IOException;
 @Slf4j
 @Configuration
 public class GoogleCloudConfig {
+//    @Value("${spring.cloud.gcp.credentials.location}")
+    private String credPath = "C:\\Users\\SSAFY\\Desktop\\pjtpjt\\S14P11A604\\ondoback\\stt.json";
 
     @Value("${GOOGLE_APPLICATION_CREDENTIALS}")
     private String credPath;

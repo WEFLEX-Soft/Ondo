@@ -1,0 +1,46 @@
+import { apiClient } from './apiClient';
+
+export interface ParentCandidate {
+  memberId: number;
+  name: string;
+  email: string;
+  phoneNumber: string;
+}
+
+/**
+ * 학생 이름으로 부모 후보를 검색합니다.
+ * @param classroomId - 현재 반의 ID
+ * @param studentName - 학생의 이름
+ * @returns ParentCandidate 배열
+ */
+export const searchParentCandidates = async (
+  classroomId: number,
+  studentName: string
+): Promise<ParentCandidate[]> => {
+  const response = await apiClient.get(
+    `/teacher/${classroomId}/family-relations/parent-candidates`,
+    {
+      params: { studentName },
+    }
+  );
+  // API 응답 구조에 따라 실제 데이터 경로를 조정해야 할 수 있습니다.
+  // 예: response.data.data 또는 response.data
+  return response.data.data;
+};
+
+/**
+ * 학생과 부모의 가족 관계를 생성합니다.
+ * @param classroomId - 현재 반의 ID
+ * @param studentMemberId - 학생의 멤버 ID
+ * @param parentMemberId - 부모의 멤버 ID
+ */
+export const createFamilyRelation = async (
+  classroomId: number,
+  studentMemberId: number,
+  parentMemberId: number
+): Promise<void> => {
+  await apiClient.post(`/teacher/${classroomId}/family-relations`, {
+    studentMemberId,
+    parentMemberId,
+  });
+};
