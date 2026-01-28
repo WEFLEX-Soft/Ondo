@@ -14,6 +14,7 @@ export interface EmailVerifyConfirmRequest {
 // 회원가입 요청
 export interface RegisterRequest {
   email: string;
+  username: string;
   password: string;
   confirmPassword: string;
   token: string;
@@ -21,7 +22,7 @@ export interface RegisterRequest {
 
 // 로그인 요청
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
