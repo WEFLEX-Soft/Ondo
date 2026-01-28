@@ -21,7 +21,7 @@ public class GoogleSttService {
     // 침묵 기준 (초)
     private static final float SILENCE_THRESHOLD_SEC = 0.8f;
 
-    // 🔥 단어 하나에 흡수된 침묵 보정용
+    // 단어 하나에 흡수된 침묵 보정용
     private static final float MAX_WORD_DURATION_SEC = 1.5f;
 
     public List<SttUtterance> recognize(File audioFile) throws Exception {
@@ -30,13 +30,24 @@ public class GoogleSttService {
                 audioFile,
                 "stt/" + audioFile.getName()
         );
-        RecognitionConfig config =
-                RecognitionConfig.newBuilder()
-                        .setEncoding(RecognitionConfig.AudioEncoding.LINEAR16)
-                        .setLanguageCode("ko-KR")
-                        .setEnableAutomaticPunctuation(true)
-                        .setEnableWordTimeOffsets(true)
-                        .build();
+
+        //.wav 파일 기준
+//        RecognitionConfig config =
+//                RecognitionConfig.newBuilder()
+//                        .setEncoding(RecognitionConfig.AudioEncoding.LINEAR16) // 모델
+//                        .setLanguageCode("ko-KR")
+//                        .setEnableAutomaticPunctuation(true)
+//                        .setEnableWordTimeOffsets(true)
+//                        .build();
+
+        //.webm 파일 기준
+        RecognitionConfig config = RecognitionConfig.newBuilder()
+                .setEncoding(RecognitionConfig.AudioEncoding.WEBM_OPUS) // 모델
+                .setSampleRateHertz(48000) // 헤르츠 : 보통 livekit은 48000
+                .setLanguageCode("ko-KR")
+                .setEnableAutomaticPunctuation(true)
+                .setEnableWordTimeOffsets(true)
+                .build();
 
         RecognitionAudio audio =
                 RecognitionAudio.newBuilder()
@@ -86,7 +97,7 @@ public class GoogleSttService {
         float lastWordEnd = -1f;
 
         for (WordInfo w : words) {
-            System.out.println(w); // 디버깅용
+//            System.out.println(w); // 디버깅용
 
             float wordStart =
                     w.getStartTime().getSeconds()
@@ -99,13 +110,11 @@ public class GoogleSttService {
             float gap = (lastWordEnd >= 0) ? wordStart - lastWordEnd : 0f;
             float duration = wordEnd - wordStart;
 
-            // 🔥 발화 분리 조건
-            if (
-                    lastWordEnd >= 0 &&
-                            (
-                                    gap >= silenceSec ||           // 단어 사이 침묵
-                                            duration >= maxWordDurationSec // 단어에 흡수된 침묵
-                            )
+            // 발화 분리 조건
+            if (lastWordEnd >= 0 &&
+                    (gap >= silenceSec ||           // 단어 사이 침묵
+                     duration >= maxWordDurationSec // 단어에 흡수된 침묵
+                    )
             ) {
                 utterances.add(new SttUtterance(
                         text.toString().trim(),
