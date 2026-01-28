@@ -59,7 +59,8 @@ public class AuthServiceImpl implements AuthService {
         String refresh = jwtUtil.createRefreshToken(memberId, email, role);
         refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(refresh), refresh);
 
-        return LoginResponse.of(access, refresh, memberId, email, role);
+        String memberName = customUserDetails.getMemberName();
+        return LoginResponse.of(access, refresh, memberId, email, memberName, role);
     }
 
     @Override
