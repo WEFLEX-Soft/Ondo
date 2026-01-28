@@ -93,6 +93,7 @@ public class MemberServiceImpl implements MemberService {
         String username = request.getUsername();
         AuthProvider authProvider = AuthProvider.LOCAL;
         String password = passwordEncoder.encode(request.getPassword());
+        MemberRole role = request.getRole();
 
         if (!emailVerifyRepository.existsVerificationToken(email, request.getToken(), REGISTER_KEY_PREFIX))
             throw new EmailVerfiyException("This email is not verified");
@@ -101,9 +102,9 @@ public class MemberServiceImpl implements MemberService {
         AtomicBoolean isAlready = new AtomicBoolean(true);
         Member connectedMember = validateMember(email)
                 .orElseGet(() -> {
-                    MemberRole role = MemberRole.ROLE_USER;
+                    String accountId = NanoIdUtils.randomNanoId();
                     isAlready.set(false);
-                    return memberRepository.save(Member.of(email, username, role));
+                    return memberRepository.save(Member.of(accountId, email, username, role));
                 });
 
         authRepository.save(Auth.of(connectedMember, authProvider, email, password));

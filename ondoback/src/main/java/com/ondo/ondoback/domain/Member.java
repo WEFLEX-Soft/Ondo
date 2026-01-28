@@ -17,6 +17,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member extends BaseTimeEntity {
 
+    @Column(unique = true, nullable = false, length = 50)
+    private String accountId;
+
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
@@ -39,7 +42,8 @@ public class Member extends BaseTimeEntity {
 
     private LocalDateTime deletedAt;
 
-    private Member(String email, String username, MemberRole role) {
+    private Member(String accountId, String email, String username, MemberRole role) {
+        this.accountId = accountId;
         this.email = email;
         this.username = username;
         this.role = role;
@@ -53,8 +57,8 @@ public class Member extends BaseTimeEntity {
     }
 
     // 정적 팩토리 메소드로 실제 객체 생성
-    public static Member of(String email, String username, MemberRole role) {
-        return new Member(email, username, role);
+    public static Member of(String accountId, String email, String username, MemberRole role) {
+        return new Member(accountId, email, username, role);
     }
 
     public static Member jwtOf(Long id, String email, String role) {
