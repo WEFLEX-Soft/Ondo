@@ -59,7 +59,7 @@ public class MeetingServiceImpl implements MeetingService {
         String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
 
         // S3 key 구성
-        String s3Key = "records/" + newFileName;
+        String s3Key = "records/teacher/" + newFileName;
 
         // S3에 파일 업로드
         s3Uploader.upload(file, s3Key);
@@ -77,7 +77,7 @@ public class MeetingServiceImpl implements MeetingService {
         String originalName = file.getOriginalFilename();
         String datePath = LocalDate.now()
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-        String newFileName = datePath + "_parent_" + UUID.randomUUID() + ".webm";
+        String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
         String s3Key = "records/parent/" + newFileName;
 
         s3Uploader.upload(file, s3Key);
