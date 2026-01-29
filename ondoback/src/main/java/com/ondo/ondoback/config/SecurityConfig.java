@@ -78,7 +78,7 @@ public class SecurityConfig {
                         .requestMatchers(ApiPath.V1, ApiPath.V1 + "/auth/**"
                                 , ApiPath.V1 + "/members/email-verifications/**"
                                 , ApiPath.V1 + "/members"
-                                , ApiPath.V1 + "/password-resets"
+                                , ApiPath.V1 + "/members/password-resets"
                         ).permitAll()
                         .requestMatchers("/api/livekit/webhook").permitAll()  // LiveKit 웹훅은 인증 없이 허용
                         .requestMatchers("/api/meeting/**", "/api/meeting-content/**").permitAll()  // 테스트용 - 나중에 삭제
