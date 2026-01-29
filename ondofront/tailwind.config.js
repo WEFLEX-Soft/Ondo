@@ -1,6 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  safelist: [
+    'bg-green-50',
+    'bg-yellow-50',
+    'bg-blue-50',
+    'bg-gray-50',
+  ],
   theme: {
     extend: {
       colors: {
