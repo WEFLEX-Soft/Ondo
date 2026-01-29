@@ -14,6 +14,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const onendedHandlerRef = useRef<(() => void) | null>(null);
     const isUserStopRef = useRef(false);
     const audioContextRef = useRef<AudioContext | null>(null);
+    const hasStoppedRef = useRef(false); // 녹음이 의도적으로 중단됨
     const memoRef = useRef<string>(''); // 메모를 저장할 Ref
     const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
     // save 완료 후 meetingId를 전달하기 위한 콜백
@@ -55,6 +56,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         if (recorder && recorder.state !== 'inactive') {
             isUserStopRef.current = saveFile;
             memoRef.current = memoText; // 전달받은 메모 업데이트
+            hasStoppedRef.current = true; // 의도적 중단 표시
             recorder.stop();
         }
     }, [recorder]);
@@ -145,7 +147,8 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     }, [streamTrack, uploadRecordingToBackend, config]);
 
     useEffect(() => {
-        if (streamTrack && !recorder) {
+        // 의도적으로 중단한 경우 자동 재시작 안 함
+        if (streamTrack && !recorder && !hasStoppedRef.current) {
             startRecording();
         }
     }, [streamTrack, recorder, startRecording]);

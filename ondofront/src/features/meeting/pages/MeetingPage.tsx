@@ -150,6 +150,8 @@ const MeetingPage = () => {
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
     // [상태] 뒤로가기 종료 확인 모달
     const [showLeaveModal, setShowLeaveModal] = useState(false);
+    // [상태] 종료 처리 중 (중복 호출 방지)
+    const [isLeaving, setIsLeaving] = useState(false);
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
@@ -245,6 +247,13 @@ const MeetingPage = () => {
 
     // 상담 종료 처리 - /api/meeting/end 호출
     const leaveRoom = async () => {
+        // 중복 호출 방지
+        if (isLeaving) {
+            console.log("이미 종료 처리 중입니다.");
+            return;
+        }
+        setIsLeaving(true);
+
         if (!isParentRoute) {
             type BlobData = { blob: Blob; audioStartEpoch: number };
 
@@ -338,6 +347,7 @@ const MeetingPage = () => {
         setRemoteAudioStreamTrack(undefined);
         setMemo("");
         setShowLeaveModal(false);
+        setIsLeaving(false);
         if (!isParentRoute) {
             setShowTerminationScreen(true);
         }
