@@ -64,6 +64,9 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const startRecording = useCallback(() => {
         if (!streamTrack || streamTrack.readyState === 'ended') return;
 
+        // 새 녹음 시작 시 플래그 리셋
+        hasStoppedRef.current = false;
+
         if (onendedHandlerRef.current && streamTrack) {
             streamTrack.removeEventListener('ended', onendedHandlerRef.current);
         }
