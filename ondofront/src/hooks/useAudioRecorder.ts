@@ -14,6 +14,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const onendedHandlerRef = useRef<(() => void) | null>(null);
     const isUserStopRef = useRef(false);
     const hasStoppedRef = useRef(false); // 녹음이 의도적으로 중단됨
+    const audioContextRef = useRef<AudioContext | null>(null);
     const memoRef = useRef<string>(''); // 메모를 저장할 Ref
     const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
     // save 완료 후 meetingId를 전달하기 위한 콜백
@@ -67,9 +68,24 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
             streamTrack.removeEventListener('ended', onendedHandlerRef.current);
         }
 
-        // 단순 MediaRecorder 사용 (백엔드에서 채널 자동 감지)
-        const stream = new MediaStream([streamTrack]);
-        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        // 모노 변환 (Google STT 호환 - 1채널)
+        const audioContext = new AudioContext();
+        audioContextRef.current = audioContext;
+        const source = audioContext.createMediaStreamSource(new MediaStream([streamTrack]));
+
+        const gainNode = audioContext.createGain();
+        gainNode.channelCount = 1;
+        gainNode.channelCountMode = 'explicit';
+        gainNode.channelInterpretation = 'speakers';
+
+        const destination = audioContext.createMediaStreamDestination();
+        destination.channelCount = 1;
+
+        source.connect(gainNode);
+        gainNode.connect(destination);
+
+        const monoStream = destination.stream;
+        const mediaRecorder = new MediaRecorder(monoStream, { mimeType: 'audio/webm' });
         const chunks: Blob[] = [];
 
         mediaRecorder.ondataavailable = (e) => {
@@ -105,6 +121,11 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
             if (timerRef.current) {
                 clearInterval(timerRef.current);
                 timerRef.current = null;
+            }
+            // AudioContext 정리
+            if (audioContextRef.current) {
+                audioContextRef.current.close();
+                audioContextRef.current = null;
             }
         };
 
