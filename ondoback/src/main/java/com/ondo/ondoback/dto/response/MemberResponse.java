@@ -13,15 +13,17 @@ public class MemberResponse {
     private String username;
     private String phoneNumber;
     private String profileImageUrl;
+    private String accountId;
 
-    private MemberResponse(String email, String username, String phoneNumber, String profileImageUrl) {
+    private MemberResponse(String email, String username, String phoneNumber, String profileImageUrl, String accountId) {
         this.email = email;
         this.username = username;
         this.phoneNumber = phoneNumber;
         this.profileImageUrl = profileImageUrl;
+        this.accountId = accountId;
     }
 
     public static MemberResponse from(Member member) {
-        return new MemberResponse(member.getEmail(), member.getUsername(), member.getPhoneNumber(), member.getProfileImageUrl());
+        return new MemberResponse(member.getEmail(), member.getUsername(), member.getPhoneNumber(), member.getProfileImageUrl(), member.getAccountId());
     }
 }
