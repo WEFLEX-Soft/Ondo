@@ -40,11 +40,9 @@ public class GoogleSttService {
 //                        .setEnableWordTimeOffsets(true)
 //                        .build();
 
-        //.webm 파일 기준
+        //.webm 파일 기준 (sampleRate, channelCount 자동 감지)
         RecognitionConfig config = RecognitionConfig.newBuilder()
-                .setEncoding(RecognitionConfig.AudioEncoding.WEBM_OPUS) // 모델
-                .setSampleRateHertz(48000) // 헤르츠 : 보통 livekit은 48000
-                .setAudioChannelCount(2) // 스테레오 (2채널)
+                .setEncoding(RecognitionConfig.AudioEncoding.WEBM_OPUS)
                 .setLanguageCode("ko-KR")
                 .setEnableAutomaticPunctuation(true)
                 .setEnableWordTimeOffsets(true)
