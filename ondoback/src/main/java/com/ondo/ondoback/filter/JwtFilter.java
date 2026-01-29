@@ -93,7 +93,7 @@ public class JwtFilter extends OncePerRequestFilter {
         boolean isAuthPath = path.startsWith(ApiPath.V1 + "/auth/");
         boolean isEmailVerify = path.startsWith(ApiPath.V1 + "/members/email-verifications/");
         boolean isSwagger = path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs") || path.startsWith("/webjars");
-        boolean isTest = path.startsWith("/test/") || path.startsWith("/api/meeting") || path.startsWith("/api/meeting-content");
+        boolean isTest = path.startsWith("/test/");
 
         // [정확한 일치 (equals)]
         boolean isSignup = path.equals(ApiPath.V1 + "/members");
