@@ -43,16 +43,19 @@ export const useAuthStore = create<AuthState>()(
           const getFrontendRole = (
             backendRole: string,
           ): 'teacher' | 'parent' | 'student' => {
-            // /classrooms API에서 최종 역할이 결정되므로, authStore에서는 명시된 역할만 매핑하고
-            // ROLE_USER 등은 기본값으로 처리합니다.
+            // 운영 서버 로그 확인 후 최종 수정: ROLE_USER를 교사로 간주
             switch (backendRole) {
-              case 'ROLE_TEACHER': return 'teacher';
-              case 'ROLE_STUDENT': return 'student';
-              case 'ROLE_PARENT': return 'parent';
-              case 'ROLE_ADMIN': return 'teacher'; // ADMIN도 일단 teacher로 처리
+              case 'ROLE_TEACHER':
+              case 'ROLE_ADMIN':
+              case 'ROLE_USER': // 운영 서버에서 teacher@test.com이 ROLE_USER로 들어오므로 teacher로 간주
+                return 'teacher';
+              case 'ROLE_STUDENT':
+                return 'student';
+              case 'ROLE_PARENT':
+                return 'parent';
               default:
-                console.warn('Login API로부터 예상치 못한 역할 수신:', backendRole);
-                return 'student'; // 예상치 못한 역할은 일단 student로 처리 (MainPage에서 다시 결정)
+                console.error('알 수 없는 백엔드 역할:', backendRole);
+                return 'student'; // 안전한 기본값
             }
           };
 
@@ -69,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
           });
 
-          console.log(`로그인 성공: ${user.name}, 임시 역할: ${user.role}`); // 임시 역할임을 명시
+          console.log(`로그인 성공: ${user.name}, 역할: ${user.role}`);
         } catch (error) {
           console.error('로그인 실패:', error);
           set({
