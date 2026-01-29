@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface FamilyRelationRepository extends JpaRepository<FamilyRelation, Long> {
@@ -17,4 +18,6 @@ public interface FamilyRelationRepository extends JpaRepository<FamilyRelation, 
     List<Member> findChildrenByParentId(@Param("parentId") Long parentId);
 
     boolean existsByChild_Id(Long childId);
+
+    List<FamilyRelation> findByParent_Id(Long parentId);
 }

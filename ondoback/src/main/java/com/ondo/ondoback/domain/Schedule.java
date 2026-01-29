@@ -5,8 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -20,22 +19,23 @@ public class Schedule extends BaseTimeEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id", nullable = false)
-    private Student student;
+    private Member student;
 
-    @Column(name = "schedule_date", nullable = false)
-    private LocalDate scheduleDate;
+    @Column(name = "scheduled_at", nullable = false)
+    private LocalDateTime scheduledAt;
 
-    @Column(name = "schedule_time", nullable = false)
-    private LocalTime scheduleTime;
-
-    private Schedule(Member teacher, Student student, LocalDate scheduleDate, LocalTime scheduleTime) {
+    private Schedule(Member teacher, Member student, LocalDateTime scheduledAt) {
         this.teacher = teacher;
         this.student = student;
-        this.scheduleDate = scheduleDate;
-        this.scheduleTime = scheduleTime;
+        this.scheduledAt = scheduledAt;
     }
 
-    public static Schedule of(Member teacher, Student student, LocalDate scheduleDate, LocalTime scheduleTime) {
-        return new Schedule(teacher, student, scheduleDate, scheduleTime);
+    public static Schedule of(Member teacher, Member student, LocalDateTime scheduledAt) {
+        return new Schedule(teacher, student, scheduledAt);
+    }
+
+    public void update(Member student, LocalDateTime scheduledAt) {
+        this.student = student;
+        this.scheduledAt = scheduledAt;
     }
 }
