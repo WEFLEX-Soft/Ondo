@@ -58,7 +58,7 @@ public class MeetingServiceImpl implements MeetingService {
         String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
 
         // S3 key 구성
-        String s3Key = "records/teacher/" + newFileName;
+        String s3Key = "records/" + newFileName;
 
         // S3에 파일 업로드
         s3Uploader.upload(file, s3Key);
