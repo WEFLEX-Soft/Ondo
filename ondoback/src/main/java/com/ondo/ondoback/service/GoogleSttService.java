@@ -40,11 +40,9 @@ public class GoogleSttService {
 //                        .setEnableWordTimeOffsets(true)
 //                        .build();
 
-        //.webm 파일 기준 (모노 1채널)
+        //.webm 파일 기준 (채널/샘플레이트 자동 감지)
         RecognitionConfig config = RecognitionConfig.newBuilder()
                 .setEncoding(RecognitionConfig.AudioEncoding.WEBM_OPUS)
-                .setSampleRateHertz(48000)
-                .setAudioChannelCount(1)
                 .setLanguageCode("ko-KR")
                 .setEnableAutomaticPunctuation(true)
                 .setEnableWordTimeOffsets(true)
