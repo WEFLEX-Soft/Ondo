@@ -6,13 +6,14 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { authApi } from '@/api/authApi';
+import { GraduationCap, Baby, House } from 'lucide-react';
 
 // 유효성 검사 규칙
 const signupSchema = z
   .object({
     name: z.string().min(2, '이름은 2글자 이상이어야 합니다.'),
     email: z.string().email('올바른 이메일 형식을 입력해주세요.'),
-    authCode: z.string().optional(), // 인증번호 필드
+    authCode: z.string().optional(),
     phone: z
       .string()
       .regex(/^010-\d{4}-\d{4}$/, '010-0000-0000 형식으로 입력해주세요.'),
@@ -23,6 +24,9 @@ const signupSchema = z
       .regex(/[0-9]/, '숫자가 포함되어야 합니다.')
       .regex(/[^a-zA-Z0-9]/, '특수문자가 포함되어야 합니다.'),
     confirmPassword: z.string(),
+    role: z.enum(['ROLE_TEACHER', 'ROLE_STUDENT', 'ROLE_PARENT'] as const, {
+      message: '회원 유형을 선택해주세요.',
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: '비밀번호가 일치하지 않습니다.',
@@ -54,7 +58,7 @@ export default function SignupPage() {
 
   const watchAll = watch();
 
-  // [1] 이메일 인증번호 전송
+  // 이메일 인증번호 전송
   const handleSendEmail = async () => {
     const isEmailValid = await trigger('email');
     if (!isEmailValid) return;
@@ -69,7 +73,7 @@ export default function SignupPage() {
     }
   };
 
-  // [2] 인증번호 확인
+  // 인증번호 확인
   const handleVerifyCode = async () => {
     const email = getValues('email');
     const code = getValues('authCode');
@@ -82,13 +86,11 @@ export default function SignupPage() {
     try {
       const response = await authApi.confirmVerificationCode({ email, code });
 
-      // ✅ 확인 완료: 백엔드에서 'token' 필드로 주므로 response.token 사용
       if (response && response.token) {
         setVerificationToken(response.token);
         setIsVerified(true);
         alert('이메일 인증이 완료되었습니다!');
       } else {
-        // 혹시 모를 예외 처리
         console.error('토큰이 없습니다:', response);
         alert('인증은 성공했으나 토큰을 받지 못했습니다.');
       }
@@ -97,7 +99,7 @@ export default function SignupPage() {
     }
   };
 
-  // [3] 회원가입 요청
+  // 회원가입 요청
   const onSubmit = async (data: SignupFormInputs) => {
     if (!isVerified || !verificationToken) {
       alert('이메일 인증을 먼저 완료해주세요.');
@@ -110,7 +112,8 @@ export default function SignupPage() {
         username: data.name,
         password: data.password,
         confirmPassword: data.confirmPassword,
-        token: verificationToken, // 필수: 인증된 토큰 함께 전송
+        token: verificationToken,
+        role: data.role,
         // name, phone은 백엔드 RegisterRequest에 없으면 생략될 수 있습니다.
         // 현재 RegisterRequest에는 email, password, confirmPassword, token만 보임
       });
@@ -157,12 +160,52 @@ export default function SignupPage() {
             회원가입
           </h2>
           <p className="mt-2 text-sm text-gray-600">
-            온도(Ondo)와 함께 따뜻한 기록을 시작해보세요.
+            온도와 함께 따뜻한 기록을 시작해보세요.
           </p>
         </div>
 
         <div className="bg-white/80 backdrop-blur-xl py-8 px-8 shadow-xl border border-white/50 rounded-3xl">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-gray-700">
+                회원 유형
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  {
+                    value: 'ROLE_TEACHER',
+                    label: '교사',
+                    icon: <GraduationCap />,
+                  },
+                  { value: 'ROLE_STUDENT', label: '학생', icon: <Baby /> },
+                  { value: 'ROLE_PARENT', label: '학부모', icon: <House /> },
+                ].map((role) => (
+                  <label
+                    key={role.value}
+                    className={`cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 transition-all ${
+                      watchAll.role === role.value
+                        ? 'bg-primary-50 border-primary-500 text-primary-700 ring-2 ring-primary-100'
+                        : 'bg-white border-gray-200 text-gray-500 hover:bg-gray-50'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value={role.value}
+                      {...register('role')}
+                      className="hidden"
+                    />
+                    <span className="text-2xl">{role.icon}</span>
+                    <span className="text-sm font-bold">{role.label}</span>
+                  </label>
+                ))}
+              </div>
+              {errors.role && (
+                <p className="text-xs text-red-500 font-medium px-1">
+                  {errors.role.message}
+                </p>
+              )}
+            </div>
+
             {/* 이름 입력 */}
             <Input
               label="이름"
@@ -174,27 +217,36 @@ export default function SignupPage() {
             />
 
             {/* 이메일 & 인증 버튼 */}
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <Input
-                  label="이메일 (아이디)"
-                  type="email"
-                  placeholder="teacher@school.edu"
-                  error={errors.email?.message}
-                  success={getSuccessMessage('email')}
+            <div className="flex flex-col gap-1.5">
+              {/* 1. 라벨을 Input 컴포넌트 밖으로 뺍니다. */}
+              <label className="text-sm font-semibold text-gray-700">
+                이메일 (아이디)
+              </label>
+
+              {/* 2. items-end 대신 items-start를 사용하여 상단 정렬을 맞춥니다. */}
+              <div className="flex items-start gap-2">
+                <div className="flex-1">
+                  <Input
+                    // label 속성을 제거합니다 (위에서 직접 렌더링하므로)
+                    type="email"
+                    placeholder="teacher@school.edu"
+                    error={errors.email?.message}
+                    success={getSuccessMessage('email')}
+                    disabled={isVerified}
+                    {...register('email')}
+                    className="bg-gray-50/50"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  onClick={handleSendEmail}
                   disabled={isVerified}
-                  {...register('email')}
-                  className="bg-gray-50/50"
-                />
+                  // 3. 버튼 높이를 Input과 동일한 h-12로 맞추고, 불필요한 마진(mb-1)을 제거합니다.
+                  className="h-12 w-24 shrink-0"
+                >
+                  {isEmailSent ? '재전송' : '인증'}
+                </Button>
               </div>
-              <Button
-                type="button"
-                onClick={handleSendEmail}
-                disabled={isVerified}
-                className="mb-1 h-[42px] w-24 shrink-0"
-              >
-                {isEmailSent ? '재전송' : '인증'}
-              </Button>
             </div>
 
             {/* 인증번호 입력 (발송 시 표시) */}
@@ -211,7 +263,7 @@ export default function SignupPage() {
                 <Button
                   type="button"
                   onClick={handleVerifyCode}
-                  className="h-[42px] w-24 shrink-0"
+                  className="h-12 w-24 shrink-0"
                 >
                   확인
                 </Button>

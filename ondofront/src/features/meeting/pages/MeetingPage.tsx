@@ -128,10 +128,10 @@ const MeetingPage = () => {
     // 2. 오디오 녹음 관련(커스텀 훅 사용)
     // 로컬(내 마이크) 녹음
     const [audioStreamTrack, setAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { isRecording, stopRecording, recordingTime, onSaveCompleteRef } = useAudioRecorder(audioStreamTrack);
+    const { isRecording, stopRecording, recordingTime, onBlobCapturedRef: onTeacherBlobCapturedRef } = useAudioRecorder(audioStreamTrack);
     // 원격(상대방) 녹음
     const [remoteAudioStreamTrack, setRemoteAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onRemoteBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
+    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onParentBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
     // 상대방 speakerId 저장
     const remoteSpeakerIdRef = useRef<string>("");
     
@@ -150,6 +150,8 @@ const MeetingPage = () => {
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
     // [상태] 뒤로가기 종료 확인 모달
     const [showLeaveModal, setShowLeaveModal] = useState(false);
+    // [상태] 종료 처리 중 (중복 호출 방지)
+    const [isLeaving, setIsLeaving] = useState(false);
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
@@ -243,75 +245,94 @@ const MeetingPage = () => {
         }
     }
 
-    // STT용 transcript 업로드
-    const uploadTranscript = async (
-        meetingId: number,
-        blob: Blob,
-        audioStartEpoch: number,
-        speakerRole: string,
-        speakerId: number
-    ) => {
-        try {
-            const formData = new FormData();
-            formData.append('audioFile', blob, `${speakerRole.toLowerCase()}_${Date.now()}.webm`);
-            formData.append('audioStartEpoch', audioStartEpoch.toString());
-            formData.append('speakerRole', speakerRole);
-            formData.append('speakerId', speakerId.toString());
-
-            await fetch(`/api/meeting-content/${meetingId}/transcript`, {
-                method: 'POST',
-                body: formData,
-            });
-            console.log(`${speakerRole} transcript 업로드 완료`);
-        } catch (error) {
-            console.error(`${speakerRole} transcript 업로드 실패:`, error);
-        }
-    };
-
-    // 상담 종료 처리
+    // 상담 종료 처리 - /api/meeting/end 호출
     const leaveRoom = async () => {
+        // 중복 호출 방지
+        if (isLeaving) {
+            console.log("이미 종료 처리 중입니다.");
+            return;
+        }
+        setIsLeaving(true);
+
         if (!isParentRoute) {
-            // 원격(학부모) blob 캡처 콜백 등록
-            let remoteBlobData: { blob: Blob; audioStartEpoch: number } | null = null;
-            if (remoteAudioStreamTrack) {
-                onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
-                    remoteBlobData = { blob, audioStartEpoch };
-                    console.log("PARENT 녹음 blob 캡처 완료");
-                };
-            }
+            type BlobData = { blob: Blob; audioStartEpoch: number };
 
-            // save 완료 후 백그라운드에서 transcript + 학부모 S3 저장
-            onSaveCompleteRef.current = async (meetingId: number, blob: Blob, audioStartEpoch: number) => {
-                console.log("meeting 저장 완료, meetingId:", meetingId);
-
-                // 선생님 transcript 업로드
-                await uploadTranscript(meetingId, blob, audioStartEpoch, 'TEACHER', user?.memberId || 0);
-
-                // 학부모 녹음 S3 저장 + transcript 업로드
-                if (remoteBlobData) {
-                    const remoteSpeakerId = Number(remoteSpeakerIdRef.current) || 0;
-
-                    try {
-                        const parentFormData = new FormData();
-                        parentFormData.append('file', remoteBlobData.blob, `parent_${Date.now()}.webm`);
-                        await fetch(`/api/meeting/${meetingId}/parent-recording`, {
-                            method: 'POST',
-                            body: parentFormData,
-                        });
-                        console.log("PARENT 녹음 S3 저장 완료");
-                    } catch (error) {
-                        console.error("PARENT 녹음 S3 저장 실패:", error);
-                    }
-
-                    await uploadTranscript(meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
+            // 선생님 blob 캡처 Promise
+            const teacherBlobPromise = new Promise<BlobData | null>((resolve) => {
+                if (isRecording) {
+                    onTeacherBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                        console.log("TEACHER 녹음 blob 캡처 완료");
+                        resolve({ blob, audioStartEpoch });
+                    };
+                } else {
+                    resolve(null);
                 }
-            };
+            });
 
-            // 녹음 중단 (onstop에서 S3 업로드 + 콜백 호출)
+            // 학부모 blob 캡처 Promise
+            const parentBlobPromise = new Promise<BlobData | null>((resolve) => {
+                if (remoteAudioStreamTrack) {
+                    onParentBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                        console.log("PARENT 녹음 blob 캡처 완료");
+                        resolve({ blob, audioStartEpoch });
+                    };
+                } else {
+                    resolve(null);
+                }
+            });
+
+            // 녹음 중단 (S3 업로드 안 함, blob만 캡처)
             if (isRecording) {
-                stopRecording(true, memo);
+                stopRecording(false, memo);
             }
             stopRemoteRecording(false);
+
+            // 양쪽 blob 캡처 완료 대기
+            const [teacherBlobData, parentBlobData] = await Promise.all([teacherBlobPromise, parentBlobPromise]);
+            console.log("양쪽 녹음 blob 캡처 완료, /api/meeting/end 호출 시작");
+
+            // /api/meeting/end 호출
+            if (teacherBlobData) {
+                try {
+                    const formData = new FormData();
+
+                    // fullFile - 전체 녹음 (선생님 녹음 사용)
+                    formData.append('fullFile', teacherBlobData.blob, `full_${Date.now()}.webm`);
+                    formData.append('memo', memo);
+                    formData.append('studentId', selectedStudentId);
+
+                    // 선생님 녹음
+                    formData.append('teacherFile', teacherBlobData.blob, `teacher_${Date.now()}.webm`);
+                    formData.append('teacherStartEpoch', teacherBlobData.audioStartEpoch.toString());
+                    formData.append('teacherId', (user?.memberId || 0).toString());
+
+                    // 학부모 녹음
+                    if (parentBlobData) {
+                        formData.append('parentFile', parentBlobData.blob, `parent_${Date.now()}.webm`);
+                        formData.append('parentStartEpoch', parentBlobData.audioStartEpoch.toString());
+                        formData.append('parentId', remoteSpeakerIdRef.current || '0');
+                    } else {
+                        // 학부모 녹음 없으면 빈 blob
+                        formData.append('parentFile', new Blob(), 'empty.webm');
+                        formData.append('parentStartEpoch', '0');
+                        formData.append('parentId', '0');
+                    }
+
+                    const response = await fetch('/api/meeting/end', {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    if (response.ok) {
+                        const meetingId = await response.json();
+                        console.log("상담 종료 완료, meetingId:", meetingId);
+                    } else {
+                        console.error("상담 종료 실패:", response.statusText);
+                    }
+                } catch (error) {
+                    console.error("상담 종료 API 호출 실패:", error);
+                }
+            }
         } else {
             stopRemoteRecording(false);
         }
@@ -326,6 +347,7 @@ const MeetingPage = () => {
         setRemoteAudioStreamTrack(undefined);
         setMemo("");
         setShowLeaveModal(false);
+        setIsLeaving(false);
         if (!isParentRoute) {
             setShowTerminationScreen(true);
         }

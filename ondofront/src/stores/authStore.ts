@@ -43,11 +43,20 @@ export const useAuthStore = create<AuthState>()(
           const getFrontendRole = (
             backendRole: string,
           ): 'teacher' | 'parent' | 'student' => {
-            if (backendRole === 'ROLE_TEACHER') return 'teacher';
-            if (backendRole === 'ROLE_STUDENT') return 'student';
-            if (backendRole === 'ROLE_PARENT') return 'parent';
-            // 기본값 또는 예외 처리 (백엔드와 협의 필요)
-            return 'parent';
+            // 운영 서버 로그 확인 후 최종 수정: ROLE_USER를 교사로 간주
+            switch (backendRole) {
+              case 'ROLE_TEACHER':
+              case 'ROLE_ADMIN':
+              case 'ROLE_USER': // 운영 서버에서 teacher@test.com이 ROLE_USER로 들어오므로 teacher로 간주
+                return 'teacher';
+              case 'ROLE_STUDENT':
+                return 'student';
+              case 'ROLE_PARENT':
+                return 'parent';
+              default:
+                console.error('알 수 없는 백엔드 역할:', backendRole);
+                return 'student'; // 안전한 기본값
+            }
           };
 
           const user: User = {
@@ -63,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
           });
 
-          console.log('로그인 성공:', user.name);
+          console.log(`로그인 성공: ${user.name}, 역할: ${user.role}`);
         } catch (error) {
           console.error('로그인 실패:', error);
           set({

@@ -13,6 +13,8 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const onendedHandlerRef = useRef<(() => void) | null>(null);
     const isUserStopRef = useRef(false);
+    const hasStoppedRef = useRef(false); // 녹음이 의도적으로 중단됨
+    const audioContextRef = useRef<AudioContext | null>(null);
     const memoRef = useRef<string>(''); // 메모를 저장할 Ref
     const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
     // save 완료 후 meetingId를 전달하기 위한 콜백
@@ -54,6 +56,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         if (recorder && recorder.state !== 'inactive') {
             isUserStopRef.current = saveFile;
             memoRef.current = memoText; // 전달받은 메모 업데이트
+            hasStoppedRef.current = true; // 의도적 중단 표시
             recorder.stop();
         }
     }, [recorder]);
@@ -61,12 +64,31 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const startRecording = useCallback(() => {
         if (!streamTrack || streamTrack.readyState === 'ended') return;
 
+        // 새 녹음 시작 시 플래그 리셋
+        hasStoppedRef.current = false;
+
         if (onendedHandlerRef.current && streamTrack) {
             streamTrack.removeEventListener('ended', onendedHandlerRef.current);
         }
 
-        const stream = new MediaStream([streamTrack]);
-        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        // 모노 변환 (Google STT 호환 - 1채널)
+        const audioContext = new AudioContext();
+        audioContextRef.current = audioContext;
+        const source = audioContext.createMediaStreamSource(new MediaStream([streamTrack]));
+
+        const gainNode = audioContext.createGain();
+        gainNode.channelCount = 1;
+        gainNode.channelCountMode = 'explicit';
+        gainNode.channelInterpretation = 'speakers';
+
+        const destination = audioContext.createMediaStreamDestination();
+        destination.channelCount = 1;
+
+        source.connect(gainNode);
+        gainNode.connect(destination);
+
+        const monoStream = destination.stream;
+        const mediaRecorder = new MediaRecorder(monoStream, { mimeType: 'audio/webm' });
         const chunks: Blob[] = [];
 
         mediaRecorder.ondataavailable = (e) => {
@@ -103,6 +125,11 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
                 clearInterval(timerRef.current);
                 timerRef.current = null;
             }
+            // AudioContext 정리
+            if (audioContextRef.current) {
+                audioContextRef.current.close();
+                audioContextRef.current = null;
+            }
         };
 
         const endHandler = () => {
@@ -122,7 +149,8 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     }, [streamTrack, uploadRecordingToBackend, config]);
 
     useEffect(() => {
-        if (streamTrack && !recorder) {
+        // 의도적으로 중단한 경우 자동 재시작 안 함
+        if (streamTrack && !recorder && !hasStoppedRef.current) {
             startRecording();
         }
     }, [streamTrack, recorder, startRecording]);

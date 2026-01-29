@@ -3,14 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiClient } from '@/api/apiClient';
+
 import { useAuthStore } from '@/stores/authStore';
+import { apiClient } from '@/api/apiClient';
+import WorkspaceCard from '@/components/workspace/WorkspaceCard';
+import FindChildCard from '@/features/parent/components/FindChildCard';
+import { Loader, ServerCrash, PlusCircle } from 'lucide-react';
+
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { PlusCircle, Loader, ServerCrash, School, Users } from 'lucide-react';
 
-// --- 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
+// --- 타입 정의 ---
 interface Classroom {
   id: number;
   name: string;
@@ -20,171 +24,194 @@ interface Classroom {
     id: number;
     username: string;
   };
-  myRole: string;
+  myRole: string; // "TEACHER", "PARENT", "STUDENT"
 }
 
+// 백엔드 역할을 프론트엔드 역할로 매핑하는 헬퍼 함수
+const mapBackendRoleToFrontend = (
+  backendRole: string,
+): 'teacher' | 'parent' | 'student' => {
+  switch (backendRole) {
+    case 'ROLE_TEACHER':
+    case 'ROLE_ADMIN':
+      return 'teacher';
+    case 'ROLE_STUDENT':
+      return 'student';
+    case 'ROLE_PARENT':
+      return 'parent';
+    default:
+      console.error('알 수 없는 백엔드 역할:', backendRole);
+      return 'student';
+  }
+};
+
+// --- CreateClassModal 관련 타입 및 스키마 정의 ---
 const classSchema = z.object({
   name: z.string().min(1, '반 이름을 입력해주세요.'),
   year: z.number().min(2020, '연도를 입력해주세요.'),
   grade: z.number().min(1, '학년을 입력해주세요.'),
   description: z.string().optional(),
 });
-
 type ClassFormInputs = z.infer<typeof classSchema>;
-
-
-// --- 메인 페이지 컴포넌트 ---
-export default function MainPage() {
-  const navigate = useNavigate();
-  const setCurrentClassId = useAuthStore((state) => state.setCurrentClassId);
-
-  // --- 상태 관리 ---
-  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-  // --- 데이터 패칭 ---
-  const fetchClassrooms = async () => {
-    setIsLoading(true);
-    try {
-      const response = await apiClient.get('/classrooms');
-      setClassrooms(response.data?.data?.classrooms || []);
-    } catch (err) {
-      console.error("반 목록 조회 실패:", err);
-      setError("반 목록을 불러오는 데 실패했습니다.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchClassrooms();
-  }, []);
-
-  // --- 핸들러 함수 ---
-  const handleClassroomEntry = async (classId: number) => {
-    try {
-      const response = await apiClient.get(`/classrooms/${classId}/entry`);
-      const role = response.data?.data; // TEACHER, STUDENT, PARENT, DEFAULT
-
-      // 역할에 따라 다른 페이지로 이동 전, 현재 교실 ID를 스토어에 저장
-      setCurrentClassId(classId);
-
-      if (role === 'TEACHER') {
-        navigate('/teacher');
-      } else if (role === 'STUDENT') {
-        navigate('/students');
-      } else if (role === 'PARENT') {
-        navigate('/parent');
-      } else {
-        alert('해당 반에 접근 권한이 없습니다.');
-        setCurrentClassId(null); // 진입 실패 시 ID 초기화
-      }
-    } catch (err) {
-      console.error("반 진입 실패:", err);
-      alert("반에 진입하는 데 실패했습니다.");
-      setCurrentClassId(null); // 진입 실패 시 ID 초기화
-    }
-  };
-
-  // --- 렌더링 로직 ---
-  const renderContent = () => {
-    if (isLoading) {
-      return <div className="flex items-center justify-center gap-2 text-gray-500"><Loader className="animate-spin" /> 목록을 불러오는 중...</div>;
-    }
-    if (error) {
-      return <div className="flex flex-col items-center justify-center gap-2 text-red-500"><ServerCrash /> {error}</div>;
-    }
-    if (classrooms.length === 0) {
-      return (
-          <div className="text-center text-gray-500">
-              <p>아직 참여 중인 반이 없습니다.</p>
-              <p>새로운 반을 생성해 보세요!</p>
-          </div>
-      );
-    }
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {classrooms.map((room) => (
-          <button
-            key={room.id}
-            onClick={() => handleClassroomEntry(room.id)}
-            className="p-6 bg-white rounded-2xl shadow-sm border border-gray-200 hover:border-primary-500 hover:shadow-lg transition-all text-left group"
-          >
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center">
-                <School size={24} />
-              </div>
-              <div>
-                <h3 className="font-bold text-lg text-gray-900 group-hover:text-primary-600">
-                  {room.name}
-                </h3>
-                <p className="text-sm text-gray-500">{room.year}년 | {room.teacher?.username} 선생님</p>
-              </div>
-            </div>
-            {/* 추가 정보 (예: 학생 수) */}
-            <div className="flex justify-end items-center gap-2 text-sm text-gray-400 border-t border-gray-100 pt-4 mt-4">
-              <Users size={14} />
-              <span>학생 0명</span>
-            </div>
-          </button>
-        ))}
-      </div>
-    );
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-4xl">
-        <div className="text-center space-y-2 mb-10">
-          <h1 className="text-3xl font-bold text-gray-900">내 워크스페이스</h1>
-          <p className="text-gray-500">참여하고 있는 반 목록입니다. 입장할 반을 선택하거나 새 반을 생성하세요.</p>
-        </div>
-
-        <div className="flex justify-end mb-4">
-            <Button onClick={() => setIsCreateModalOpen(true)}>
-                <PlusCircle size={18} className="mr-2" />
-                새 반 생성
-            </Button>
-        </div>
-
-        <div className="bg-white/50 p-8 rounded-2xl shadow-inner border border-gray-200/50 min-h-[200px] flex items-center justify-center">
-            {renderContent()}
-        </div>
-      </div>
-
-      <CreateClassModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={fetchClassrooms} // 성공 시 목록 새로고침
-      />
-    </div>
-  );
-}
-
-
-// --- 반 생성 모달 컴포넌트 ---
 interface CreateClassModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }
 
+
+// --- 메인 페이지 컴포넌트 ---
+const MainPage = () => {
+  const { user, setCurrentClassId } = useAuthStore();
+  const navigate = useNavigate(); // useNavigate 가져오기
+  
+  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [globalRole, setGlobalRole] = useState<'teacher' | 'parent' | 'student' | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+  // useEffect 훅을 최상단으로 이동 (Hooks 규칙 준수)
+  useEffect(() => {
+    // user 객체가 없으면 아직 인증 정보 로딩 중이므로, 추가 fetch를 하지 않고 로딩 상태를 유지
+    if (!user) {
+      setIsLoading(true); // user 로딩 중이면 계속 로딩 상태
+      setGlobalRole(null); // globalRole도 리셋
+      return; 
+    }
+
+    const fetchInitialData = async () => {
+      setIsLoading(true);
+      try {
+        const response = await apiClient.get('/classrooms');
+        const apiData = response.data?.data;
+
+        const fetchedClassrooms = apiData?.classrooms || [];
+        const fetchedRole = apiData?.role;
+
+        setClassrooms(fetchedClassrooms);
+
+        if (fetchedRole) {
+          setGlobalRole(mapBackendRoleToFrontend(fetchedRole));
+        } else {
+          // /classrooms API에서 global role이 없으면 authStore의 user.role 사용
+          setGlobalRole(user.role);
+        }
+      } catch (err) {
+        console.error("데이터 조회 실패:", err);
+        setError("워크스페이스 정보를 불러오는 데 실패했습니다.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchInitialData();
+  }, [user]); // user가 변경될 때마다 이 효과를 다시 실행
+
+  // user 객체가 로드되기 전까지 로딩 화면 표시 (타이밍 이슈 방지)
+  if (!user) {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-50">
+        <Loader className="animate-spin text-primary-500" size={48} />
+      </div>
+    );
+  }
+
+  const renderContent = () => {
+    if (isLoading || !globalRole) {
+      return (
+        <div className="flex items-center justify-center gap-2 text-gray-500 py-20">
+          <Loader className="animate-spin" /> 정보를 불러오는 중...
+        </div>
+      );
+    }
+    if (error) {
+      return <div className="text-center text-red-500 py-20">{error}</div>;
+    }
+
+    // --- 역할별 핵심 분기 로직 ---
+
+    if (globalRole === 'parent' && classrooms.length === 0) {
+      return <div className="flex justify-center"><FindChildCard /></div>;
+    }
+
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 w-full justify-center">
+        {classrooms.map((room) => (
+          <WorkspaceCard key={room.id} workspace={{...room, role: globalRole}} />
+        ))}
+        {globalRole === 'teacher' && (
+           <div className="flex items-center justify-center">
+             <button
+               onClick={() => setIsCreateModalOpen(true)}
+               className="w-full max-w-sm h-full p-6 bg-white border-2 border-dashed border-gray-300 rounded-2xl flex flex-col items-center justify-center text-center hover:border-primary-500 hover:bg-primary-50 transition-all group"
+             >
+               <div className="p-3 mb-4 bg-gray-100 rounded-full group-hover:bg-primary-100 transition-colors">
+                 <PlusCircle className="w-8 h-8 text-gray-500 group-hover:text-primary-600 transition-colors" />
+               </div>
+               <h3 className="text-xl font-bold text-gray-600 group-hover:text-primary-700 transition-colors">
+                 새 반 생성하기
+               </h3>
+             </button>
+           </div>
+        )}
+      </div>
+    );
+  };
+  
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center p-6 sm:p-10">
+      <div className="w-full max-w-6xl">
+        <header className="mb-12 text-center">
+          <h1 className="text-4xl font-extrabold text-gray-800">
+            {user.name}님, 안녕하세요!
+          </h1>
+          <p className="mt-3 text-lg text-gray-500">
+            입장하실 워크스페이스를 선택해주세요.
+          </p>
+        </header>
+        <main className="flex-1 flex justify-center items-start w-full">
+          {renderContent()}
+        </main>
+      </div>
+
+      <CreateClassModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={() => window.location.reload()}
+      />
+    </div>
+  );
+};
+
+export default MainPage;
+
+// --- 반 생성 모달 컴포넌트 ---
 function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModalProps) {
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<ClassFormInputs>({
     resolver: zodResolver(classSchema),
   });
+  const navigate = useNavigate(); // useNavigate 추가
+  const { setCurrentClassId } = useAuthStore(); // setCurrentClassId 추가
 
   const onSubmit = async (data: ClassFormInputs) => {
     setError(null);
     try {
-      await apiClient.post('/classrooms', data);
+      const response = await apiClient.post('/classrooms', data);
       alert('🎉 새로운 반이 성공적으로 생성되었습니다!');
-      reset(); // 폼 초기화
-      onSuccess(); // 부모 컴포넌트에 성공 알림 -> 목록 새로고침
-      onClose(); // 모달 닫기
+      reset();
+      onSuccess();
+      onClose();
+
+      // 생성된 반으로 자동 이동 로직 (MainPage의 handleClassroomEntry 참고)
+      const newClassId = response.data?.data; // API 응답에서 새 반 ID를 가져와야 함
+      if (newClassId) {
+        // 새 반 생성 후, 해당 반으로 입장하는 로직 (선생님 역할)
+        setCurrentClassId(newClassId);
+        navigate('/teacher'); // 교사는 /teacher 경로로 이동
+      }
+
     } catch (err: any) {
       console.error("반 생성 실패:", err);
       setError(err.response?.data?.message || '반 생성에 실패했습니다.');
