@@ -238,7 +238,7 @@ public class MeetingController {
 		return ResponseEntity.ok(res);
 	}
 
-	//상담 종료 시 : 저장 + stt + ai요약
+	//상담 종료 시 : 저장 + stt + ai요약 (STT/요약은 비동기)
 	@PostMapping(
 			value = "/api/meeting/end",
 			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -262,46 +262,28 @@ public class MeetingController {
 			return ResponseEntity.badRequest().build();
 		}
 		Long meetingId = meetingService.save(fullFile, memo, studentId, parentId, teacherId);
-		System.out.println("######## 1 완료");
+		log.info("녹음 저장 완료 - meetingId: {}", meetingId);
 
-		// 2. 교사 STT : MeetingUtterance 생성
-		if (teacherFile != null && !teacherFile.isEmpty()) {
-			transcriptService.uploadAudioAndProcess(
-					meetingId,
-					teacherFile,
-					teacherStartEpoch,
-					"TEACHER",
-					teacherId
-			);
-		}
+		// 2. MultipartFile → byte[] 변환 (비동기 처리용)
+		byte[] teacherBytes = (teacherFile != null && !teacherFile.isEmpty())
+				? teacherFile.getBytes() : null;
+		byte[] parentBytes = (parentFile != null && !parentFile.isEmpty())
+				? parentFile.getBytes() : null;
 
-		System.out.println("######## 2 완료");
+		// 3. STT + AI 요약 비동기 처리 (백그라운드)
+		transcriptService.processAudioAsync(
+				meetingId,
+				teacherBytes,
+				teacherFile != null ? teacherFile.getOriginalFilename() : "teacher.webm",
+				teacherStartEpoch,
+				teacherId,
+				parentBytes,
+				parentFile != null ? parentFile.getOriginalFilename() : "parent.webm",
+				parentStartEpoch,
+				parentId
+		);
 
-		// 3. 학부모 STT : MeetingUtterance 생성
-		if (parentFile != null && !parentFile.isEmpty()) {
-			transcriptService.uploadAudioAndProcess(
-					meetingId,
-					parentFile,
-					parentStartEpoch,
-					"PARENT",
-					parentId
-			);
-		}
-
-		System.out.println("######## 3 완료");
-		// 4. STT 결과 조회
-		List<MeetingUtterance> utterances =
-				transcriptService.getTranscript(meetingId);
-
-		System.out.println("######## 4 완료");
-		// 5. AI 요약 + 저장
-		MeetingContentRequest request =
-				MeetingContentRequest.fromStt(meetingId, utterances);
-		meetingContentService.save(request); // meetingContent 저장 및 반환
-
-
-		System.out.println("######## 5 완료");
-		// 미팅 번호 리턴
+		// 4. 즉시 응답 (STT/요약은 백그라운드에서 처리)
 		return ResponseEntity.accepted().body(meetingId);
 	}
 }
