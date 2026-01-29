@@ -11,7 +11,7 @@ import com.ondo.ondoback.dto.response.MeetingContentResponse;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.StudentRepository;
-
+import lombok.extern.slf4j.Slf4j;
 import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.dto.response.MeetingResponse;
 
@@ -40,6 +40,7 @@ import io.livekit.server.WebhookReceiver;
 import livekit.LivekitWebhook.WebhookEvent;
 import org.springframework.web.multipart.MultipartFile;
 
+@Slf4j
 @CrossOrigin(origins = "*")
 @RestController
 @RequiredArgsConstructor
@@ -102,17 +103,18 @@ public class MeetingController {
 		}
 		else{
 			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
-			System.out.println("##### myId: " + myId + ", children size: " + children.size());
+//			System.out.println("##### myId: " + myId + ", children size: " + children.size());
 			for(Member c : children){
-				System.out.println("##### child id: " + c.getId());
+//				System.out.println("##### child id: " + c.getId());
 				Optional<Long> classroomId = studentRepository.findClassroomIdByMemberId(c.getId());
-				System.out.println("##### classroomId: " + classroomId + ", req classroomId: " + req.getClassroomId());
+//				System.out.println("##### classroomId: " + classroomId + ", req classroomId: " + req.getClassroomId());
 				if(classroomId.isPresent() && classroomId.get().equals(req.getClassroomId())){
 					role = "PARENT";
 					break;
 				}
 			}
-			System.out.println("##### final role: " + role);
+//			System.out.println("##### final role: " + role);
+			log.info("final role = {}", role);
 		}
 
 		String meetingToken = meetingService.createToken(
