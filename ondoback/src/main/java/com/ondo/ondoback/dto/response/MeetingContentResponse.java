@@ -13,7 +13,6 @@ public class MeetingContentResponse {
     private Long meetingId;
     private String sttScript;
     private String aiSummary;
-    private String memo;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -23,7 +22,6 @@ public class MeetingContentResponse {
                 mc.getMeeting().getId(),
                 mc.getSttScript(),
                 mc.getAiSummary(),
-                mc.getMemo(),
                 mc.getCreatedAt(),
                 mc.getUpdatedAt()
         );

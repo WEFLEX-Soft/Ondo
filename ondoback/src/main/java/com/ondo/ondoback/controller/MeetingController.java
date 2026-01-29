@@ -4,7 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.ondo.ondoback.domain.MeetingUtterance;
 import com.ondo.ondoback.domain.Member;
+import com.ondo.ondoback.dto.request.MeetingContentRequest;
+import com.ondo.ondoback.dto.response.MeetingContentResponse;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.StudentRepository;
@@ -15,15 +18,18 @@ import com.ondo.ondoback.dto.response.MeetingResponse;
 import com.ondo.ondoback.dto.request.MeetingLogCreateRequest;
 import com.ondo.ondoback.dto.request.MeetingLogUpdateRequest;
 import com.ondo.ondoback.dto.response.MeetingLogResponse;
+import com.ondo.ondoback.service.MeetingContentService;
 import com.ondo.ondoback.service.MeetingLogService;
 import com.ondo.ondoback.service.MeetingService;
 
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.MeetingTokenRequest;
+import com.ondo.ondoback.service.MeetingTranscriptService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +52,8 @@ public class MeetingController {
 	private final MeetingService meetingService;
 	private final MeetingService service;
 	private final MeetingLogService logService;
+	private final MeetingTranscriptService transcriptService;
+	private final MeetingContentService meetingContentService;
 
 	@Value("${livekit.api.key}")
 	private String LIVEKIT_API_KEY;
@@ -76,55 +84,6 @@ public class MeetingController {
 		}
 		return ResponseEntity.ok(res);
 	}
-
-	/**
-	 * 토큰 발급 : room이름, 참여자 이름 받아서 토큰 생성
-	 */
-//	@PostMapping(value = "/api/token")
-//	public ResponseEntity<Map<String, String>> createToken(@RequestBody Map<String, String> params) {
-//		String roomName = params.get("roomName");
-//		String participantName = params.get("participantName");
-//
-//		if (roomName == null || participantName == null) {
-//			return ResponseEntity.badRequest().body(Map.of("errorMessage", "roomName and participantName are required"));
-//		}
-//
-//		AccessToken token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET);
-//		token.setName(participantName);
-//		token.setIdentity(participantName);
-//		token.addGrants(new RoomJoin(true), new RoomName(roomName));
-//
-//		return ResponseEntity.ok(Map.of("token", token.toJwt()));
-//	}
-
-	/*
-		토큰 받기 수정
-		authorization 헤더에서 userid, role 받아오고
-		body에서 접근하려는 studentid 받아와서 토큰 발급
-	 */
-//	@PostMapping("/api/meeting/token")
-//	public ResponseEntity<Map<String, String>> createToken(
-//			@RequestBody Long studentId,
-//			@RequestHeader("Authorization") String authorization
-//	) {
-//		// Access token 추출
-//		String accessToken = authorization.replace("Bearer ", "");
-//
-//		// JWT 파싱 (디코딩만. 검증도 해야 하나?)
-//		Claims claims = Jwts.parser()
-//				.unsecured()
-//				.build()
-//				.parseUnsecuredClaims(accessToken)
-//				.getPayload();
-//
-//		// 토큰에서 정보 추출해서 meeting token 생성
-//		Long userId = Long.valueOf(claims.getSubject());
-//		String role = claims.get("role", String.class);
-//		String meetingToken = service.createToken(userId, role, studentId);
-//
-//		return ResponseEntity.ok(Map.of("token", meetingToken));
-//	}
-
 	/*
 		토큰 생성 최종 수정
 	 */
@@ -162,7 +121,6 @@ public class MeetingController {
 
 		return ResponseEntity.ok(Map.of("token", meetingToken));
 	}
-
 
 	/**
 	 * 학부모: 자녀의 학생 정보 조회 (상담 입장용)
@@ -272,5 +230,71 @@ public class MeetingController {
 	public ResponseEntity<ApiResponse<Void>> deleteMeeting(@PathVariable Long id) {
 		ApiResponse<Void> res = meetingService.deleteById(id);
 		return ResponseEntity.ok(res);
+	}
+
+	//상담 종료 시 : 저장 + stt + ai요약
+	@PostMapping(
+			value = "/api/meeting/end",
+			consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+	)
+	public ResponseEntity<Long> endMeeting(
+			@RequestParam("fullFile") MultipartFile fullFile,
+			@RequestParam("memo") String memo,
+
+			@RequestParam("teacherFile") MultipartFile teacherFile,
+			@RequestParam("teacherStartEpoch") Long teacherStartEpoch,
+			@RequestParam("teacherId") Long teacherId,
+
+			@RequestParam("parentFile") MultipartFile parentFile,
+			@RequestParam("parentStartEpoch") Long parentStartEpoch,
+			@RequestParam("parentId") Long parentId
+	) throws Exception {
+
+		// 1. 전체 녹음 + 메모 저장 : meeting 생성
+		if (fullFile == null || fullFile.isEmpty()) {
+			return ResponseEntity.badRequest().build();
+		}
+		Long meetingId = meetingService.save(fullFile, memo);
+		System.out.println("######## 1 완료");
+
+		// 2. 교사 STT : MeetingUtterance 생성
+		if (teacherFile != null && !teacherFile.isEmpty()) {
+			transcriptService.uploadAudioAndProcess(
+					meetingId,
+					teacherFile,
+					teacherStartEpoch,
+					"TEACHER",
+					teacherId
+			);
+		}
+
+		System.out.println("######## 2 완료");
+
+		// 3. 학부모 STT : MeetingUtterance 생성
+		if (parentFile != null && !parentFile.isEmpty()) {
+			transcriptService.uploadAudioAndProcess(
+					meetingId,
+					parentFile,
+					parentStartEpoch,
+					"PARENT",
+					parentId
+			);
+		}
+
+		System.out.println("######## 3 완료");
+		// 4. STT 결과 조회
+		List<MeetingUtterance> utterances =
+				transcriptService.getTranscript(meetingId);
+
+		System.out.println("######## 4 완료");
+		// 5. AI 요약 + 저장
+		MeetingContentRequest request =
+				MeetingContentRequest.fromStt(meetingId, utterances);
+		meetingContentService.save(request); // meetingContent 저장 및 반환
+
+
+		System.out.println("######## 5 완료");
+		// 미팅 번호 리턴
+		return ResponseEntity.accepted().body(meetingId);
 	}
 }

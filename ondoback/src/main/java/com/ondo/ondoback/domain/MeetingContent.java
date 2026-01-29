@@ -17,14 +17,12 @@ public class MeetingContent extends BaseTimeEntity {
     private Meeting meeting;
 
     @Lob // 대용량 컨텐츠라는 뜻
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String sttScript;
 
     @Lob
+    @Column(columnDefinition = "LONGTEXT")
     private String aiSummary;
-
-    @Lob
-    private String memo;
 
 
     // 생성자 (팩토리용)
