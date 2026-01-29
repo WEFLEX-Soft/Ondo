@@ -33,6 +33,9 @@ public class RegisterRequest {
     private String confirmPassword;
 
     @NotBlank
+    private String role;
+
+    @NotBlank
     private String token;
 
     @AssertTrue(message = "Passwords don't match")
