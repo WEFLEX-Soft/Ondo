@@ -1,12 +1,20 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+
 import { useAuthStore } from '@/stores/authStore';
 import { apiClient } from '@/api/apiClient';
 import WorkspaceCard from '@/components/workspace/WorkspaceCard';
-import CreateClassCard from '@/features/teacher/components/CreateClassCard';
 import FindChildCard from '@/features/parent/components/FindChildCard';
-import { Loader, ServerCrash } from 'lucide-react';
+import { Loader, ServerCrash, PlusCircle } from 'lucide-react';
 
-// 백엔드 API 응답과 일치하는 타입
+import { Modal } from '@/components/ui/Modal';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+
+// --- 타입 정의 ---
 interface Classroom {
   id: number;
   name: string;
@@ -23,40 +31,55 @@ interface Classroom {
 const mapBackendRoleToFrontend = (
   backendRole: string,
 ): 'teacher' | 'parent' | 'student' => {
-  // 운영 서버 로그 확인 후 최종 수정: ROLE_USER를 교사로 간주
   switch (backendRole) {
     case 'ROLE_TEACHER':
     case 'ROLE_ADMIN':
-    case 'ROLE_USER': // 운영 서버에서 teacher@test.com이 ROLE_USER로 들어오므로 teacher로 간주
       return 'teacher';
     case 'ROLE_STUDENT':
       return 'student';
     case 'ROLE_PARENT':
       return 'parent';
     default:
-      console.error('알 수 없는 백엔드 역할:', backendRole); // warn 대신 error로 변경
-      return 'student'; // 안전한 기본값
+      console.error('알 수 없는 백엔드 역할:', backendRole);
+      return 'student';
   }
 };
 
+// --- CreateClassModal 관련 타입 및 스키마 정의 ---
+const classSchema = z.object({
+  name: z.string().min(1, '반 이름을 입력해주세요.'),
+  year: z.number().min(2020, '연도를 입력해주세요.'),
+  grade: z.number().min(1, '학년을 입력해주세요.'),
+  description: z.string().optional(),
+});
+type ClassFormInputs = z.infer<typeof classSchema>;
+interface CreateClassModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+
+// --- 메인 페이지 컴포넌트 ---
 const MainPage = () => {
-  const { user } = useAuthStore();
+  const { user, setCurrentClassId } = useAuthStore();
+  const navigate = useNavigate(); // useNavigate 가져오기
+  
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [globalRole, setGlobalRole] = useState<'teacher' | 'parent' | 'student' | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  // user 객체가 로드되기 전까지 로딩 화면 표시 (타이밍 이슈 방지)
-  if (!user) {
-    return (
-      <div className="flex justify-center items-center h-screen bg-gray-50">
-        <Loader className="animate-spin text-primary-500" size={48} />
-      </div>
-    );
-  }
-
+  // useEffect 훅을 최상단으로 이동 (Hooks 규칙 준수)
   useEffect(() => {
+    // user 객체가 없으면 아직 인증 정보 로딩 중이므로, 추가 fetch를 하지 않고 로딩 상태를 유지
+    if (!user) {
+      setIsLoading(true); // user 로딩 중이면 계속 로딩 상태
+      setGlobalRole(null); // globalRole도 리셋
+      return; 
+    }
+
     const fetchInitialData = async () => {
       setIsLoading(true);
       try {
@@ -71,6 +94,7 @@ const MainPage = () => {
         if (fetchedRole) {
           setGlobalRole(mapBackendRoleToFrontend(fetchedRole));
         } else {
+          // /classrooms API에서 global role이 없으면 authStore의 user.role 사용
           setGlobalRole(user.role);
         }
       } catch (err) {
@@ -82,13 +106,22 @@ const MainPage = () => {
     };
     
     fetchInitialData();
-  }, [user]);
+  }, [user]); // user가 변경될 때마다 이 효과를 다시 실행
+
+  // user 객체가 로드되기 전까지 로딩 화면 표시 (타이밍 이슈 방지)
+  if (!user) {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-50">
+        <Loader className="animate-spin text-primary-500" size={48} />
+      </div>
+    );
+  }
 
   const renderContent = () => {
-    if (isLoading || !globalRole) { // globalRole이 결정되기 전까지 로딩
+    if (isLoading || !globalRole) {
       return (
         <div className="flex items-center justify-center gap-2 text-gray-500 py-20">
-          <Loader className="animate-spin" /> 워크스페이스 정보를 불러오는 중...
+          <Loader className="animate-spin" /> 정보를 불러오는 중...
         </div>
       );
     }
@@ -99,7 +132,7 @@ const MainPage = () => {
     // --- 역할별 핵심 분기 로직 ---
 
     if (globalRole === 'parent' && classrooms.length === 0) {
-      return <FindChildCard />;
+      return <div className="flex justify-center"><FindChildCard /></div>;
     }
 
     return (
@@ -125,7 +158,7 @@ const MainPage = () => {
       </div>
     );
   };
-
+  
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center p-6 sm:p-10">
       <div className="w-full max-w-6xl">
@@ -140,16 +173,6 @@ const MainPage = () => {
         <main className="flex-1 flex justify-center items-start w-full">
           {renderContent()}
         </main>
-        
-        {/* 교사일 경우에만 '새 반 생성' 모달 트리거 버튼 표시 */}
-        {globalRole === 'teacher' && (
-          <div className="flex justify-end mt-4">
-            <Button onClick={() => setIsCreateModalOpen(true)}>
-                <PlusCircle size={18} className="mr-2" />
-                새 반 생성
-            </Button>
-          </div>
-        )}
       </div>
 
       <CreateClassModal
@@ -162,3 +185,55 @@ const MainPage = () => {
 };
 
 export default MainPage;
+
+// --- 반 생성 모달 컴포넌트 ---
+function CreateClassModal({ isOpen, onClose, onSuccess }: CreateClassModalProps) {
+  const [error, setError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<ClassFormInputs>({
+    resolver: zodResolver(classSchema),
+  });
+  const navigate = useNavigate(); // useNavigate 추가
+  const { setCurrentClassId } = useAuthStore(); // setCurrentClassId 추가
+
+  const onSubmit = async (data: ClassFormInputs) => {
+    setError(null);
+    try {
+      const response = await apiClient.post('/classrooms', data);
+      alert('🎉 새로운 반이 성공적으로 생성되었습니다!');
+      reset();
+      onSuccess();
+      onClose();
+
+      // 생성된 반으로 자동 이동 로직 (MainPage의 handleClassroomEntry 참고)
+      const newClassId = response.data?.data; // API 응답에서 새 반 ID를 가져와야 함
+      if (newClassId) {
+        // 새 반 생성 후, 해당 반으로 입장하는 로직 (선생님 역할)
+        setCurrentClassId(newClassId);
+        navigate('/teacher'); // 교사는 /teacher 경로로 이동
+      }
+
+    } catch (err: any) {
+      console.error("반 생성 실패:", err);
+      setError(err.response?.data?.message || '반 생성에 실패했습니다.');
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="새로운 반 생성">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>}
+            <Input label="반 이름" placeholder="예: 6학년 4반" error={errors.name?.message} {...register('name')} />
+            <div className="grid grid-cols-2 gap-4">
+                <Input label="연도" type="number" placeholder="예: 2026" error={errors.year?.message} {...register('year', { valueAsNumber: true })} />
+                <Input label="학년" type="number" placeholder="예: 6" error={errors.grade?.message} {...register('grade', { valueAsNumber: true })} />
+            </div>
+            <Input label="설명 (선택)" placeholder="반 설명을 입력하세요" error={errors.description?.message} {...register('description')} />
+            <div className="pt-4 flex justify-end">
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? '생성 중...' : '생성하기'}
+                </Button>
+            </div>
+        </form>
+    </Modal>
+  );
+}
