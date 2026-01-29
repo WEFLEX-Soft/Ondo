@@ -10,6 +10,8 @@ public interface MeetingService {
 
     long save(MultipartFile file, String memo, Long studentId, Long parentId, Long teacherId);
 
+    void saveParentRecording(Long meetingId, MultipartFile file);
+
     String createToken(Long userId, String role, Long studentId, Long classId);
 
     ApiResponse<MeetingResponse> findById(Long id);

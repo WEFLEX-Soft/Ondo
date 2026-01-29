@@ -58,7 +58,7 @@ public class MeetingServiceImpl implements MeetingService {
         String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
 
         // S3 key 구성
-        String s3Key = "records/" + newFileName;
+        String s3Key = "records/teacher/" + newFileName;
 
         // S3에 파일 업로드
         s3Uploader.upload(file, s3Key);
@@ -76,6 +76,22 @@ public class MeetingServiceImpl implements MeetingService {
 
         Meeting meeting = Meeting.create(memo, originalName, s3Key, student, parent, teacher);
         return meetingRepository.save(meeting).getId();
+    }
+
+    @Override
+    public void saveParentRecording(Long meetingId, MultipartFile file) {
+        Meeting meeting = meetingRepository.findById(meetingId)
+                .orElseThrow(() -> new IllegalArgumentException("상담 기록이 존재하지 않습니다"));
+
+        String originalName = file.getOriginalFilename();
+        String datePath = LocalDate.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        String newFileName = datePath + "_" + UUID.randomUUID() + ".webm";
+        String s3Key = "records/parent/" + newFileName;
+
+        s3Uploader.upload(file, s3Key);
+        meeting.updateParentFileInfo(s3Key, originalName);
+        meetingRepository.save(meeting);
     }
 
     @Override

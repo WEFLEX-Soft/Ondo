@@ -97,18 +97,22 @@ public class MeetingController {
 		if(classroomRepository.existsByYearAndTeacher_IdAndId(2026,myId, req.getClassroomId())){
 			role = "TEACHER";
 		}
-		else if(!studentRepository.findByIdAndClassroomId(myId, req.getClassroomId()).isEmpty()){
+		else if(studentRepository.findByMemberIdAndClassroomId(myId, req.getClassroomId()).isPresent()){
 			role = "STUDENT";
 		}
 		else{
 			List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
+			System.out.println("##### myId: " + myId + ", children size: " + children.size());
 			for(Member c : children){
+				System.out.println("##### child id: " + c.getId());
 				Optional<Long> classroomId = studentRepository.findClassroomIdByMemberId(c.getId());
+				System.out.println("##### classroomId: " + classroomId + ", req classroomId: " + req.getClassroomId());
 				if(classroomId.isPresent() && classroomId.get().equals(req.getClassroomId())){
 					role = "PARENT";
 					break;
 				}
 			}
+			System.out.println("##### final role: " + role);
 		}
 
 		String meetingToken = meetingService.createToken(
@@ -193,6 +197,22 @@ public class MeetingController {
 
 
 
+
+	/**
+	 * 학부모 녹음 파일 저장 (선생님 저장 후 meetingId로 호출)
+	 */
+	@PostMapping("/api/meeting/{meetingId}/parent-recording")
+	public ResponseEntity<Void> saveParentRecording(
+			@PathVariable Long meetingId,
+			@RequestParam("file") MultipartFile file) {
+
+		if (file == null || file.isEmpty()) {
+			return ResponseEntity.badRequest().build();
+		}
+
+		meetingService.saveParentRecording(meetingId, file);
+		return ResponseEntity.ok().build();
+	}
 
 	//////////////// 상담일지 ////////////////
 	// 상담일지 저장

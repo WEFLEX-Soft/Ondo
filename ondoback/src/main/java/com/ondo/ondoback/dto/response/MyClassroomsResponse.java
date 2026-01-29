@@ -11,4 +11,5 @@ import java.util.List;
 @AllArgsConstructor
 public class MyClassroomsResponse {
     private List<ClassroomSummaryResponse> classrooms;
+    private String role;
 }
