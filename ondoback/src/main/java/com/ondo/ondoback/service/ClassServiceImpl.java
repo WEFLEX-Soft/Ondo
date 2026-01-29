@@ -26,7 +26,7 @@ public class ClassServiceImpl implements ClassService {
     private final FamilyRelationRepository familyRelationRepository;
 
     @Override
-    public MyClassroomsResponse getMyClassrooms(Long myId) {
+    public MyClassroomsResponse getMyClassrooms(Long myId, String role) {
 
         List<Classroom> teacherClassrooms = classroomRepository.findByTeacher_Id(myId);
 
@@ -45,8 +45,8 @@ public class ClassServiceImpl implements ClassService {
         List<Classroom> classrooms = new ArrayList<>(merged.values());
 
         Set<Long> teacherSet = teacherClassrooms.stream().map(Classroom::getId).collect(Collectors.toSet());
-        Set<Long> memberSet  = memberClassrooms.stream().map(Classroom::getId).collect(Collectors.toSet());
-        Set<Long> parentSet  = parentClassrooms.stream().map(Classroom::getId).collect(Collectors.toSet());
+        Set<Long> memberSet = memberClassrooms.stream().map(Classroom::getId).collect(Collectors.toSet());
+        Set<Long> parentSet = parentClassrooms.stream().map(Classroom::getId).collect(Collectors.toSet());
 
         List<ClassroomSummaryResponse> res = classrooms.stream()
                 .map(c -> {
@@ -72,7 +72,7 @@ public class ClassServiceImpl implements ClassService {
                 })
                 .toList();
 
-        return new MyClassroomsResponse(res);
+        return new MyClassroomsResponse(res, role);
     }
 
     @Override

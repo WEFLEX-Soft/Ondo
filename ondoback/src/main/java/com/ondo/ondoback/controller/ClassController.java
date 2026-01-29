@@ -4,7 +4,10 @@ import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.dto.CustomUserDetails;
 import com.ondo.ondoback.dto.request.CreateClassRequest;
-import com.ondo.ondoback.dto.response.*;
+import com.ondo.ondoback.dto.response.ClassStudentsResponse;
+import com.ondo.ondoback.dto.response.ClassroomResponse;
+import com.ondo.ondoback.dto.response.MemberSearchResponse;
+import com.ondo.ondoback.dto.response.MyClassroomsResponse;
 import com.ondo.ondoback.repository.ClassroomRepository;
 import com.ondo.ondoback.repository.FamilyRelationRepository;
 import com.ondo.ondoback.repository.MemberRepository;
@@ -17,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -39,7 +43,11 @@ public class ClassController {
     public ResponseEntity<ApiResponse<MyClassroomsResponse>> getMyClassrooms(Authentication authentication) {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long myId = customUserDetails.getMemberId();
-        MyClassroomsResponse data = classService.getMyClassrooms(myId);
+        String role = customUserDetails.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .findFirst()
+                .orElseGet(() -> "ROLE_USER");
+        MyClassroomsResponse data = classService.getMyClassrooms(myId, role);
         return ResponseEntity.ok(ApiResponse.ok(data));
     }
 
@@ -53,14 +61,13 @@ public class ClassController {
 
     // 이거 TeacherController로 넘겨야됨
     @PostMapping("/{classroomId}/students")
-    public ResponseEntity<ApiResponse<Long>> registStudentToClass(@PathVariable Long classroomId, @RequestBody Long memberId ,Authentication authentication) {
+    public ResponseEntity<ApiResponse<Long>> registStudentToClass(@PathVariable Long classroomId, @RequestBody Long memberId, Authentication authentication) {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long myId = customUserDetails.getMemberId();
         if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
             studentService.registerStudent(classroomId, memberId);
             return ResponseEntity.ok(ApiResponse.ok(memberId));
-        }
-        else{
+        } else {
             return ResponseEntity.status(401).body(ApiResponse.fail("fail"));
         }
     }
@@ -100,11 +107,9 @@ public class ClassController {
 
         if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, classroomId)) {
             role = "TEACHER";
-        }
-        else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
+        } else if (!studentRepository.findByMemberIdAndClassroomId(myId, classroomId).isEmpty()) {
             role = "STUDENT";
-        }
-        else {
+        } else {
             List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
 
             if (children != null && !children.isEmpty()) {
@@ -116,8 +121,7 @@ public class ClassController {
                 if (isParent) {
                     role = "PARENT";
                 }
-            }
-            else role = "NULL";
+            } else role = "NULL";
         }
 
         return ResponseEntity.ok(ApiResponse.ok(role));

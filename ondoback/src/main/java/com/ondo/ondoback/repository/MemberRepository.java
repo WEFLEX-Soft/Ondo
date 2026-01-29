@@ -14,5 +14,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     List<Member> findByUsernameContainingIgnoreCase(String username);
 
     Optional<Member> findByUsername(String username);
+
+    Optional<Member> findByAccountId(String accountId);
 }
 
