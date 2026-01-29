@@ -99,8 +99,11 @@ public class Meeting {
                 meetingDuration, s3Key, originalFileName, memo);
     }
 
-    public static Meeting create(String memo, String originalFileName, String s3Key) {
+    public static Meeting create(String memo, String originalFileName, String s3Key, Member teacher, Member student, Member parent) {
         Meeting m = new Meeting();
+        m.teacher = teacher;
+        m.student = student;
+        m.parent = parent;
         m.memo = memo;
         m.originalFileName = originalFileName;
         m.s3Key = s3Key;

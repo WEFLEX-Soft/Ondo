@@ -1,10 +1,9 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback.domain.Classroom;
+import com.ondo.ondoback.domain.Member;
 import com.ondo.ondoback.domain.Student;
-import com.ondo.ondoback.repository.ClassroomRepository;
-import com.ondo.ondoback.repository.FamilyRelationRepository;
-import com.ondo.ondoback.repository.StudentRepository;
+import com.ondo.ondoback.repository.*;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
@@ -12,7 +11,6 @@ import com.ondo.ondoback.common.response.ApiResponse;
 import com.ondo.ondoback.common.util.S3Uploader;
 import com.ondo.ondoback.domain.Meeting;
 import com.ondo.ondoback.dto.response.MeetingResponse;
-import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.repository.Query;
@@ -36,6 +34,7 @@ import java.util.UUID;
 public class MeetingServiceImpl implements MeetingService {
 
     private final MeetingRepository meetingRepository;
+    private final MemberRepository memberRepository;
     private final S3Uploader s3Uploader;
 
     private final StudentRepository studentRepo;
@@ -49,7 +48,7 @@ public class MeetingServiceImpl implements MeetingService {
     private String LIVEKIT_API_SECRET;
 
     @Override
-    public long save(MultipartFile file, String memo) {
+    public long save(MultipartFile file, String memo, Long studentId, Long parentId, Long teacherId) {
         // 원본 파일명
         String originalName = file.getOriginalFilename();
 
@@ -65,7 +64,17 @@ public class MeetingServiceImpl implements MeetingService {
         s3Uploader.upload(file, s3Key);
 
         // DB에 메타데이터 저장
-        Meeting meeting = Meeting.create(memo, originalName, s3Key);
+        Member student = memberRepository.findById(studentId)
+                .orElseThrow(() -> new IllegalArgumentException("학생 미팅 없음"));
+
+        Member parent = memberRepository.findById(parentId)
+                .orElseThrow(() -> new IllegalArgumentException("부모 미팅 없음"));
+
+        Member teacher = memberRepository.findById(teacherId)
+                .orElseThrow(() -> new IllegalArgumentException("교사 미팅 없음"));
+
+
+        Meeting meeting = Meeting.create(memo, originalName, s3Key, student, parent, teacher);
         return meetingRepository.save(meeting).getId();
     }
 

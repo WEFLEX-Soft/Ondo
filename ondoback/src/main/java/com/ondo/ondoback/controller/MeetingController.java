@@ -178,18 +178,18 @@ public class MeetingController {
 	/**
 	 * 녹음 파일, 메모 받아서 저장
 	 */
-	@PostMapping("/api/meeting/save")
-	public ResponseEntity<Long> saveMeeting(
-			@RequestParam("file") MultipartFile file,
-			@RequestParam("memo") String memo) {
-
-		if (file == null || file.isEmpty()) {
-			return ResponseEntity.badRequest().build();
-		}
-
-		long id = meetingService.save(file, memo);
-		return ResponseEntity.ok(id);
-	}
+//	@PostMapping("/api/meeting/save")
+//	public ResponseEntity<Long> saveMeeting(
+//			@RequestParam("file") MultipartFile file,
+//			@RequestParam("memo") String memo) {
+//
+//		if (file == null || file.isEmpty()) {
+//			return ResponseEntity.badRequest().build();
+//		}
+//
+//		long id = meetingService.save(file, memo);
+//		return ResponseEntity.ok(id);
+//	}
 
 
 
@@ -240,6 +240,7 @@ public class MeetingController {
 	public ResponseEntity<Long> endMeeting(
 			@RequestParam("fullFile") MultipartFile fullFile,
 			@RequestParam("memo") String memo,
+			@RequestParam("studentId") Long studentId,
 
 			@RequestParam("teacherFile") MultipartFile teacherFile,
 			@RequestParam("teacherStartEpoch") Long teacherStartEpoch,
@@ -254,7 +255,7 @@ public class MeetingController {
 		if (fullFile == null || fullFile.isEmpty()) {
 			return ResponseEntity.badRequest().build();
 		}
-		Long meetingId = meetingService.save(fullFile, memo);
+		Long meetingId = meetingService.save(fullFile, memo, studentId, parentId, teacherId);
 		System.out.println("######## 1 완료");
 
 		// 2. 교사 STT : MeetingUtterance 생성

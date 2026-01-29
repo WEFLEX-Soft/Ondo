@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface MeetingService {
 
-    long save(MultipartFile file, String memo);
+    long save(MultipartFile file, String memo, Long studentId, Long parentId, Long teacherId);
 
     String createToken(Long userId, String role, Long studentId, Long classId);
 
