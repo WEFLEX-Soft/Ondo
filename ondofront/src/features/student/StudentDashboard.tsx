@@ -271,7 +271,13 @@ export default function StudentDashboard() {
 
 // --- 각 단계별 컴포넌트 ---
 
-const StepContainer = ({ children, title, subtitle }) => (
+interface StepContainerProps {
+  children: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode; // subtitle은 선택 사항
+}
+
+const StepContainer = ({ children, title, subtitle }: StepContainerProps) => (
   <div className="w-full space-y-10 animate-in fade-in zoom-in-95">
     <div className='space-y-4'>
        <h2 className="text-4xl md:text-5xl font-bold text-gray-800">{title}</h2>
@@ -368,11 +374,18 @@ const Question3FreetextStep = ({ topic, choice, detail, setDetail, onSubmit }: {
   const [isWriting, setIsWriting] = useState(false);
 
   const detailPrompts: Record<string, string> = {
-    'default': '더 자세한 이야기를 알려줄래?',
+    '공부': `어떤 공부였는지 더 이야기해줄래?`,
+    '친구': `어떤 친구와 무슨 일이 있었는지 더 이야기해줄래?`,
+    '놀이': `무엇을 하고 놀았는지 좀 더 자세히 말해줄래?`,
+    '컨디션': `오늘 컨디션과 관련해서 어떤 일들이 있었는지 말해줄래?`,
+    '급식': `어떤 메뉴가 특히 기억에 남는지 더 이야기해줄래?`,
+    '실수': `괜찮아. 어떤 실수였는지 자세히 이야기해줄 수 있어?`,
+    '기타': `어떤 일이었는지 더 자세히 이야기해줄래?`,
+    'default': `더 자세한 이야기를 들려줘.`,
   };
 
   return (
-    <StepContainer title={<><span className="text-primary-500">{choice}</span>!</>} subtitle={detailPrompts['default']}>
+    <StepContainer title={<><span className="text-primary-500">{choice}</span>!</>} subtitle={detailPrompts[topic] || detailPrompts['default']}>
       {!isWriting ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-xl mx-auto pt-4">
           <button onClick={() => setIsWriting(true)} className="p-10 rounded-2xl flex flex-col items-center justify-center gap-4 bg-white/60 backdrop-blur-sm transition-all transform hover:scale-105 hover:bg-white shadow-lg">
