@@ -18,9 +18,9 @@ import lombok.extern.slf4j.Slf4j;
 @Configuration
 public class GoogleCloudConfig {
 
-    @Value("${GOOGLE_APPLICATION_CREDENTIALS}")
-    private String credPath;
-//    private String credPath = "C:\\Users\\SSAFY\\Desktop\\pjtpjt\\S14P11A604\\ondoback\\stt.json";
+//    @Value("${GOOGLE_APPLICATION_CREDENTIALS}")
+//    private String credPath;
+    private String credPath = "C:\\Users\\SSAFY\\Desktop\\pjtpjt\\S14P11A604\\ondoback\\stt.json";
 
     @Bean
     public SpeechSettings speechSettings() {
