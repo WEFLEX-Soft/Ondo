@@ -1,5 +1,6 @@
 package com.ondo.ondoback.filter;
 
+import com.ondo.ondoback.common.constant.ApiPath;
 import com.ondo.ondoback.common.constant.CommonErrorMessage;
 import com.ondo.ondoback.common.util.JwtUtil;
 import com.ondo.ondoback.common.util.ResponseUtil;
@@ -79,5 +80,29 @@ public class JwtFilter extends OncePerRequestFilter {
         SecurityContextHolder.getContext().setAuthentication(authToken);
 
         filterChain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getRequestURI();
+
+        // 1. 제외할 경로들의 목록 (화이트리스트)
+        // 주의: 정확하게 일치해야 하는 것과 하위 경로까지 포함하는 것을 구분해야 합니다.
+
+        // [하위 경로 포함 (startsWith)]
+        boolean isAuthPath = path.startsWith(ApiPath.V1 + "/auth/");
+        boolean isEmailVerify = path.startsWith(ApiPath.V1 + "/members/email-verifications/");
+        boolean isSwagger = path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs") || path.startsWith("/webjars");
+        boolean isTest = path.startsWith("/test/") || path.startsWith("/api/meeting") || path.startsWith("/api/meeting-content");
+
+        // [정확한 일치 (equals)]
+        boolean isSignup = path.equals(ApiPath.V1 + "/members");
+        boolean isPasswordReset = path.equals(ApiPath.V1 + "/members/password-resets");
+        boolean isHealth = path.equals("/actuator/health");
+        boolean isWebhook = path.equals("/api/livekit/webhook");
+        boolean isError = path.equals("/error") || path.equals("/swagger-ui.html");
+
+        return isAuthPath || isEmailVerify || isSwagger || isTest ||
+                isSignup || isPasswordReset || isHealth || isWebhook || isError;
     }
 }
