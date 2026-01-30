@@ -90,6 +90,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/webjars/**"
                         ).permitAll()
+                        .requestMatchers("/api/v1/ocr/**").permitAll()
                         .requestMatchers(ApiPath.V1 + "/familyRelation").hasAuthority(MemberRole.ROLE_PARENT.name())
                         .anyRequest().authenticated());
 
