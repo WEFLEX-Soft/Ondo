@@ -45,16 +45,16 @@ public class MeetingContentController {
         return ResponseEntity.ok(res);
     }
 
-    /**
-     * 상담내용 수정 (요약 재생성 시)
-     */
-    @PutMapping("/{meetingId}")
-    public ResponseEntity<ApiResponse<MeetingContentResponse>> updateAiSummary(
-            @PathVariable Long meetingId,
-            @RequestBody String aiSummary) {
-        ApiResponse<MeetingContentResponse> res = meetingContentService.updateAiSummary(meetingId, aiSummary);
-        return ResponseEntity.ok(res);
-    }
+//    /**
+//     * 상담내용 수정 (요약 재생성 시)
+//     */
+//    @PutMapping("/{meetingId}")
+//    public ResponseEntity<ApiResponse<MeetingContentResponse>> updateAiSummary(
+//            @PathVariable Long meetingId,
+//            @RequestBody String aiSummary) {
+//        ApiResponse<MeetingContentResponse> res = meetingContentService.updateAiSummary(meetingId, aiSummary);
+//        return ResponseEntity.ok(res);
+//    }
 
     /**
      * 상담내용 삭제

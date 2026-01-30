@@ -40,7 +40,10 @@ public class MeetingContentServiceImpl implements MeetingContentService {
 
         MeetingContent content = MeetingContent.of(
                 meeting,
-                request.getAiSummary()
+                request.getFirstCategory(),
+                request.getSecondCategory(),
+                request.getFirstSummary(),
+                request.getSecondSummary()
         );
         MeetingContent saved = meetingContentRepository.save(content);
         return ApiResponse.ok(MeetingContentResponse.from(saved));
@@ -56,16 +59,16 @@ public class MeetingContentServiceImpl implements MeetingContentService {
         return ApiResponse.ok(MeetingContentResponse.from(content));
     }
 
-    @Override
-    public ApiResponse<MeetingContentResponse> updateAiSummary(Long meetingId, String aiSummary) {
-        MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
-        if (content == null) {
-            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
-        }
-
-        content.updateAiSummary(aiSummary);
-        return ApiResponse.ok(MeetingContentResponse.from(content));
-    }
+//    @Override
+//    public ApiResponse<MeetingContentResponse> updateAiSummary(Long meetingId, String aiSummary) {
+////        MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+////        if (content == null) {
+////            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+////        }
+////
+////        content.updateAiSummary(aiSummary);
+////        return ApiResponse.ok(MeetingContentResponse.from(content));
+//    }
 
     @Override
     public ApiResponse<Void> deleteByMeetingId(Long meetingId) {

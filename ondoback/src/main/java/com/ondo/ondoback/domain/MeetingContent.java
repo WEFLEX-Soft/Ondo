@@ -1,6 +1,7 @@
 package com.ondo.ondoback.domain;
 
 import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.domain.enums.MeetingCategory;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -16,13 +17,25 @@ public class MeetingContent extends BaseTimeEntity {
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
 
-//    @Lob // 대용량 컨텐츠라는 뜻
-//    @Column(nullable = false, columnDefinition = "LONGTEXT")
-//    private String sttScript;
+//    @Lob
+//    @Column(columnDefinition = "LONGTEXT")
+//    private String aiSummary;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "first_category")
+    private MeetingCategory firstCategory;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "second_category")
+    private MeetingCategory secondCategory;
 
     @Lob
     @Column(columnDefinition = "LONGTEXT")
-    private String aiSummary;
+    private String firstSummary;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
+    private String secondSummary;
 
 
     // 생성자 (팩토리용)
@@ -35,17 +48,24 @@ public class MeetingContent extends BaseTimeEntity {
         return new MeetingContent(meeting);
     }
 
-    private MeetingContent(Meeting meeting, String aiSummary) {
+    private MeetingContent(Meeting meeting, MeetingCategory firstCategory, MeetingCategory secondCategory, String firstSummary, String secondSummary) {
         this.meeting = meeting;
-        this.aiSummary = aiSummary;
+        this.firstCategory = firstCategory;
+        this.secondSummary = secondSummary;
+        this.firstSummary = firstSummary;
+        this.secondCategory = secondCategory;
     }
 
-    public static MeetingContent of(Meeting meeting, String aiSummary) {
-        return new MeetingContent(meeting, aiSummary);
+    public static MeetingContent of(Meeting meeting, MeetingCategory firstCategory, MeetingCategory secondCategory, String firstSummary, String secondSummary) {
+        return new MeetingContent(meeting, firstCategory, secondCategory, firstSummary, secondSummary);
     }
+
 
     // 요약 재생성용 - ai에서 필요없다 하면 빼기
-    public void updateAiSummary(String aiSummary) {
-        this.aiSummary = aiSummary;
+    public void updateAiSummary(MeetingCategory firstCategory, MeetingCategory secondCategory, String firstSummary, String secondSummary) {
+        this.firstCategory = firstCategory;
+        this.secondSummary = secondSummary;
+        this.firstSummary = firstSummary;
+        this.secondCategory = secondCategory;
     }
 }

@@ -7,4 +7,5 @@ import java.util.Optional;
 
 public interface MeetingContentRepository extends JpaRepository<MeetingContent, Long> {
     Optional<MeetingContent> findByMeetingId(Long meetingId);
+    Optional<MeetingContent> findByMeeting_Id(Long meetingId);
 }
