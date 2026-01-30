@@ -89,6 +89,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/webjars/**"
                         ).permitAll()
+                        .requestMatchers("/api/v1/ocr/**").permitAll()
                         .anyRequest().authenticated());
 
         http
