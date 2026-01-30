@@ -16,9 +16,9 @@ public class MeetingContent extends BaseTimeEntity {
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
 
-    @Lob // 대용량 컨텐츠라는 뜻
-    @Column(nullable = false, columnDefinition = "LONGTEXT")
-    private String sttScript;
+//    @Lob // 대용량 컨텐츠라는 뜻
+//    @Column(nullable = false, columnDefinition = "LONGTEXT")
+//    private String sttScript;
 
     @Lob
     @Column(columnDefinition = "LONGTEXT")
@@ -26,14 +26,22 @@ public class MeetingContent extends BaseTimeEntity {
 
 
     // 생성자 (팩토리용)
-    private MeetingContent(Meeting meeting, String sttScript, String aiSummary) {
+
+    private MeetingContent(Meeting meeting) {
         this.meeting = meeting;
-        this.sttScript = sttScript;
+    }
+
+    public static MeetingContent empty(Meeting meeting) {
+        return new MeetingContent(meeting);
+    }
+
+    private MeetingContent(Meeting meeting, String aiSummary) {
+        this.meeting = meeting;
         this.aiSummary = aiSummary;
     }
 
-    public static MeetingContent of(Meeting meeting, String sttScript, String aiSummary) {
-        return new MeetingContent(meeting, sttScript, aiSummary);
+    public static MeetingContent of(Meeting meeting, String aiSummary) {
+        return new MeetingContent(meeting, aiSummary);
     }
 
     // 요약 재생성용 - ai에서 필요없다 하면 빼기

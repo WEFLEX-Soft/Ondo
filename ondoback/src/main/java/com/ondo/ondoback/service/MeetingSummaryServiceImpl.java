@@ -14,6 +14,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -22,40 +23,60 @@ import java.util.Map;
 public class MeetingSummaryServiceImpl implements MeetingSummaryService {
 
     private static final String GMS_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions";
-    private final MeetingTranscriptService meetingTranscriptService;
+//    private final MeetingTranscriptService meetingTranscriptService;
     private final RestTemplate restTemplate;
     private final MeetingContentRepository meetingContentRepository;
 
     @Value("${gms.api.key}")
     private String gmsApiKey;
-
+    // 그 전에 이미 만들어진 meeting content를 바탕으로.
     @Async
     @Override
-    public void summaryMeeting(Long meetingId) {
-        List<MeetingUtterance> transcript = meetingTranscriptService.getTranscript(meetingId);
-        MeetingContent meetingContent = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+    public void summaryMeeting(Long meetingId, List<MeetingUtterance> transcript) {
+        System.out.println("############# 화상상담 요약 시작");
+
+        MeetingContent meetingContent =
+                meetingContentRepository.findByMeetingId(meetingId).orElse(null);
+
         if (meetingContent == null) {
             log.warn("해당 미팅을 찾을 수 없습니다: {}", meetingId);
             return;
-        } else if (transcript.isEmpty()) {
+        }
+
+        if (transcript.isEmpty()) {
             log.warn("미팅요약 대상 미팅 스크립트를 찾을 수 없습니다: {}", meetingId);
             return;
         }
 
+
+        System.out.println("############# 화상상담 요약 중 : 대화내역 불러오기 시도 중 .....");
+
         try {
-            StringBuffer sb = new StringBuffer();
+            StringBuilder sb = new StringBuilder();
             for (MeetingUtterance mu : transcript) {
-                String speakerRole = mu.getSpeakerRole();
-                String content = mu.getContent();
-                sb.append(speakerRole).append(": ").append(content).append("\n");
+                sb.append(mu.getSpeakerRole())
+                        .append(": ")
+                        .append(mu.getContent())
+                        .append("\n");
             }
+
+
+            System.out.println("############# 화상상담 요약 중 : 대화내역 불러오기 완료");
+
             String prompt = buildPrompt(sb.toString());
             String response = callGmsApi(prompt);
-            parseAndSave(meetingContent, response);
+
+            System.out.println("############# 화상상담 요약 중 : ai 요약 완료");
+            String summary = parseAndSave(meetingContent, response);
+            System.out.println("############# 화상상담 요약 중 : ai 저장 완료");
+            return;
+
         } catch (Exception e) {
             log.error("AI 미팅 분석 및 요약 실패 (meeting={}): {}", meetingId, e.getMessage());
+            return;
         }
     }
+
 
     private String buildPrompt(String content) {
         return """
@@ -110,7 +131,7 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
         return (String) message.get("content");
     }
 
-    private void parseAndSave(MeetingContent meetingContent, String response) {
+    private String parseAndSave(MeetingContent meetingContent, String response) {
         // JSON 파싱 (```json 블록 제거)
         String json = response.trim();
         if (json.startsWith("```")) {
@@ -123,6 +144,8 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
         meetingContent.updateAiSummary(summary);
         meetingContentRepository.save(meetingContent);
         log.info("AI 미팅 내용 분석 및 요약 완료 (meetingId={}, summary={})", meetingContent.getId(), summary);
+
+        return summary;
     }
 
     private String extractValue(String json, String key) {

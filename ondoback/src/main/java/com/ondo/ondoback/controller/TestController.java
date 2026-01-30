@@ -32,8 +32,8 @@ public class TestController {
         return "main controller";
     }
 
-    @GetMapping("/meeting/summary/{meetingId}")
-    public void meetingSummaryTest(@PathVariable Long meetingId) {
-        meetingSummaryService.summaryMeeting(meetingId);
-    }
+//    @GetMapping("/meeting/summary/{meetingId}")
+//    public void meetingSummaryTest(@PathVariable Long meetingId) {
+//        meetingSummaryService.summaryMeeting(meetingId);
+//    }
 }

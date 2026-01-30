@@ -1,8 +1,10 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.domain.MeetingContent;
 import com.ondo.ondoback.domain.MeetingUtterance;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
+import com.ondo.ondoback.repository.MeetingContentRepository;
 import com.ondo.ondoback.repository.MeetingRepository;
 import com.ondo.ondoback.repository.MeetingUtteranceRepository;
 import com.ondo.ondoback.service.dto.SttUtterance;
@@ -28,9 +30,11 @@ public class MeetingTranscriptService {
     private final GoogleSttService sttService;
     private final AudioConvertService audioConvertService;
     private final MeetingContentService meetingContentService;
+    private final MeetingSummaryService meetingSummaryService;
+    private final MeetingContentRepository meetingContentRepository;
 
     /**
-     * 오디오 업로드 → 변환 → STT → 문장 단위 발화 저장
+     * 오디오 업로드 -> 변환 -> STT -> 문장 단위 발화 저장
      */
     public void uploadAudioAndProcess(
             Long meetingId,
@@ -49,19 +53,8 @@ public class MeetingTranscriptService {
         try {
             // 1. webm 저장
             webmFile = audioConvertService.saveTempWebm(audioFile);
-
-            System.out.println("############ 1번 완료");
-            // 2. webm → wav
-            //wavFile = audioConvertService.convertWebmToWav(webmFile);
-            //System.out.println("############ 2번 완료");
-
-            // 3. STT
-//            List<SttUtterance> sttResults =
-//                    sttService.recognize(wavFile);
-
             List<SttUtterance> sttResults =
                     sttService.recognize(webmFile);
-            System.out.println("############ 3번 완료");
 
             // 4. 문장 단위 저장
             for (SttUtterance s : sttResults) {
@@ -135,9 +128,14 @@ public class MeetingTranscriptService {
             List<MeetingUtterance> utterances = getTranscript(meetingId);
 
             // 4. AI 요약 + 저장
+            Meeting meeting = meetingRepo.findById(meetingId)
+                    .orElseThrow(() -> new IllegalArgumentException("미팅이 존재하지 않습니다"));
+
+            MeetingContent content = MeetingContent.empty(meeting);
+            meetingContentRepository.save(content);
+
             if (!utterances.isEmpty()) {
-                MeetingContentRequest request = MeetingContentRequest.fromStt(meetingId, utterances);
-                meetingContentService.save(request);
+                meetingSummaryService.summaryMeeting(meetingId, utterances);
                 log.info("AI 요약 완료 - meetingId: {}", meetingId);
             }
 
@@ -149,7 +147,7 @@ public class MeetingTranscriptService {
     }
 
     /**
-     * byte[] → 임시파일 → STT 처리
+     * byte[] -> 임시파일 -> STT 처리
      */
     private void processAudioBytes(
             Long meetingId,

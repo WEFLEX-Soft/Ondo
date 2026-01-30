@@ -11,7 +11,6 @@ import java.time.LocalDateTime;
 public class MeetingContentResponse {
     private Long meetingContentId;
     private Long meetingId;
-    private String sttScript;
     private String aiSummary;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -20,7 +19,6 @@ public class MeetingContentResponse {
         return new MeetingContentResponse(
                 mc.getId(),
                 mc.getMeeting().getId(),
-                mc.getSttScript(),
                 mc.getAiSummary(),
                 mc.getCreatedAt(),
                 mc.getUpdatedAt()

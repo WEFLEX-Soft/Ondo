@@ -40,10 +40,8 @@ public class MeetingContentServiceImpl implements MeetingContentService {
 
         MeetingContent content = MeetingContent.of(
                 meeting,
-                request.getSttScript(),
                 request.getAiSummary()
         );
-
         MeetingContent saved = meetingContentRepository.save(content);
         return ApiResponse.ok(MeetingContentResponse.from(saved));
     }
@@ -78,62 +76,4 @@ public class MeetingContentServiceImpl implements MeetingContentService {
         meetingContentRepository.delete(content);
         return ApiResponse.ok(null);
     }
-//
-//    @Override
-//    public List<Utterance> createStt(Long meetingId, MultipartFile file) {
-//
-//        List<WordInfo> words = sttService.convert(meetingId, file);
-//
-//
-//        // 🔴 여기 추가
-//        System.out.println("===== RAW WORD INFO =====");
-//        for (WordInfo w : words) {
-//            System.out.printf(
-//                    "word='%s', speakerTag=%d, start=%.2f, end=%.2f%n",
-//                    w.getWord(),
-//                    w.getSpeakerTag(),
-//                    w.getStartTime().getSeconds()
-//                            + w.getStartTime().getNanos() / 1_000_000_000.0,
-//                    w.getEndTime().getSeconds()
-//                            + w.getEndTime().getNanos() / 1_000_000_000.0
-//            );
-//        }
-//        System.out.println("=========================");
-//
-//        List<UtteranceDraft> drafts = utteranceAssembler.assemble(words);
-//
-//        Map<Integer, Integer> speakerMap = new HashMap<>();
-//        List<Utterance> result = new ArrayList<>();
-//        int nextSpeaker = 1;
-//        int order = 1;
-//
-//        for (UtteranceDraft d : drafts) {
-//
-//            int speakerTag = d.speakerTag();
-//            int speaker;
-//
-//            if (speakerMap.containsKey(speakerTag)) {
-//                speaker = speakerMap.get(speakerTag);
-//            } else if (nextSpeaker <= 2) {
-//                speaker = nextSpeaker;
-//                speakerMap.put(speakerTag, nextSpeaker);
-//                nextSpeaker++;
-//            } else {
-//                speaker = 2;
-//            }
-//
-//            result.add(
-//                    Utterance.create(
-//                            meetingId,
-//                            speaker,
-//                            d.text(),
-//                            order++,
-//                            d.startTime(),
-//                            d.endTime()
-//                    )
-//            );
-//        }
-//
-//        return result;
-//    }
 }
