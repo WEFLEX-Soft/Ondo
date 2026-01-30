@@ -14,9 +14,6 @@ const signupSchema = z
     name: z.string().min(2, '이름은 2글자 이상이어야 합니다.'),
     email: z.string().email('올바른 이메일 형식을 입력해주세요.'),
     authCode: z.string().optional(),
-    phone: z
-      .string()
-      .regex(/^010-\d{4}-\d{4}$/, '010-0000-0000 형식으로 입력해주세요.'),
     password: z
       .string()
       .min(8, '8자 이상이어야 합니다.')
@@ -139,8 +136,6 @@ export default function SignupPage() {
         return isVerified
           ? '인증이 완료되었습니다.'
           : '올바른 이메일 형식입니다.';
-      case 'phone':
-        return '올바른 휴대폰 번호입니다.';
       case 'password':
         return '안전한 비밀번호입니다.';
       case 'confirmPassword':
@@ -269,16 +264,6 @@ export default function SignupPage() {
                 </Button>
               </div>
             )}
-
-            {/* 전화번호 입력 */}
-            <Input
-              label="휴대폰 번호"
-              placeholder="010-1234-5678"
-              error={errors.phone?.message}
-              success={getSuccessMessage('phone')}
-              {...register('phone')}
-              className="bg-gray-50/50"
-            />
 
             {/* 비밀번호 입력 */}
             <Input
