@@ -1,5 +1,6 @@
 package com.ondo.ondoback.ocr.service;
 
+import com.ondo.ondoback.common.util.S3Uploader;
 import com.ondo.ondoback.ocr.dto.InferenceResult;
 import com.ondo.ondoback.ocr.dto.OcrItem;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +19,7 @@ public class OcrFlowService {
     private final OcrDockerRunner dockerRunner;
     private final OcrResultReader resultReader;
     private final GmsChatCompletionClient gmsClient;
+    private final S3Uploader s3Uploader;
 
     @Value("${ocr.host.uploadDir}")
     private String hostUploadDir;
@@ -27,10 +29,12 @@ public class OcrFlowService {
 
     public OcrFlowService(OcrDockerRunner dockerRunner,
                           OcrResultReader resultReader,
-                          GmsChatCompletionClient gmsClient) {
+                          GmsChatCompletionClient gmsClient,
+                          S3Uploader s3Uploader) {
         this.dockerRunner = dockerRunner;
         this.resultReader = resultReader;
         this.gmsClient = gmsClient;
+        this.s3Uploader = s3Uploader;
     }
 
     public InferenceResult analyzeImage(MultipartFile image) {
@@ -54,6 +58,10 @@ public class OcrFlowService {
         } catch (Exception e) {
             throw new RuntimeException("image save failed", e);
         }
+
+        // 1-1) S3에 원본 이미지 업로드
+        String s3Key = "ocr-uploads/" + safeName;
+        s3Uploader.upload(image, s3Key);
 
         // 2) OCR 전 스냅샷
         Set<String> before = listFileNames(outDir);
