@@ -1,0 +1,107 @@
+package com.ondo.ondoback.ocr.service;
+
+import com.ondo.ondoback.ocr.dto.InferenceResult;
+import com.ondo.ondoback.ocr.dto.OcrItem;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+@Service
+public class OcrFlowService {
+
+    private final OcrDockerRunner dockerRunner;
+    private final OcrResultReader resultReader;
+    private final GmsChatCompletionClient gmsClient;
+
+    @Value("${ocr.host.uploadDir}")
+    private String hostUploadDir;
+
+    @Value("${ocr.host.outDir}")
+    private String hostOutDir;
+
+    public OcrFlowService(OcrDockerRunner dockerRunner,
+                          OcrResultReader resultReader,
+                          GmsChatCompletionClient gmsClient) {
+        this.dockerRunner = dockerRunner;
+        this.resultReader = resultReader;
+        this.gmsClient = gmsClient;
+    }
+
+    public InferenceResult analyzeImage(MultipartFile image) {
+        Path uploadDir = Paths.get(hostUploadDir).toAbsolutePath().normalize();
+        Path outDir = Paths.get(hostOutDir).toAbsolutePath().normalize();
+
+        try {
+            Files.createDirectories(uploadDir);
+            Files.createDirectories(outDir);
+        } catch (Exception e) {
+            throw new RuntimeException("runtime dir create failed", e);
+        }
+
+        // 1) 저장
+        String requestId = UUID.randomUUID().toString().replace("-", "");
+        String safeName = requestId + "_" + sanitize(image.getOriginalFilename());
+        Path savedImage = uploadDir.resolve(safeName);
+
+        try (InputStream in = image.getInputStream()) {
+            Files.copy(in, savedImage, StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            throw new RuntimeException("image save failed", e);
+        }
+
+        // 2) OCR 전 스냅샷
+        Set<String> before = listFileNames(outDir);
+
+        // 3) OCR 실행
+        dockerRunner.runInferSingle(savedImage, requestId);
+
+        // 4) OCR 결과 json 찾기 (새로 생긴 json 우선)
+        Path resultJson = findNewJson(outDir, before)
+                .orElseGet(() -> findLatestJson(outDir)
+                        .orElseThrow(() -> new RuntimeException("OCR output json not found in: " + outDir)));
+
+        // 5) OCR items 파싱
+        List<OcrItem> items = resultReader.readItems(resultJson);
+
+        // 6) GMS 문장복원+감정분석
+        return gmsClient.postprocess(items);
+    }
+
+    private Set<String> listFileNames(Path dir) {
+        try (Stream<Path> s = Files.list(dir)) {
+            return s.map(p -> p.getFileName().toString()).collect(Collectors.toSet());
+        } catch (Exception e) {
+            return Set.of();
+        }
+    }
+
+    private Optional<Path> findNewJson(Path outDir, Set<String> before) {
+        try (Stream<Path> s = Files.list(outDir)) {
+            return s.filter(p -> p.getFileName().toString().toLowerCase().endsWith(".json"))
+                    .filter(p -> !before.contains(p.getFileName().toString()))
+                    .max(Comparator.comparingLong(p -> p.toFile().lastModified()));
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Path> findLatestJson(Path outDir) {
+        try (Stream<Path> s = Files.list(outDir)) {
+            return s.filter(p -> p.getFileName().toString().toLowerCase().endsWith(".json"))
+                    .max(Comparator.comparingLong(p -> p.toFile().lastModified()));
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    private String sanitize(String name) {
+        if (name == null) return "image.png";
+        return name.replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+}
