@@ -19,7 +19,7 @@ public class OcrDockerRunner {
     private String image;                  // e.g. ocr-infer:cu117
 
     @Value("${ocr.docker.mountHostDir}")
-    private String hostMountDir;           // (현재 코드에선 사용 안 해도 됨)
+    private String hostMountDir;           // 호스트의 runtime 절대 경로
 
     @Value("${ocr.docker.mountContainerDir}")
     private String containerMountDir;      // /input
@@ -46,13 +46,6 @@ public class OcrDockerRunner {
     public void runInferSingle(Path savedImageOnHost, String requestId) {
         // savedImageOnHost: .../runtime/uploads/<requestId>_xxx.png
 
-        // host runtime absolute path ( .../runtime )
-        String hostRuntimeAbs = savedImageOnHost.toAbsolutePath().normalize()
-                .getParent()    // .../runtime/uploads
-                .getParent()    // .../runtime
-                .toString()
-                .replace("\\", "/"); // Windows -> Docker friendly
-
         // container paths: /input/uploads/<filename> , /input/ocr_out
         String filename = savedImageOnHost.getFileName().toString();
         String inPath = containerMountDir + "/uploads/" + filename;
@@ -71,9 +64,9 @@ public class OcrDockerRunner {
         cmd.add("-w");
         cmd.add(workDir);
 
-        // ✅ mount runtime -> /input
+        // ✅ mount runtime -> /input (hostMountDir은 호스트의 절대 경로)
         cmd.add("-v");
-        cmd.add(hostRuntimeAbs + ":" + containerMountDir);
+        cmd.add(hostMountDir + ":" + containerMountDir);
 
         // image
         cmd.add(image);
