@@ -1,12 +1,14 @@
 package com.ondo.ondoback.domain;
 
 import com.ondo.ondoback.domain.enums.MeetingType;
-import org.hibernate.annotations.CreationTimestamp;
-import java.time.LocalDateTime;
+import com.ondo.ondoback.member.domain.Member;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 /**
  * 상담 기록 통합 엔티티

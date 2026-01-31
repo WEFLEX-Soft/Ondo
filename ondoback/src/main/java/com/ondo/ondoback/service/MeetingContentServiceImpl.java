@@ -1,6 +1,6 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback.domain.Meeting;
 import com.ondo.ondoback.domain.MeetingContent;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
@@ -10,14 +10,6 @@ import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.google.cloud.speech.v1.WordInfo;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 
 @Service

@@ -3,8 +3,6 @@ package com.ondo.ondoback.service.dto;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.time.Duration;
-
 @Getter
 @AllArgsConstructor
 public class SttUtterance {

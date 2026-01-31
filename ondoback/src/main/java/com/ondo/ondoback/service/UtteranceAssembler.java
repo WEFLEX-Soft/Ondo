@@ -1,11 +1,6 @@
 package com.ondo.ondoback.service;
 
-import com.google.cloud.speech.v1.WordInfo;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 
 @Component
 public class UtteranceAssembler {

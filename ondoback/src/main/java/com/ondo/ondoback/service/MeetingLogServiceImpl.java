@@ -1,5 +1,5 @@
 package com.ondo.ondoback.service;
-import java.util.Optional;
+
 import com.ondo.ondoback.domain.Meeting;
 import com.ondo.ondoback.domain.MeetingLog;
 import com.ondo.ondoback.dto.response.MeetingLogResponse;

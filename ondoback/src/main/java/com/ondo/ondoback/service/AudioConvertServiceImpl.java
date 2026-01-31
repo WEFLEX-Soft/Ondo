@@ -38,7 +38,8 @@ public class AudioConvertServiceImpl implements AudioConvertService {
 
         try (BufferedReader r =
                      new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-            while (r.readLine() != null) {}
+            while (r.readLine() != null) {
+            }
         }
 
         if (process.waitFor() != 0) {

@@ -1,15 +1,23 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.common.response.ApiResponse;
-import com.ondo.ondoback.domain.Classroom;
-import com.ondo.ondoback.domain.Member;
+import com.ondo.ondoback._global.ApiResponse;
+import com.ondo.ondoback.classroom.domain.Classroom;
+import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.domain.SelfIntroAnswer;
+import com.ondo.ondoback.domain.SelfIntroField;
+import com.ondo.ondoback.domain.SelfIntroSubmission;
+import com.ondo.ondoback.domain.SelfIntroTemplate;
 import com.ondo.ondoback.domain.enums.TemplateStatus;
-import com.ondo.ondoback.domain.selfintro.*;
 import com.ondo.ondoback.dto.request.*;
 import com.ondo.ondoback.dto.response.SelfIntroTemplateResponse;
 import com.ondo.ondoback.dto.response.SelfIntroTemplateSummaryResponse;
 import com.ondo.ondoback.dto.response.SubmissionResponse;
-import com.ondo.ondoback.repository.*;
+import com.ondo.ondoback.member.domain.Member;
+import com.ondo.ondoback.member.repository.MemberRepository;
+import com.ondo.ondoback.repository.SelfIntroAnswerRepository;
+import com.ondo.ondoback.repository.SelfIntroSubmissionRepository;
+import com.ondo.ondoback.repository.SelfIntroTemplateRepository;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -274,7 +282,7 @@ public class SelfIntroServiceImpl implements SelfIntroService {
             int size
     ) {
         // 권한: 교사 본인 반인지
-        if (!classroomRepository.existsByIdAndTeacherId(classroomId, teacherId)) {
+        if (!classroomRepository.existsByIdAndTeacher_Id(classroomId, teacherId)) {
             return ApiResponse.fail("담당 반이 없거나 권한이 없습니다.");
         }
 

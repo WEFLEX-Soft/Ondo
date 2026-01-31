@@ -1,5 +1,8 @@
 package com.ondo.ondoback.domain;
 
+import com.ondo.ondoback._global.common.entity.BaseTimeEntity;
+import com.ondo.ondoback.member.domain.Member;
+import com.ondo.ondoback.student.domain.Student;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;

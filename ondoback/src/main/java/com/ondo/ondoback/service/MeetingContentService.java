@@ -1,11 +1,8 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
 import com.ondo.ondoback.dto.response.MeetingContentResponse;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 public interface MeetingContentService {
 

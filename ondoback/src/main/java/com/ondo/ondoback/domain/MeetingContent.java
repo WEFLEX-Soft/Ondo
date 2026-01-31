@@ -1,6 +1,6 @@
 package com.ondo.ondoback.domain;
 
-import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback._global.common.entity.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;

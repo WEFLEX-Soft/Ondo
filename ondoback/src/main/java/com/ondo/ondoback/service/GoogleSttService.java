@@ -1,13 +1,11 @@
 package com.ondo.ondoback.service;
 
 import com.google.cloud.speech.v1.*;
-import com.google.protobuf.ByteString;
 import com.ondo.ondoback.service.dto.SttUtterance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,14 +13,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GoogleSttService {
 
-    private final SpeechClient speechClient;
-    private final GcsUploader gcsUploader;
-
     // 침묵 기준 (초)
     private static final float SILENCE_THRESHOLD_SEC = 0.8f;
-
     // 단어 하나에 흡수된 침묵 보정용
     private static final float MAX_WORD_DURATION_SEC = 1.5f;
+    private final SpeechClient speechClient;
+    private final GcsUploader gcsUploader;
 
     public List<SttUtterance> recognize(File audioFile) throws Exception {
 
@@ -113,7 +109,7 @@ public class GoogleSttService {
             // 발화 분리 조건
             if (lastWordEnd >= 0 &&
                     (gap >= silenceSec ||           // 단어 사이 침묵
-                     duration >= maxWordDurationSec // 단어에 흡수된 침묵
+                            duration >= maxWordDurationSec // 단어에 흡수된 침묵
                     )
             ) {
                 utterances.add(new SttUtterance(

@@ -1,7 +1,7 @@
 package com.ondo.ondoback.dto.response;
 
+import com.ondo.ondoback.domain.SelfIntroTemplate;
 import com.ondo.ondoback.domain.enums.TemplateStatus;
-import com.ondo.ondoback.domain.selfintro.SelfIntroTemplate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 

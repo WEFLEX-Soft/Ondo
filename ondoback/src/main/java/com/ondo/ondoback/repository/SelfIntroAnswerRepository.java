@@ -1,6 +1,6 @@
 package com.ondo.ondoback.repository;
 
-import com.ondo.ondoback.domain.selfintro.SelfIntroAnswer;
+import com.ondo.ondoback.domain.SelfIntroAnswer;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

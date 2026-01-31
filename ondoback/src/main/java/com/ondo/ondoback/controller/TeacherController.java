@@ -1,14 +1,14 @@
 package com.ondo.ondoback.controller;
 
-import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback._global.ApiResponse;
+import com.ondo.ondoback._global.common.constant.ApiPath;
+import com.ondo.ondoback.auth.dto.CustomUserDetails;
 import com.ondo.ondoback.domain.enums.TemplateStatus;
-import com.ondo.ondoback.dto.CustomUserDetails;
-import com.ondo.ondoback.dto.request.*;
-import com.ondo.ondoback.dto.response.*;
-import com.ondo.ondoback.service.FamilyRelationService;
+import com.ondo.ondoback.dto.request.CreateTemplateRequest;
+import com.ondo.ondoback.dto.request.SaveFieldsRequest;
+import com.ondo.ondoback.dto.response.SelfIntroTemplateResponse;
+import com.ondo.ondoback.dto.response.SelfIntroTemplateSummaryResponse;
 import com.ondo.ondoback.service.SelfIntroService;
-import com.ondo.ondoback.service.StudentService;
-import com.ondo.ondoback.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,91 +16,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
-@RequestMapping("/api/v1/teacher")
+@RequestMapping(ApiPath.PATH + "/teacher")
 @RequiredArgsConstructor
 public class TeacherController {
-
-    private final TeacherService teacherService;
+    
     private final SelfIntroService selfIntroService;
-    private final StudentService studentService;
-    private final FamilyRelationService familyRelationService;
-
-
-    @GetMapping("/{classroomId}/students/{studentId}")
-    public ResponseEntity<StudentDetailResponse> getStudentDetail(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
-        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
-        return ResponseEntity.ok(teacherService.getStudentDetailAsTeacher(myId, classroomId, studentId));
-    }
-
-    @PatchMapping("/{classroomId}/students/{studentId}")
-    public ResponseEntity<StudentDetailResponse> updateStudent(@PathVariable Long classroomId, @PathVariable Long studentId, @RequestBody StudentUpdateRequest req, Authentication authentication) {
-        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
-        return ResponseEntity.ok(teacherService.updateStudentAsTeacher(myId, classroomId, studentId, req));
-    }
-
-    @DeleteMapping("/{classroomId}/students/{studentId}")
-    public ResponseEntity<Void> deleteStudent(@PathVariable Long classroomId, @PathVariable Long studentId, Authentication authentication) {
-        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
-        teacherService.deleteStudentAsTeacher(myId, classroomId, studentId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/{studentId}/obs")
-    public ResponseEntity<ApiResponse<ObservationLogsResponse>> observationInfo(@PathVariable Long studentId, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-        return ResponseEntity.ok(teacherService.getStudentObservationLogs(myId, studentId));
-    }
-
-    @PostMapping("/{studentId}/obs")
-    public ResponseEntity<ObservationLogResponse> writeObservationInfo(@PathVariable Long studentId, @RequestBody @Valid ObservationLogCreateRequest req, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-        return ResponseEntity.ok(teacherService.writeStudentObservationLog(myId, studentId, req));
-    }
-
-    @PatchMapping("/{studentId}/obs/{logId}")
-    public ResponseEntity<ObservationLogResponse> updateObservationInfo(
-            @PathVariable Long studentId,
-            @PathVariable Long logId,
-            @RequestBody @Valid ObservationLogUpdateRequest req,
-            Authentication authentication
-    ) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-
-        return ResponseEntity.ok(teacherService.updateStudentObservationLog(myId, studentId, logId, req));
-    }
-
-    @DeleteMapping("/{studentId}/obs/{logId}")
-    public ResponseEntity<Void> deleteObservationInfo(
-            @PathVariable Long studentId,
-            @PathVariable Long logId,
-            Authentication authentication
-    ) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-
-        teacherService.deleteStudentObservationLog(myId, studentId, logId);
-        return ResponseEntity.noContent().build(); // 204
-    }
-
-    @GetMapping("/{studentId}/diary")
-    public ResponseEntity<ApiResponse<DiariesResponse>> diaryInfo(@PathVariable Long studentId, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-        return ResponseEntity.ok(teacherService.getStudentDiaries(myId, studentId));
-    }
-
-    @GetMapping("/{classroomId}/students")
-    public ResponseEntity<ApiResponse<List<StudentSummaryResponse>>> getStudentsInfo(@PathVariable Long classroomId, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long myId = customUserDetails.getMemberId();
-        return ResponseEntity.ok(teacherService.getStudentsInClass(myId, classroomId));
-    }
 
     // 현재 사용하고 있는 자기소개서 템플릿 조회
     @GetMapping("/{classroomId}/self-intro/templates/active")
@@ -164,23 +85,5 @@ public class TeacherController {
     ) {
         Long teacherId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
         return ResponseEntity.ok(selfIntroService.getTemplateDetail(teacherId, templateId));
-    }
-
-    @GetMapping("/{classroomId}/family-relations/parent-candidates")
-    public ResponseEntity<ApiResponse<List<ParentCandidateResponse>>> findParentCandidates(@PathVariable Long classroomId, @RequestParam String studentName, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long teacherId = customUserDetails.getMemberId();
-        List<ParentCandidateResponse> res = familyRelationService.findParentCandidates(teacherId, classroomId, studentName);
-
-        return ResponseEntity.ok(ApiResponse.ok(res));
-    }
-
-    @PostMapping("/{classroomId}/family-relations")
-    public ResponseEntity<ApiResponse<Void>> createFamilyRelation(@PathVariable Long classroomId, @RequestBody @Valid FamilyRelationCreateRequest req, Authentication authentication) {
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
-        Long teacherId = customUserDetails.getMemberId();
-        familyRelationService.createFamilyRelation(teacherId, classroomId, req);
-
-        return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }

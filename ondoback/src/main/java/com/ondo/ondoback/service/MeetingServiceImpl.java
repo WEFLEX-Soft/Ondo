@@ -1,31 +1,26 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.domain.Classroom;
-import com.ondo.ondoback.domain.Student;
-import com.ondo.ondoback.repository.ClassroomRepository;
-import com.ondo.ondoback.repository.FamilyRelationRepository;
-import com.ondo.ondoback.repository.StudentRepository;
+import com.ondo.ondoback._global.ApiResponse;
+import com.ondo.ondoback._global.common.util.S3Uploader;
+import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.domain.Meeting;
+import com.ondo.ondoback.dto.response.MeetingResponse;
+import com.ondo.ondoback.familyRelation.repository.FamilyRelationRepository;
+import com.ondo.ondoback.repository.MeetingRepository;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import io.livekit.server.AccessToken;
 import io.livekit.server.RoomJoin;
 import io.livekit.server.RoomName;
-import com.ondo.ondoback.common.response.ApiResponse;
-import com.ondo.ondoback.common.util.S3Uploader;
-import com.ondo.ondoback.domain.Meeting;
-import com.ondo.ondoback.dto.response.MeetingResponse;
-import com.ondo.ondoback.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
@@ -163,7 +158,7 @@ public class MeetingServiceImpl implements MeetingService {
         // 교사가 해당 반을 맡고 있는지 검사
         boolean isTeacher = false;
         List<Long> classList = classroomRepo.findIdsByTeacherId(userId);
-        for(Long classId : classList) {
+        for (Long classId : classList) {
             if (classId.equals(classroomId)) isTeacher = true;
         }
         if (!isTeacher) {

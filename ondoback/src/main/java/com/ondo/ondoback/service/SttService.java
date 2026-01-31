@@ -9,8 +9,9 @@ public interface SttService {
 
     /**
      * STT 변환
+     *
      * @param meetingId 상담 ID
-     * @param file 음성 파일
+     * @param file      음성 파일
      * @return 변환된 텍스트
      */
     List<WordInfo> convert(Long meetingId, MultipartFile file);

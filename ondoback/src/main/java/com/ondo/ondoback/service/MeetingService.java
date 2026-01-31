@@ -1,6 +1,6 @@
 package com.ondo.ondoback.service;
 
-import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback.dto.response.MeetingResponse;
 import org.springframework.web.multipart.MultipartFile;
 

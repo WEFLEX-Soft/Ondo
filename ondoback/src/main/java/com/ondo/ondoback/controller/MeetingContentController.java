@@ -1,10 +1,9 @@
 package com.ondo.ondoback.controller;
 
-import com.ondo.ondoback.common.response.ApiResponse;
+import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback.domain.MeetingUtterance;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
 import com.ondo.ondoback.dto.response.MeetingContentResponse;
-import com.ondo.ondoback.dto.response.MeetingSttResponse;
 import com.ondo.ondoback.service.MeetingContentService;
 import com.ondo.ondoback.service.MeetingTranscriptService;
 import com.ondo.ondoback.service.SttService;
@@ -118,7 +117,6 @@ public class MeetingContentController {
                 transcriptService.getTranscript(meetingId)
         );
     }
-
 
 
 }
