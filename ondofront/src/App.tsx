@@ -10,7 +10,6 @@ import StudentManagementPage from '@/features/teacher/pages/StudentManagementPag
 import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPage';
 import ClassSettingsPage from '@/features/teacher/pages/ClassSettingsPage';
 import MainPage from '@/pages/MainPage';
-import StudentIntro from './features/student/pages/StudentIntro';
 import ProtectedRoute from './components/auth/ProtectedRoute'; // 1. ProtectedRoute 임포트
 
 function App() {
@@ -39,7 +38,6 @@ function App() {
         {/* 학생 */}
         <Route path="/students" element={<DashboardLayout />}>
           <Route index element={<StudentDashboard />} />
-          <Route path="intro" element={<StudentIntro />} />
         </Route>
 
         {/* 학부모 */}

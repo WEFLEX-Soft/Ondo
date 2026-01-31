@@ -7,26 +7,20 @@ import {
   LogOut,
   LayoutGrid,
   Users,
-  ClipboardList,
   MessageCircle,
   Settings,
   Video,
-  PenTool,
-  UserCircle,
   CalendarDays,
   House,
   Menu,
   X,
-  BookMarked,
 } from 'lucide-react';
-import { DiaryListModal } from '@/features/student/components/DiaryListModal';
 
 export const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const path = location.pathname;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
 
   // authStore에서 유저 정보 가져오기
   const { user, logout: storeLogout, currentClassId } = useAuthStore();
@@ -68,15 +62,7 @@ export const Navbar = () => {
   if (path.startsWith('/students')) {
     role = 'student';
     roleLabel = 'Student';
-    menus = [
-      { name: '하루 일지', path: '/students', icon: PenTool },
-      { name: '자기소개서', path: '/students/intro', icon: UserCircle },
-      {
-        name: '내 일기장',
-        icon: BookMarked,
-        action: () => setIsDiaryModalOpen(true),
-      },
-    ];
+    menus = []; // 학생 메뉴는 비워 둠
   } else if (path.startsWith('/parent')) {
     role = 'parent';
     roleLabel = 'Parents';
@@ -246,11 +232,6 @@ export const Navbar = () => {
           </div>
         )}
       </header>
-
-      <DiaryListModal
-        isOpen={isDiaryModalOpen}
-        onClose={() => setIsDiaryModalOpen(false)}
-      />
     </>
   );
 };
