@@ -92,6 +92,12 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/api/v1/ocr/**").permitAll()
                         .requestMatchers(ApiPath.V1 + "/familyRelation").hasAuthority(MemberRole.ROLE_PARENT.name())
+                        .requestMatchers(ApiPath.V1 + "/schedule/**")
+                        .hasAnyAuthority(
+                                MemberRole.ROLE_PARENT.name(),
+                                MemberRole.ROLE_TEACHER.name()
+                        )
+
                         .anyRequest().authenticated());
 
         http
