@@ -77,9 +77,7 @@ export const Navbar = () => {
     menus = [
       { name: '대시보드', path: '/teacher', icon: LayoutGrid },
       { name: '학생 관리', path: '/teacher/students', icon: Users },
-      { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
       { name: '화상 상담', path: '/teacher/meeting', icon: Video },
-      { name: '반 설정', path: '/teacher/settings', icon: Settings },
     ];
   }
 
