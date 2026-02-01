@@ -7,6 +7,7 @@ import com.ondo.ondoback.auth.dto.CustomUserDetails;
 import com.ondo.ondoback.auth.dto.response.CheckReissueResponse;
 import com.ondo.ondoback.auth.repository.AccessTokenRepository;
 import com.ondo.ondoback.member.domain.Member;
+import com.ondo.ondoback.member.repository.AuthVersionRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -30,6 +31,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final AccessTokenRepository accessTokenRepository;
+    private final AuthVersionRepository authVersionRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -45,12 +47,26 @@ public class JwtFilter extends OncePerRequestFilter {
         String accessToken = authorization.split(" ")[1];
 
         Claims claims = null;
+        Long memberId = null;
+        Long tokenAuthVersion = null;
         try {
             if (accessTokenRepository.existsAccessToken(accessToken)) {
                 log.error("The provided access token is on the blacklist.");
                 throw new JwtException("The provided access token is on the blacklist.");
             }
             claims = jwtUtil.extractAllClaims(accessToken);
+            memberId = claims.get("id", Long.class);
+            tokenAuthVersion = claims.get("version", Long.class);
+
+            Long currentAuthVersion = authVersionRepository.findAuthVersion(memberId)
+                    .map(Long::parseLong)
+                    .orElseGet(null);
+
+            if (currentAuthVersion != null && !currentAuthVersion.equals(tokenAuthVersion)) {
+                log.error("The provided access token's authVersion is expired.");
+                throw new JwtException("The provided access token's authVersion is expired.");
+            }
+
 
         } catch (ExpiredJwtException e) {
             log.error(CommonErrorMessage.accessTokenExpired);
@@ -73,11 +89,10 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
-        Long memberId = claims.get("id", Long.class);
         String email = claims.get("email", String.class);
         String role = claims.get("role", String.class);
 
-        Member member = Member.jwtOf(memberId, email, role);
+        Member member = Member.jwtOf(memberId, email, role, tokenAuthVersion);
         CustomUserDetails customUserDetails = CustomUserDetails.forJwt(member);
         Authentication authToken = new UsernamePasswordAuthenticationToken(customUserDetails, null, customUserDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(authToken);

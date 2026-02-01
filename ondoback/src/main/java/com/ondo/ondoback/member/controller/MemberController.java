@@ -5,6 +5,7 @@ import com.ondo.ondoback._global.common.constant.ApiPath;
 import com.ondo.ondoback._global.common.constant.ExpiredTime;
 import com.ondo.ondoback._global.common.util.CookieUtil;
 import com.ondo.ondoback.auth.dto.CustomUserDetails;
+import com.ondo.ondoback.member.dto.request.DeleteMemberRequest;
 import com.ondo.ondoback.member.dto.request.ModifyPasswordRequest;
 import com.ondo.ondoback.member.dto.request.ModifyUsernameRequest;
 import com.ondo.ondoback.member.dto.response.MemberResponse;
@@ -61,6 +62,13 @@ public class MemberController {
         response.addCookie(CookieUtil.createCookie("refresh", modifyPasswordResponse.getRefreshToken(), ExpiredTime.COOKIE_REFRESH_MAX_AGE));
 
         return ApiResponse.ok(modifyPasswordResponse);
+    }
+
+    @PatchMapping("/me/status")
+    public ApiResponse<Void> delete(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam DeleteMemberRequest request) {
+
+        memberService.delete(userDetails, request);
+        return ApiResponse.ok(null);
     }
 
 }

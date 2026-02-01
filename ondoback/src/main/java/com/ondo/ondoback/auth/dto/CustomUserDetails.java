@@ -11,23 +11,30 @@ import java.util.Collection;
 
 public class CustomUserDetails implements UserDetails {
 
-    private final Member member;
     private final String password;
     private final String username;
     private final Long memberId;
+    private final MemberRole role;
+    private final Long authVersion;
+    private final String memberName;
 
     private CustomUserDetails(Auth auth) {
-        this.member = auth.getMember();
+        Member member = auth.getMember();
         this.password = auth.getPassword();
         this.username = member.getEmail();
         this.memberId = member.getId();
+        this.role = member.getRole();
+        this.authVersion = member.getAuthVersion();
+        this.memberName = member.getUsername();
     }
 
     private CustomUserDetails(Member member) {
-        this.member = member;
         this.password = null;
         this.username = member.getEmail();
         this.memberId = member.getId();
+        this.role = member.getRole();
+        this.authVersion = member.getAuthVersion();
+        this.memberName = member.getUsername();
     }
 
     public static CustomUserDetails forLogin(Auth auth) {
@@ -47,7 +54,7 @@ public class CustomUserDetails implements UserDetails {
             @Override
             public String getAuthority() {
 
-                return member.getRole().toString();
+                return role.toString();
             }
         });
 
@@ -69,10 +76,14 @@ public class CustomUserDetails implements UserDetails {
     }
 
     public String getMemberName() {
-        return member.getUsername();
+        return memberName;
     }
 
     public MemberRole getMemberRole() {
-        return member.getRole();
+        return role;
+    }
+
+    public Long getAuthVersion() {
+        return authVersion;
     }
 }

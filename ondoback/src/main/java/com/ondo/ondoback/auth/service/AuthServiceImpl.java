@@ -53,8 +53,10 @@ public class AuthServiceImpl implements AuthService {
                 .map(GrantedAuthority::getAuthority)
                 .orElseThrow(() -> new IllegalStateException("Authorities not found."));
 
-        String access = jwtUtil.createAccessToken(memberId, email, role);
-        String refresh = jwtUtil.createRefreshToken(memberId, email, role);
+        Long authVersion = customUserDetails.getAuthVersion();
+
+        String access = jwtUtil.createAccessToken(memberId, email, role, authVersion);
+        String refresh = jwtUtil.createRefreshToken(memberId, email, role, authVersion);
         refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(refresh), refresh);
 
         String memberName = customUserDetails.getMemberName();

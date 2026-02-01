@@ -29,7 +29,7 @@ public class JwtUtil {
                 .getPayload();
     }
 
-    public String createAccessToken(Long id, String email, String role) {
+    public String createAccessToken(Long id, String email, String role, Long version) {
         long expiredMs = ExpiredTime.ACCESS_TOKEN_EXPIRED_TIME;
 
         return Jwts.builder()
@@ -37,13 +37,14 @@ public class JwtUtil {
                 .claim("id", id)
                 .claim("email", email)
                 .claim("role", role)
+                .claim("version", version)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiredMs))
                 .signWith(secretKey)
                 .compact();
     }
 
-    public String createRefreshToken(Long id, String email, String role) {
+    public String createRefreshToken(Long id, String email, String role, Long version) {
         long expiredMs = ExpiredTime.REFRESH_TOKEN_EXPIRED_TIME;
         String identifier = NanoIdUtils.randomNanoId();
 
@@ -53,6 +54,7 @@ public class JwtUtil {
                 .claim("id", id)
                 .claim("email", email)
                 .claim("role", role)
+                .claim("version", version)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiredMs))
                 .signWith(secretKey)

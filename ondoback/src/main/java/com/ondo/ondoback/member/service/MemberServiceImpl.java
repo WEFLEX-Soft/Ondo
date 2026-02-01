@@ -17,11 +17,11 @@ import com.ondo.ondoback.member.domain.MemberRole;
 import com.ondo.ondoback.member.domain.MemberStatus;
 import com.ondo.ondoback.member.dto.request.*;
 import com.ondo.ondoback.member.dto.response.*;
+import com.ondo.ondoback.member.repository.AuthVersionRepository;
 import com.ondo.ondoback.member.repository.EmailVerifyRepository;
 import com.ondo.ondoback.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +48,8 @@ public class MemberServiceImpl implements MemberService {
     private final TemplateEngine templateEngine;
     private final MemberRepository memberRepository;
 
+    private final AuthVersionRepository authVersionRepository;
     private final RefreshTokenRepository refreshTokenRepository;
-    private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -129,8 +129,12 @@ public class MemberServiceImpl implements MemberService {
                     return new NotFoundException("Not found member: " + email);
                 });
 
-        Long memberId = auth.getMember().getId();
+        Member member = auth.getMember();
+        Long memberId = member.getId();
         auth.changePassword(password);
+        Long updatedAuthVersion = member.updateAuthVersion();
+        authVersionRepository.saveAuthVersion(memberId, updatedAuthVersion);
+
         refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
     }
 
@@ -202,16 +206,32 @@ public class MemberServiceImpl implements MemberService {
 
         String newPassword = passwordEncoder.encode(request.getNewPassword());
         auth.changePassword(newPassword);
-        refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
 
-        String role = auth.getMember().getRole().toString();
+        Member member = auth.getMember();
+        String role = member.getRole().toString();
+        Long updatedAuthVersion = member.updateAuthVersion();
+        authVersionRepository.saveAuthVersion(memberId, updatedAuthVersion);
+        refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
 
         log.info("role: {}", role);
 
-        String access = jwtUtil.createAccessToken(memberId, email, role);
-        String refresh = jwtUtil.createRefreshToken(memberId, email, role);
+        String access = jwtUtil.createAccessToken(memberId, email, role, updatedAuthVersion);
+        String refresh = jwtUtil.createRefreshToken(memberId, email, role, updatedAuthVersion);
         refreshTokenRepository.save(memberId, jwtUtil.getIdentifier(refresh), refresh);
 
         return ModifyPasswordResponse.of(access, refresh);
+    }
+
+    @Override
+    public void delete(CustomUserDetails userDetails, DeleteMemberRequest request) {
+
+        Long memberId = userDetails.getMemberId();
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundException("Not found member"));
+
+        Long updatedAuthVersion = member.softDelete();
+        authVersionRepository.saveAuthVersion(memberId, updatedAuthVersion);
+        refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
+
     }
 }

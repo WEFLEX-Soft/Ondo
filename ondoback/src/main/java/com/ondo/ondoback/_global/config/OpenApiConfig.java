@@ -25,7 +25,7 @@ public class OpenApiConfig {
                 .addServersItem(new Server().url("https://i14a604.p.ssafy.io").description("Production"))
                 .addServersItem(new Server().url("http://localhost:8080").description("Local"))
                 .info(new Info()
-                        .title("Demo API")
+                        .title("Ondo API")
                         .description("API 문서")
                         .version("v1"))
                 .addSecurityItem(new SecurityRequirement().addList(SECURITY_SCHEME_NAME))
@@ -47,8 +47,7 @@ public class OpenApiConfig {
                 .group("1. COMMON API")
                 .pathsToMatch(
                         ApiPath.PATH + "/auth/**",
-                        ApiPath.PATH + "/members/**",
-                        ApiPath.PATH + "/dashboard/**"
+                        ApiPath.PATH + "/members/**"
                 )
                 .build();
     }

@@ -19,4 +19,6 @@ public interface MemberService {
     ModifyUsernameResponse modifyUsername(Long memberId, ModifyUsernameRequest request);
 
     ModifyPasswordResponse modifyPassword(CustomUserDetails userDetails, ModifyPasswordRequest request);
+
+    void delete(CustomUserDetails userDetails, DeleteMemberRequest request);
 }
