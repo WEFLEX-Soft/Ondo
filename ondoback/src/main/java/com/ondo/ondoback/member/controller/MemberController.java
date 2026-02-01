@@ -5,10 +5,12 @@ import com.ondo.ondoback._global.common.constant.ApiPath;
 import com.ondo.ondoback._global.common.constant.ExpiredTime;
 import com.ondo.ondoback._global.common.util.CookieUtil;
 import com.ondo.ondoback.auth.dto.CustomUserDetails;
+import com.ondo.ondoback.member.domain.MemberRole;
 import com.ondo.ondoback.member.dto.request.DeleteMemberRequest;
 import com.ondo.ondoback.member.dto.request.ModifyPasswordRequest;
 import com.ondo.ondoback.member.dto.request.ModifyUsernameRequest;
 import com.ondo.ondoback.member.dto.response.MemberResponse;
+import com.ondo.ondoback.member.dto.response.MemberRoleResponse;
 import com.ondo.ondoback.member.dto.response.ModifyPasswordResponse;
 import com.ondo.ondoback.member.dto.response.ModifyUsernameResponse;
 import com.ondo.ondoback.member.service.MemberService;
@@ -38,9 +40,10 @@ public class MemberController {
     }
 
     @GetMapping("/me/role")
-    public ApiResponse<String> getMyRole(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        String role = userDetails.getMemberRole().toString();
-        return ApiResponse.ok(role);
+    public ApiResponse<MemberRoleResponse> getMyRole(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        MemberRole role = userDetails.getMemberRole();
+        MemberRoleResponse data = MemberRoleResponse.of(role);
+        return ApiResponse.ok(data);
     }
 
     @PatchMapping("/me/username")
@@ -64,8 +67,8 @@ public class MemberController {
         return ApiResponse.ok(modifyPasswordResponse);
     }
 
-    @PatchMapping("/me/status")
-    public ApiResponse<Void> delete(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam DeleteMemberRequest request) {
+    @DeleteMapping("/me/status")
+    public ApiResponse<Void> delete(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody DeleteMemberRequest request) {
 
         memberService.delete(userDetails, request);
         return ApiResponse.ok(null);

@@ -40,4 +40,10 @@ public class EmailVerifyRepositoryRedis implements EmailVerifyRepository {
         if (token.equals(value)) return true;
         return false;
     }
+
+    @Override
+    public boolean deleteVerificationToken(String email, String token, String keyPrefix) {
+        String key = "verify:token:" + keyPrefix + ":" + email;
+        return redisTemplate.delete(key);
+    }
 }

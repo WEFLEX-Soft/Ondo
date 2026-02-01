@@ -111,6 +111,7 @@ public class MemberServiceImpl implements MemberService {
                 });
 
         authRepository.save(Auth.of(connectedMember, authProvider, email, password));
+        emailVerifyRepository.deleteVerificationToken(email, request.getToken(), REGISTER_KEY_PREFIX);
         return RegisterResponse.of(connectedMember, isAlready.get());
     }
 
@@ -134,7 +135,7 @@ public class MemberServiceImpl implements MemberService {
         auth.changePassword(password);
         Long updatedAuthVersion = member.updateAuthVersion();
         authVersionRepository.saveAuthVersion(memberId, updatedAuthVersion);
-
+        emailVerifyRepository.deleteVerificationToken(email, request.getToken(), RESET_PASSWORD_KEY_PREFIX);
         refreshTokenRepository.deleteRefreshTokenByMemberId(memberId);
     }
 
@@ -224,6 +225,16 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     public void delete(CustomUserDetails userDetails, DeleteMemberRequest request) {
+
+        String email = userDetails.getUsername();
+
+        Auth auth = authRepository.findByProviderId(email)
+                .orElseThrow(() -> new NotFoundException("Not found member"));
+
+        String password = request.getPassword();
+
+        if (!passwordEncoder.matches(password, auth.getPassword()))
+            throw new UnauthorizedException("Passwords do not match");
 
         Long memberId = userDetails.getMemberId();
         Member member = memberRepository.findById(memberId)

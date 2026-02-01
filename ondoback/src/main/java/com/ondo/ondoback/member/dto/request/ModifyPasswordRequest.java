@@ -1,5 +1,6 @@
 package com.ondo.ondoback.member.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ondo.ondoback._global.validation.AlphaNumericSpecialCharOnly;
 import com.ondo.ondoback._global.validation.PasswordComplexity;
 import jakarta.validation.constraints.AssertTrue;
@@ -23,6 +24,7 @@ public class ModifyPasswordRequest {
     private String confirmPassword;
 
     @AssertTrue(message = "Passwords don't match")
+    @JsonIgnore
     public boolean isPasswordConfirmed() {
         return newPassword != null && newPassword.equals(confirmPassword);
     }

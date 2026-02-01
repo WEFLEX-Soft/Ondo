@@ -95,6 +95,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         long restTime = claims.getExpiration().getTime() - new Date().getTime();
+        log.info("restTime: {}", restTime);
 
         accessTokenRepository.save(accessToken, restTime);
     }

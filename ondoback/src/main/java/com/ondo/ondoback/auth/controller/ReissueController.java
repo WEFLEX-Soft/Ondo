@@ -37,6 +37,7 @@ public class ReissueController {
                 .map(Cookie::getValue)
                 .orElse(null);
 
+        log.info("refresh: {}", refresh);
         ReissueResponse reissueResponse = reissueService.reissue(refresh);
 
         response.setHeader("Authorization", "Bearer " + reissueResponse.getAccessToken());

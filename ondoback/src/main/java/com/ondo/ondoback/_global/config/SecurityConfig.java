@@ -5,6 +5,7 @@ import com.ondo.ondoback.auth.jwt.JwtFilter;
 import com.ondo.ondoback.auth.jwt.JwtUtil;
 import com.ondo.ondoback.auth.repository.AccessTokenRepository;
 import com.ondo.ondoback.member.domain.MemberRole;
+import com.ondo.ondoback.member.repository.AuthVersionRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,7 @@ public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
     private final AccessTokenRepository accessTokenRepository;
+    private final AuthVersionRepository authVersionRepository;
 
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
@@ -76,7 +78,7 @@ public class SecurityConfig {
                         .requestMatchers(ApiPath.PATH, ApiPath.PATH + "/auth/**"
                                 , ApiPath.PATH + "/members/email-verifications/**"
                                 , ApiPath.PATH + "/members"
-                                , ApiPath.PATH + "/members/password-resets"
+                                , ApiPath.PATH + "/members/reset-password"
                         ).permitAll()
                         .requestMatchers("/api/livekit/webhook").permitAll()  // LiveKit 웹훅은 인증 없이 허용
                         .requestMatchers("/api/meeting/**", "/api/meeting-content/**").permitAll()  // 테스트용 - 나중에 삭제
@@ -107,7 +109,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated());
 
         http
-                .addFilterBefore(new JwtFilter(jwtUtil, accessTokenRepository), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtFilter(jwtUtil, accessTokenRepository, authVersionRepository), UsernamePasswordAuthenticationFilter.class);
 
         //세션 설정
         http

@@ -60,7 +60,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
             Long currentAuthVersion = authVersionRepository.findAuthVersion(memberId)
                     .map(Long::parseLong)
-                    .orElseGet(null);
+                    .orElseGet(() -> null);
 
             if (currentAuthVersion != null && !currentAuthVersion.equals(tokenAuthVersion)) {
                 log.error("The provided access token's authVersion is expired.");
