@@ -1,0 +1,137 @@
+package com.ondo.ondoback.ocr.service;
+
+import com.ondo.ondoback.common.util.S3Uploader;
+import com.ondo.ondoback.domain.Classroom;
+import com.ondo.ondoback.domain.Diary;
+import com.ondo.ondoback.domain.DiaryDraft;
+import com.ondo.ondoback.domain.Student;
+import com.ondo.ondoback.domain.enums.Mood;
+import com.ondo.ondoback.ocr.dto.DiaryDraftResponse;
+import com.ondo.ondoback.ocr.dto.InferenceResult;
+import com.ondo.ondoback.ocr.dto.OcrDraftPayload;
+import com.ondo.ondoback.repository.DiaryDraftRepository;
+import com.ondo.ondoback.repository.DiaryRepository;
+import com.ondo.ondoback.repository.StudentRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class DiaryDraftServiceImpl implements DiaryDraftService {
+
+    private final OcrFlowService ocrFlowService;
+    private final StudentRepository studentRepository;
+    private final DiaryDraftRepository draftRepository;
+    private final DiaryRepository diaryRepository;
+    private final S3Uploader s3Uploader;
+
+    @Value("${diary.autoSaveThreshold:0.80}")
+    private double autoSaveThreshold;
+
+    @Override
+    @Transactional
+    public DiaryDraftResponse createDraft(Long studentId, MultipartFile image) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new RuntimeException("student not found: " + studentId));
+
+        Classroom classroom = student.getClassroom();
+
+        // OCR -> LLM 추론 (무조건 실행)
+        OcrDraftPayload payload = ocrFlowService.analyzeImageWithMeta(image);
+        InferenceResult ir = payload.getInference();
+
+        // record 접근: ir.xxx()
+        String draftContent = ir.reconstructedText();
+        Double llmConfidence = ir.confidence();
+        String sentiment = ir.sentiment();
+
+        // 신뢰도 기반 needsReview 판단
+        boolean needsReview = (llmConfidence == null) || (llmConfidence < autoSaveThreshold);
+
+        String imageRef = payload.getImageRef();
+        String ocrJsonRef = payload.getOcrJsonRef();
+        String requestId = payload.getRequestId();
+
+        log.info("[DiaryDraft] studentId={}, requestId={}, confidence={}, needsReview={}",
+                studentId, requestId, llmConfidence, needsReview);
+
+        // DiaryDraft 저장
+        DiaryDraft draft = DiaryDraft.of(
+                student, classroom, requestId, imageRef, ocrJsonRef,
+                draftContent, llmConfidence != null ? llmConfidence : 0.0,
+                needsReview, sentiment
+        );
+        draftRepository.save(draft);
+
+        // 이미지 URL 생성 (S3 presigned URL)
+        String imageViewUrl = s3Uploader.getPresignedUrl(imageRef);
+
+        return DiaryDraftResponse.builder()
+                .draftId(draft.getId())
+                .requestId(requestId)
+                .draftContent(draftContent)
+                .llmConfidence(llmConfidence)
+                .needsReview(needsReview)
+                .imageViewUrl(imageViewUrl)
+                .sentiment(sentiment)
+                .emotions(ir.emotions())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public Long saveDiaryFromDraft(Long draftId, String finalContent) {
+        DiaryDraft draft = draftRepository.findById(draftId)
+                .orElseThrow(() -> new RuntimeException("draft not found: " + draftId));
+
+        if (draft.getStatus() != DiaryDraft.DraftStatus.CREATED) {
+            throw new RuntimeException("draft already processed: " + draft.getStatus());
+        }
+
+        String contentToSave;
+
+        if (Boolean.TRUE.equals(draft.getNeedsReview())) {
+            // 신뢰도 낮음 → 교사 수정 필수
+            if (finalContent == null || finalContent.isBlank()) {
+                throw new RuntimeException("needsReview=true: finalContent is required");
+            }
+            contentToSave = finalContent.trim();
+        } else {
+            // 자동 저장 가능: finalContent 없으면 draftContent 그대로
+            contentToSave = (finalContent == null || finalContent.isBlank())
+                    ? draft.getDraftContent()
+                    : finalContent.trim();
+        }
+
+        LocalDate writtenDate = LocalDate.now();
+
+        // Diary 생성
+        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, null);
+
+        // AI 감정 분석 결과 저장
+        if (draft.getSentiment() != null) {
+            try {
+                Mood aiEmotion = Mood.valueOf(draft.getSentiment().toUpperCase());
+                diary.updateAiAnalysis(aiEmotion, null);
+            } catch (IllegalArgumentException e) {
+                log.warn("Unknown sentiment: {}", draft.getSentiment());
+            }
+        }
+
+        diaryRepository.save(diary);
+
+        // Draft 상태 변경
+        draft.markSaved();
+
+        log.info("[DiaryDraft->Diary] draftId={}, diaryId={}", draft.getId(), diary.getId());
+
+        return diary.getId();
+    }
+}
