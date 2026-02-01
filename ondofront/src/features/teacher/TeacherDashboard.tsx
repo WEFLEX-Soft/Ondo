@@ -1,234 +1,736 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '@/api/apiClient'; // API 클라이언트
-import { Button } from '@/components/ui/Button';
+import { apiClient } from '@/api/apiClient';
 import {
-  Smile,
-  Meh,
-  Frown,
-  Calendar,
-  ChevronRight,
-  PenLine,
-  MessageCircle,
   X,
-  Check,
-  User,
-  Folder,
-  Tag,
-  ChevronDown,
-  Loader,
-  ServerCrash,
+  Bell,
+  List,
+  ChevronRight,
+  Video,
+  Clock,
+  Phone,
+  Plus,
+  Calendar as CalendarIcon,
+  MoreHorizontal,
+  AlertCircle,
+  Brain,
+  MessageCircle,
+  PenLine,
+  FileText,
+  Search,
 } from 'lucide-react';
 
-// --- API 응답 타입 정의 (백엔드 ClassroomSummaryResponse와 일치) ---
-interface Classroom {
-  id: number;
-  name: string;
-  year: number;
-  description: string;
-  teacher: {
-    id: number;
-    username: string;
-  };
-  myRole: string;
-}
-
-// 백엔드 StudentSummaryResponse와 일치
+// --- 타입 정의 ---
 interface Student {
   studentId: number;
   name: string;
-  memberId?: number;
-  studentNumber?: number;
-  gender?: string;
+  imgUrl?: string;
 }
 
 interface TeacherHomeData {
-  // 예시: 백엔드에서 내려주는 데이터 구조에 맞춰야 함
   classTemperature: number;
   students: Student[];
-  schedule: any[]; // 일정 타입 정의 필요
-  moods: any; // 기분 상태 타입 정의 필요
 }
+
+// 더미 데이터: AI 분석
+const HIGH_RISK_STUDENTS = [
+  {
+    id: 1,
+    name: '김민수',
+    temp: 39.5,
+    status: 'danger',
+    summary:
+      '최근 일기에서 "싸움", "짜증" 단어 빈도 30% 증가. 친구 관계 고민이 감지됩니다.',
+    keywords: ['교우관계', '공격성', '스트레스'],
+  },
+  {
+    id: 2,
+    name: '이서연',
+    temp: 37.8,
+    status: 'warning',
+    summary:
+      '수업 시간에 멍하니 있는 시간이 늘었고, 일기에 "피곤", "잠" 언급이 많습니다.',
+    keywords: ['건강', '수면부족', '무기력'],
+  },
+];
+
+// 더미 데이터: 일정
+const MOCK_SCHEDULES: Record<string, any[]> = {
+  '2': [
+    {
+      id: 1,
+      time: '09:00',
+      title: '전체 교직원 회의',
+      type: '행사',
+      desc: '학사 일정 논의',
+    },
+    {
+      id: 2,
+      time: '13:30',
+      title: '공개 수업 (과학)',
+      type: '수업',
+      desc: '3단원 배추흰나비 관찰',
+    },
+  ],
+  '3': [
+    {
+      id: 3,
+      time: '15:00',
+      title: '방과후 수업 참관',
+      type: '장학',
+      desc: '컴퓨터교실 참관',
+    },
+  ],
+};
+
+// 더미 데이터: 공지사항 목록
+const MOCK_NOTICES = [
+  {
+    id: 1,
+    title: '이번 주 준비물 안내 (줄넘기)',
+    date: '2026.02.02',
+    views: 24,
+  },
+  { id: 2, title: '학부모 총회 일정 변경 안내', date: '2026.02.01', views: 45 },
+  { id: 3, title: '3월 급식 식단표', date: '2026.01.30', views: 52 },
+];
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(
     null,
   );
-  const [classroom, setClassroom] = useState<Classroom | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // --- 빠른 기록 모달 관련 상태 ---
-  const [isQuickRecordOpen, setIsQuickRecordOpen] = useState(false);
-  const [recordContent, setRecordContent] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState('교우관계');
-  const [selectedTag, setSelectedTag] = useState('긍정');
+  // 일정 관련 상태
+  const [selectedDate, setSelectedDate] = useState<string>('2');
+  const [isAddScheduleOpen, setIsAddScheduleOpen] = useState(false);
+  const [newSchedule, setNewSchedule] = useState({
+    title: '',
+    time: '',
+    type: '업무',
+  });
 
-  const CATEGORIES = ['교우관계', '학습태도', '생활습관', '건강/신체'];
-  const TAGS = ['긍정', '성장', '지도', '재능'];
+  // 카드 뒤집기 상태
+  const [flippedCardId, setFlippedCardId] = useState<number | null>(null);
 
-  // --- 데이터 패칭 ---
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      try {
-        // 1. 반 정보 조회
-        const classResponse = await apiClient.get('/classrooms');
-        const classrooms = classResponse.data?.data?.classrooms || [];
-        if (classrooms.length > 0) {
-          const mainClass = classrooms[0];
-          setClassroom(mainClass);
+  // --- 모달 상태 관리 ---
+  // 1. 공지사항 작성 모달
+  const [isWriteNoticeOpen, setIsWriteNoticeOpen] = useState(false);
+  // 2. 공지사항 목록 모달
+  const [isNoticeListOpen, setIsNoticeListOpen] = useState(false);
 
-          // 2. 반 ID로 대시보드 데이터 조회 (ApiResponse<List<StudentSummaryResponse>> 구조)
-          const dashboardResponse = await apiClient.get(`/teacher/${mainClass.id}/students`);
-          const studentList = dashboardResponse.data?.data || [];
-
-          // 임시로 대시보드 데이터 구조를 만듦
-          setDashboardData({
-            students: studentList,
-            classTemperature: 36.5, // TODO: API에서 받아와야 함
-            schedule: [], // TODO: API에서 받아와야 함
-            moods: {}, // TODO: API에서 받아와야 함
-          });
-
-          // 학생 목록이 있으면 첫 번째 학생을 빠른 기록 모달의 기본값으로 설정
-          if (studentList.length > 0) {
-            setSelectedStudent(studentList[0].studentId.toString());
-          }
-        } else {
-          throw new Error("소속된 반이 없습니다.");
-        }
-      } catch (err) {
-        console.error("데이터 로딩 실패:", err);
-        setError("대시보드 데이터를 불러오는 데 실패했습니다.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchInitialData();
-  }, []);
-
-  // 실시간 시계
+  // --- 시계 ---
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleString('ko-KR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
+  // --- 데이터 패칭 ---
+  useEffect(() => {
+    setTimeout(() => {
+      setDashboardData({ students: [], classTemperature: 36.5 });
+      setIsLoading(false);
+    }, 500);
+  }, []);
+
+  const handleDateClick = (dateStr: string) => setSelectedDate(dateStr);
+
+  const handleAddSchedule = () => {
+    if (!MOCK_SCHEDULES[selectedDate]) MOCK_SCHEDULES[selectedDate] = [];
+    MOCK_SCHEDULES[selectedDate].push({
+      id: Date.now(),
+      time: newSchedule.time || '12:00',
+      title: newSchedule.title,
+      type: newSchedule.type,
+      desc: '새로 추가된 일정',
     });
+    setNewSchedule({ title: '', time: '', type: '업무' });
+    setIsAddScheduleOpen(false);
   };
 
-  const handleSaveRecord = () => { /* ... */ };
+  const toggleFlip = (id: number) =>
+    setFlippedCardId((prev) => (prev === id ? null : id));
 
-  const getTempTheme = (temp: number) => {
-    if (temp >= 36.5) return { bg: 'bg-gradient-to-br from-primary-500 to-orange-400', icon: Smile, status: '따뜻해요', desc: '긍정적인 상호작용이 기대됩니다.', shadow: 'shadow-primary-500/30' };
-    if (temp >= 35.0) return { bg: 'bg-gradient-to-br from-emerald-400 to-teal-500', icon: Meh, status: '적당해요', desc: '수업 집중도가 좋을 것 같아요.', shadow: 'shadow-emerald-500/30' };
-    return { bg: 'bg-gradient-to-br from-blue-400 to-indigo-500', icon: Frown, status: '차가워요', desc: '따뜻한 말 한마디가 필요해요.', shadow: 'shadow-blue-500/30' };
-  };
+  if (isLoading)
+    return (
+      <div className="flex h-screen items-center justify-center">
+        로딩 중...
+      </div>
+    );
+  if (!dashboardData) return null;
 
-  // --- 렌더링 로직 ---
-  if (isLoading) {
-    return <div className="flex h-full items-center justify-center gap-2"><Loader className="animate-spin" /> 로딩 중...</div>;
-  }
+  const weekDates = [
+    { day: '일', date: '1' },
+    { day: '월', date: '2' },
+    { day: '화', date: '3' },
+    { day: '수', date: '4' },
+    { day: '목', date: '5' },
+    { day: '금', date: '6' },
+    { day: '토', date: '7' },
+  ];
 
-  if (error || !dashboardData) {
-    return <div className="flex h-full flex-col items-center justify-center gap-2 text-red-500"><ServerCrash /> {error || "데이터를 표시할 수 없습니다."}</div>;
-  }
-
-  const theme = getTempTheme(dashboardData.classTemperature);
-  const TempIcon = theme.icon;
+  const currentScheduleList = MOCK_SCHEDULES[selectedDate] || [];
 
   return (
-    <div className="relative space-y-6">
-        {/* 빠른 기록 모달 */}
-        {isQuickRecordOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                <div className="bg-white w-full max-w-xl p-6 rounded-3xl shadow-2xl">
-                    <div className="flex justify-between items-center mb-5 border-b pb-3"><h3 className="text-xl font-bold">빠른 관찰 기록</h3><button onClick={() => setIsQuickRecordOpen(false)}><X size={20} /></button></div>
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <div className="relative w-36 shrink-0">
-                                <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} className="w-full pl-9 pr-8 py-2.5 bg-gray-50 border rounded-xl">
-                                    {dashboardData.students.map((student) => (
-                                        <option key={student.studentId} value={student.studentId}>{student.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex-1 flex gap-2 overflow-x-auto">
-                                {CATEGORIES.map((cat) => <button key={cat} onClick={() => setSelectedCategory(cat)}>{cat}</button>)}
-                            </div>
+    <div className="p-6 max-w-[1600px] mx-auto space-y-6 bg-gray-50 min-h-screen font-sans">
+      {/* 상단 헤더 */}
+      <div className="flex justify-between items-end px-2">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">
+            안녕하세요, 차지윤 선생님!
+          </h1>
+          <p className="text-gray-500 mt-1">
+            오늘도 아이들과 따뜻한 하루 보내세요 ☀️
+          </p>
+        </div>
+        <div className="text-sm font-medium text-gray-600 bg-white px-5 py-2.5 rounded-full shadow-sm border flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-gray-500">
+            <CalendarIcon size={16} />
+            {currentTime.toLocaleDateString('ko-KR', {
+              month: 'long',
+              day: 'numeric',
+              weekday: 'short',
+            })}
+          </span>
+          <div className="w-[1px] h-4 bg-gray-300"></div>
+          <span className="flex items-center gap-1.5 text-gray-800 font-bold tabular-nums">
+            <Clock size={16} />
+            {currentTime.toLocaleTimeString('ko-KR', {
+              hour12: true,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })}
+          </span>
+        </div>
+      </div>
+
+      {/* 오늘의 집중 케어 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 space-y-4">
+          <div className="flex items-center gap-2 px-2">
+            <AlertCircle className="text-red-500" />
+            <h3 className="text-lg font-bold text-gray-800">
+              오늘의 집중 케어
+            </h3>
+          </div>
+
+          <div
+            className="flex gap-4 overflow-x-auto pb-4 px-1"
+            style={{ scrollbarWidth: 'none' }}
+          >
+            {HIGH_RISK_STUDENTS.map((student) => {
+              const isFlipped = flippedCardId === student.id;
+              const bgClass =
+                student.status === 'danger' ? 'bg-red-500' : 'bg-orange-400';
+              const shadowClass =
+                student.status === 'danger'
+                  ? 'shadow-red-200'
+                  : 'shadow-orange-200';
+
+              return (
+                <div
+                  key={student.id}
+                  onClick={() => toggleFlip(student.id)}
+                  className="relative w-[320px] h-[240px] shrink-0 cursor-pointer group perspective-1000"
+                  style={{ perspective: '1000px' }}
+                >
+                  <div
+                    className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
+                    style={{
+                      transformStyle: 'preserve-3d',
+                      transform: isFlipped
+                        ? 'rotateY(180deg)'
+                        : 'rotateY(0deg)',
+                    }}
+                  >
+                    {/* 앞면 */}
+                    <div
+                      className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] p-6 text-white shadow-xl ${shadowClass} ${bgClass} flex flex-col justify-between`}
+                      style={{ backfaceVisibility: 'hidden' }}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                          <Brain size={12} /> AI 분석
                         </div>
-                        <div className="flex items-center gap-2">
-                             {TAGS.map((tag) => <button key={tag} onClick={() => setSelectedTag(tag)}>#{tag}</button>)}
+                        <div className="text-3xl font-bold">
+                          {student.temp}°C
                         </div>
-                        <textarea value={recordContent} onChange={(e) => setRecordContent(e.target.value)} className="w-full h-40 p-5 bg-gray-50 border rounded-2xl" placeholder="학생의 특이사항이나 관찰 내용을 메모하세요..."></textarea>
+                      </div>
+                      <div className="text-center">
+                        <div className="w-20 h-20 mx-auto bg-white/90 rounded-full flex items-center justify-center mb-3 shadow-inner">
+                          <span className="text-3xl">😢</span>
+                        </div>
+                        <h4 className="text-xl font-bold">{student.name}</h4>
+                        <p className="text-sm opacity-90 mt-1 font-light">
+                          클릭하여 분석 상세 보기
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex justify-end gap-3 mt-6">
-                        <button onClick={() => setIsQuickRecordOpen(false)}>취소</button>
-                        <button onClick={handleSaveRecord}>기록 저장</button>
+                    {/* 뒷면 */}
+                    <div
+                      className="absolute inset-0 w-full h-full backface-hidden rounded-[24px] bg-white p-6 shadow-xl border border-gray-100 flex flex-col justify-between"
+                      style={{
+                        backfaceVisibility: 'hidden',
+                        transform: 'rotateY(180deg)',
+                      }}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-lg font-bold text-gray-800">
+                            {student.name} 학생
+                          </h4>
+                          <span
+                            className={`text-sm font-bold ${student.status === 'danger' ? 'text-red-500' : 'text-orange-500'}`}
+                          >
+                            {student.temp}°C
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {student.keywords.map((k) => (
+                            <span
+                              key={k}
+                              className="px-2 py-0.5 bg-gray-100 rounded text-xs text-gray-600"
+                            >
+                              #{k}
+                            </span>
+                          ))}
+                        </div>
+                        <p className="text-sm text-gray-600 leading-relaxed bg-gray-50 p-3 rounded-xl border border-gray-100">
+                          "{student.summary}"
+                        </p>
+                      </div>
+                      <button className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-bold hover:bg-black transition-colors flex items-center justify-center gap-2">
+                        <Search size={16} /> 학생 정보 보러가기
+                      </button>
                     </div>
+                  </div>
                 </div>
-            </div>
-        )}
-
-      {/* 상단 인사말 */}
-      <div className="flex justify-between items-end px-1">
-        <div><h1 className="text-2xl font-bold">안녕하세요, {classroom?.teacher?.username || ''} 선생님!</h1><p className="text-gray-500 mt-1">오늘도 아이들과 따뜻한 하루 보내세요.</p></div>
-        <div className="text-sm font-medium text-gray-500 bg-white px-4 py-2 rounded-full shadow-sm border">🕒 {formatDate(currentTime)}</div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* 동적 온도 위젯 */}
-        <div className={`md:col-span-8 ${theme.bg} rounded-3xl p-8 text-white shadow-xl ${theme.shadow}`}>
-          <h3 className="text-lg font-semibold">오늘의 우리 반 온도</h3>
-          <div className="mt-4 flex items-end gap-3"><span className="text-6xl font-bold">{dashboardData.classTemperature}°C</span><span className="mb-2 text-lg">{theme.status}</span></div>
-          <p className="mt-6 text-sm max-w-md">{theme.desc}</p>
-        </div>
-
-        {/* 빠른 기록 & 상담 */}
-        <div className="md:col-span-4 bg-white rounded-3xl p-6 shadow-sm border flex flex-col">
-          <h3 className="text-lg font-bold mb-4">빠른 업무</h3>
-          <div className="flex-1 grid grid-cols-2 gap-3">
-            <button onClick={() => setIsQuickRecordOpen(true)}>관찰 기록</button>
-            <button onClick={() => navigate('/teacher/counseling')}>상담 관리</button>
+              );
+            })}
           </div>
         </div>
 
-        {/* 학생 목록이 비어있을 경우 */}
-        {dashboardData.students.length === 0 ? (
-          <div className="md:col-span-12 text-center py-10 bg-white rounded-3xl shadow-sm border">
-            <User size={40} className="mx-auto text-gray-300 mb-2" />
-            <h3 className="font-bold text-lg">등록된 학생이 없습니다</h3>
-            <p className="text-sm text-gray-500">학생을 등록하고 온도 관리를 시작하세요.</p>
+        {/* 빠른 업무 */}
+        <div className="lg:col-span-4 flex flex-col gap-4 mt-10">
+          <button
+            onClick={() => setIsWriteNoticeOpen(true)}
+            className="flex-1 bg-white hover:bg-blue-50 rounded-[28px] p-6 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
+          >
+            <div className="text-left">
+              <h3 className="text-lg font-bold text-gray-800 group-hover:text-blue-600">
+                공지사항 작성
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                알림장/가정통신문 쓰기
+              </p>
+            </div>
+            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+              <PenLine size={24} />
+            </div>
+          </button>
+
+          {/* 이번주 공지사항 목록 버튼 */}
+          <button
+            onClick={() => setIsNoticeListOpen(true)}
+            className="flex-1 bg-white hover:bg-gray-50 rounded-[28px] p-6 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
+          >
+            <div className="text-left">
+              <h3 className="text-lg font-bold text-gray-800">
+                이번 주 공지사항
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">발송된 내역 확인하기</p>
+            </div>
+            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 group-hover:scale-110 transition-transform">
+              <List size={24} />
+            </div>
+          </button>
+        </div>
+
+        {/* 주간 일정 */}
+        <div className="lg:col-span-8 bg-white rounded-[32px] p-8 shadow-sm border border-gray-100 flex flex-col min-h-[400px]">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="bg-orange-100 p-2 rounded-lg text-orange-600">
+                <CalendarIcon size={24} />
+              </div>
+              <h3 className="text-xl font-bold text-gray-800">이번 주 일정</h3>
+            </div>
+            <button
+              onClick={() => setIsAddScheduleOpen(true)}
+              className="flex items-center gap-1 text-sm font-bold text-gray-500 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <Plus size={16} /> 일정 추가
+            </button>
           </div>
-        ) : (
-          <>
-            {/* 일정 영역 (데이터가 있을 때) */}
-            <div className="md:col-span-8 bg-white rounded-3xl p-6 shadow-sm border">
-                <h3 className="text-lg font-bold mb-6">오늘의 일정</h3>
-                {/* 일정 데이터 렌더링 (TODO) */}
+
+          <div className="flex justify-between items-start border-b border-gray-100 pb-6 mb-6">
+            {weekDates.map((item) => {
+              const isActive = selectedDate === item.date;
+              const hasEvent = MOCK_SCHEDULES[item.date]?.length > 0;
+              return (
+                <div
+                  key={item.date}
+                  onClick={() => handleDateClick(item.date)}
+                  className="flex flex-col items-center gap-2 cursor-pointer group flex-1"
+                >
+                  <span
+                    className={`text-sm font-medium ${isActive ? 'text-orange-500' : 'text-gray-400 group-hover:text-gray-600'}`}
+                  >
+                    {item.day}
+                  </span>
+                  <div
+                    className={`w-10 h-10 flex items-center justify-center rounded-full text-lg font-bold transition-all ${isActive ? 'bg-orange-500 text-white shadow-md shadow-orange-200 transform -translate-y-1' : 'bg-gray-50 text-gray-700 group-hover:bg-gray-100'}`}
+                  >
+                    {item.date}
+                  </div>
+                  <div
+                    className={`w-1.5 h-1.5 rounded-full transition-all ${hasEvent ? 'bg-blue-400' : 'bg-transparent'}`}
+                  ></div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto max-h-[250px] custom-scrollbar">
+            {currentScheduleList.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-gray-400 py-10">
+                <CalendarIcon size={40} className="mb-2 opacity-20" />
+                <p>등록된 일정이 없습니다.</p>
+              </div>
+            ) : (
+              currentScheduleList.map((schedule, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:border-blue-200 transition-colors cursor-pointer group"
+                >
+                  <div className="flex-shrink-0 text-center w-14 border-r border-gray-200 pr-4">
+                    <span className="block text-xs text-gray-500 font-medium">
+                      {parseInt(schedule.time.split(':')[0]) < 12 ? 'AM' : 'PM'}
+                    </span>
+                    <span className="block text-lg font-bold text-gray-800">
+                      {schedule.time}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${schedule.type === '행사' ? 'bg-blue-100 text-blue-600' : schedule.type === '수업' ? 'bg-green-100 text-green-600' : 'bg-gray-200 text-gray-600'}`}
+                      >
+                        {schedule.type}
+                      </span>
+                      <h4 className="font-bold text-gray-800 group-hover:text-blue-600 transition-colors">
+                        {schedule.title}
+                      </h4>
+                    </div>
+                    <p className="text-sm text-gray-500 truncate">
+                      {schedule.desc}
+                    </p>
+                  </div>
+                  <MoreHorizontal
+                    size={20}
+                    className="text-gray-300 group-hover:text-gray-500"
+                  />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* 오늘의 상담 */}
+        <div className="lg:col-span-4 bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 flex flex-col h-full">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-2">
+              <h3 className="text-xl font-bold text-gray-800">오늘의 상담</h3>
+              <span className="bg-red-100 text-red-500 text-xs font-bold px-2 py-0.5 rounded-full">
+                3
+              </span>
+            </div>
+            <button className="text-gray-400 hover:text-gray-600">
+              <ChevronRight size={20} />
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar">
+            {/* 상담 1 */}
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="text-center w-12 flex-shrink-0">
+                  <span className="block text-[10px] font-bold text-gray-400 mb-0.5">
+                    PM
+                  </span>
+                  <span className="block text-lg font-bold text-gray-800 leading-none">
+                    14:00
+                  </span>
+                </div>
+                <div className="w-[1px] h-8 bg-gray-200"></div>{' '}
+                {/* 세로 구분선 */}
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">
+                    김철수 학부모님
+                  </p>
+                  <p className="text-xs text-blue-500 flex items-center gap-1 mt-0.5">
+                    <Video size={11} /> 화상 상담
+                  </p>
+                </div>
+              </div>
+              <button className="bg-white border px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm">
+                준비
+              </button>
             </div>
 
-            {/* 기분 상태 (데이터가 있을 때) */}
-            <div className="md:col-span-4 bg-white rounded-3xl p-5 shadow-sm border flex flex-col">
-                <h3 className="text-base font-bold mb-4">아이들 기분 상태</h3>
-                {/* 기분 데이터 렌더링 (TODO) */}
+            {/* 상담 2 */}
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="text-center w-12 flex-shrink-0">
+                  <span className="block text-[10px] font-bold text-gray-400 mb-0.5">
+                    PM
+                  </span>
+                  <span className="block text-lg font-bold text-gray-800 leading-none">
+                    15:30
+                  </span>
+                </div>
+                <div className="w-[1px] h-8 bg-gray-200"></div>
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">
+                    이영희 학부모님
+                  </p>
+                  <p className="text-xs text-green-500 flex items-center gap-1 mt-0.5">
+                    <Clock size={11} /> 방문 상담
+                  </p>
+                </div>
+              </div>
+              <button className="bg-white border px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-green-50 hover:text-green-600 hover:border-green-200 transition-all shadow-sm">
+                준비
+              </button>
             </div>
-          </>
-        )}
+
+            {/* 상담 3 */}
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl hover:bg-gray-50 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className="text-center w-12 flex-shrink-0">
+                  <span className="block text-[10px] font-bold text-gray-400 mb-0.5">
+                    PM
+                  </span>
+                  <span className="block text-lg font-bold text-gray-800 leading-none">
+                    16:00
+                  </span>
+                </div>
+                <div className="w-[1px] h-8 bg-gray-200"></div>
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">
+                    박민수 학부모님
+                  </p>
+                  <p className="text-xs text-purple-500 flex items-center gap-1 mt-0.5">
+                    <Phone size={11} /> 전화 상담
+                  </p>
+                </div>
+              </div>
+              <button className="bg-white border px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200 transition-all shadow-sm">
+                준비
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* -------------------- 모달 영역 -------------------- */}
+
+      {/* 일정 추가 모달 */}
+      {isAddScheduleOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-md p-6 rounded-[24px] shadow-2xl">
+            <div className="flex justify-between items-center mb-5 border-b pb-3">
+              <h3 className="text-xl font-bold">
+                새 일정 추가 ({selectedDate}일)
+              </h3>
+              <button onClick={() => setIsAddScheduleOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">
+                  일정 제목
+                </label>
+                <input
+                  type="text"
+                  className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                  placeholder="예: 학부모 총회"
+                  value={newSchedule.title}
+                  onChange={(e) =>
+                    setNewSchedule({ ...newSchedule, title: e.target.value })
+                  }
+                />
+              </div>
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="block text-sm font-bold text-gray-700 mb-1">
+                    시간
+                  </label>
+                  <input
+                    type="time"
+                    className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                    value={newSchedule.time}
+                    onChange={(e) =>
+                      setNewSchedule({ ...newSchedule, time: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-bold text-gray-700 mb-1">
+                    분류
+                  </label>
+                  <select
+                    className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                    value={newSchedule.type}
+                    onChange={(e) =>
+                      setNewSchedule({ ...newSchedule, type: e.target.value })
+                    }
+                  >
+                    <option value="업무">업무</option>
+                    <option value="수업">수업</option>
+                    <option value="행사">행사</option>
+                    <option value="상담">상담</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 mt-8">
+              <button
+                onClick={() => setIsAddScheduleOpen(false)}
+                className="px-5 py-2.5 rounded-xl bg-gray-100 font-bold text-gray-600"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleAddSchedule}
+                className="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-bold hover:bg-orange-600"
+              >
+                추가하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 공지사항 작성 모달 */}
+      {isWriteNoticeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-xl p-8 rounded-[32px] shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center gap-2">
+                <PenLine className="text-blue-500" />
+                <h3 className="text-2xl font-bold text-gray-800">
+                  공지사항 작성
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsWriteNoticeOpen(false)}
+                className="p-2 hover:bg-gray-100 rounded-full"
+              >
+                <X />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <input
+                type="text"
+                placeholder="제목을 입력하세요"
+                className="w-full p-4 bg-gray-50 rounded-xl border focus:ring-2 focus:ring-blue-200 outline-none font-bold text-lg"
+              />
+              <textarea
+                className="w-full h-48 bg-gray-50 rounded-xl p-4 resize-none focus:outline-none focus:ring-2 focus:ring-blue-200"
+                placeholder="내용을 입력하세요..."
+              />
+              <div className="flex gap-2">
+                <label className="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
+                  <input type="checkbox" className="accent-blue-500 w-4 h-4" />{' '}
+                  중요 공지
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
+                  <input
+                    type="checkbox"
+                    className="accent-blue-500 w-4 h-4"
+                    defaultChecked
+                  />{' '}
+                  앱 푸시 알림 전송
+                </label>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-8">
+              <button
+                onClick={() => setIsWriteNoticeOpen(false)}
+                className="px-6 py-3 rounded-xl bg-gray-100 font-medium hover:bg-gray-200"
+              >
+                취소
+              </button>
+              <button
+                onClick={() => setIsWriteNoticeOpen(false)}
+                className="px-6 py-3 rounded-xl bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-lg shadow-blue-200"
+              >
+                작성 완료
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 이번주 공지사항 목록 모달 */}
+      {isNoticeListOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-lg p-8 rounded-[32px] shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <div className="flex items-center gap-2">
+                <List className="text-gray-800" />
+                <h3 className="text-2xl font-bold text-gray-800">
+                  이번 주 발송 내역
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsNoticeListOpen(false)}
+                className="p-2 hover:bg-gray-100 rounded-full"
+              >
+                <X />
+              </button>
+            </div>
+
+            <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
+              {MOCK_NOTICES.map((notice) => (
+                <div
+                  key={notice.id}
+                  className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
+                >
+                  <div className="flex justify-between items-start mb-1">
+                    <h4 className="font-bold text-gray-800">{notice.title}</h4>
+                    <span className="text-xs text-gray-400">{notice.date}</span>
+                  </div>
+                  <div className="flex items-center gap-4 text-sm text-gray-500">
+                    <span className="flex items-center gap-1">
+                      <FileText size={14} /> 가정통신문
+                    </span>
+                    <span className="flex items-center gap-1">
+                      👀 조회 {notice.views}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 pt-4 border-t flex justify-center">
+              <button
+                onClick={() => setIsNoticeListOpen(false)}
+                className="text-gray-500 hover:text-gray-800 font-medium"
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
