@@ -2,6 +2,7 @@ package com.ondo.ondoback.ocr.service;
 
 import com.ondo.ondoback.common.util.S3Uploader;
 import com.ondo.ondoback.ocr.dto.InferenceResult;
+import com.ondo.ondoback.ocr.dto.OcrDraftPayload;
 import com.ondo.ondoback.ocr.dto.OcrItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,17 @@ public class OcrFlowService {
         this.s3Uploader = s3Uploader;
     }
 
+    /**
+     * 기존 메서드: InferenceResult만 반환
+     */
     public InferenceResult analyzeImage(MultipartFile image) {
+        return analyzeImageWithMeta(image).getInference();
+    }
+
+    /**
+     * Draft 플로우용: 메타데이터(requestId, imageRef, ocrJsonRef) + InferenceResult 반환
+     */
+    public OcrDraftPayload analyzeImageWithMeta(MultipartFile image) {
         Path uploadDir = Paths.get(hostUploadDir).toAbsolutePath().normalize();
         Path outDir = Paths.get(hostOutDir).toAbsolutePath().normalize();
 
@@ -77,8 +88,16 @@ public class OcrFlowService {
         // 5) OCR items 파싱
         List<OcrItem> items = resultReader.readItems(resultJson);
 
-        // 6) GMS 문장복원+감정분석
-        return gmsClient.postprocess(items);
+        // 6) GMS 문장복원+감정분석 (무조건 호출)
+        InferenceResult inference = gmsClient.postprocess(items);
+
+        // 7) 메타 + InferenceResult 반환
+        return OcrDraftPayload.builder()
+                .requestId(requestId)
+                .imageRef(s3Key)  // S3 key
+                .ocrJsonRef(resultJson.toString())
+                .inference(inference)
+                .build();
     }
 
     private Set<String> listFileNames(Path dir) {

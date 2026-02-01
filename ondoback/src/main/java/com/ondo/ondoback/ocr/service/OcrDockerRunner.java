@@ -19,7 +19,13 @@ public class OcrDockerRunner {
     private String image;                  // e.g. ocr-infer:cu117
 
     @Value("${ocr.docker.mountHostDir}")
-    private String hostMountDir;           // 호스트의 runtime 절대 경로
+    private String hostMountDirRaw;        // 호스트의 runtime 경로 (상대/절대)
+
+    private String getHostMountDir() {
+        // 상대 경로면 절대 경로로 변환
+        java.nio.file.Path path = java.nio.file.Paths.get(hostMountDirRaw);
+        return path.toAbsolutePath().normalize().toString().replace("\\", "/");
+    }
 
     @Value("${ocr.docker.mountContainerDir}")
     private String containerMountDir;      // /input
@@ -66,7 +72,7 @@ public class OcrDockerRunner {
 
         // ✅ mount runtime -> /input (hostMountDir은 호스트의 절대 경로)
         cmd.add("-v");
-        cmd.add(hostMountDir + ":" + containerMountDir);
+        cmd.add(getHostMountDir() + ":" + containerMountDir);
 
         // image
         cmd.add(image);
