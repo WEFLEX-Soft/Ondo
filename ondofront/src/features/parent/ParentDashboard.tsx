@@ -74,12 +74,12 @@ const [futureSchedules, setFutureSchedules] = useState<any[]>([]);
         a.getDate() === b.getDate();
 
       // ✅ 오늘 일정
-      const todayItem = data.find(item =>
+      const todayItem = data.find((item: any) =>
         isSameDay(parseLocalDate(item.scheduledAt), today)
       );
 
       // ✅ 이후 일정
-      const futureItems = data.filter(item => {
+      const futureItems = data.filter((item: any) => {
         const d = parseLocalDate(item.scheduledAt);
         d.setHours(0, 0, 0, 0);
         return d.getTime() > today.getTime();
