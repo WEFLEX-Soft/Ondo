@@ -2,6 +2,7 @@ package com.ondo.ondoback.service;
 
 import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback._global.common.util.S3Uploader;
+import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
 import com.ondo.ondoback.domain.Meeting;
 import com.ondo.ondoback.dto.response.MeetingResponse;
@@ -67,7 +68,7 @@ public class MeetingServiceImpl implements MeetingService {
     @Override
     public void saveParentRecording(Long meetingId, MultipartFile file) {
         Meeting meeting = meetingRepository.findById(meetingId)
-                .orElseThrow(() -> new IllegalArgumentException("상담 기록이 존재하지 않습니다"));
+                .orElseThrow(() -> new NotFoundException("상담 기록이 존재하지 않습니다"));
 
         String originalName = file.getOriginalFilename();
         String datePath = LocalDate.now()
@@ -85,7 +86,7 @@ public class MeetingServiceImpl implements MeetingService {
     public ApiResponse<MeetingResponse> findById(Long id) {
         Meeting meeting = meetingRepository.findById(id).orElse(null);
         if (meeting == null) {
-            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+            throw new NotFoundException("상담 기록이 존재하지 않습니다");
         }
         return ApiResponse.ok(MeetingResponse.from(meeting));
     }
@@ -186,7 +187,7 @@ public class MeetingServiceImpl implements MeetingService {
     @Override
     public ApiResponse<Void> deleteById(Long id) {
         if (!meetingRepository.existsById(id)) {
-            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+            throw new NotFoundException("상담 기록이 존재하지 않습니다");
         }
         meetingRepository.deleteById(id);
         return ApiResponse.ok(null);

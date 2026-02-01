@@ -1,6 +1,8 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback._global.ApiResponse;
+import com.ondo.ondoback._global.exception.ForbiddenException;
+import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
 import com.ondo.ondoback.domain.SelfIntroAnswer;
@@ -283,7 +285,7 @@ public class SelfIntroServiceImpl implements SelfIntroService {
     ) {
         // 권한: 교사 본인 반인지
         if (!classroomRepository.existsByIdAndTeacher_Id(classroomId, teacherId)) {
-            return ApiResponse.fail("담당 반이 없거나 권한이 없습니다.");
+            throw new NotFoundException("담당 반이 없거나, 권한이 업습니다.");
         }
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
@@ -300,14 +302,14 @@ public class SelfIntroServiceImpl implements SelfIntroService {
     public ApiResponse<SelfIntroTemplateResponse> getTemplateDetail(Long teacherId, Long templateId) {
 
         if (!templateRepository.existsByIdAndClassroomTeacherId(templateId, teacherId)) {
-            return ApiResponse.fail("템플릿 접근 권한이 없습니다.");
+            throw new ForbiddenException("템플릿 접근 권한이 없습니다.");
         }
 
         SelfIntroTemplate t = templateRepository.findByIdFetchFields(templateId)
                 .orElse(null);
 
         if (t == null) {
-            return ApiResponse.fail("템플릿을 찾을 수 없습니다.");
+            throw new NotFoundException("템플릿을 찾을 수 없습니다.");
         }
 
         SelfIntroTemplateResponse res = SelfIntroTemplateResponse.from(t);

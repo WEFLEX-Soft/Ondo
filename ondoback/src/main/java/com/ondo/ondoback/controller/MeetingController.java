@@ -24,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @CrossOrigin(origins = "*")
 @RestController
@@ -125,26 +124,8 @@ public class MeetingController {
             @RequestBody MeetingTokenRequest req,
             @AuthenticationPrincipal CustomUserDetails user
     ) {
-        String role = "DEFAULT";
+        String role = user.getMemberRole().toString().substring(5);
         Long myId = user.getMemberId();
-        if (classroomRepository.existsByYearAndTeacher_IdAndId(2026, myId, req.getClassroomId())) {
-            role = "TEACHER";
-        } else if (studentRepository.findByMemberIdAndClassroomId(myId, req.getClassroomId()).isPresent()) {
-            role = "STUDENT";
-        } else {
-            List<Member> children = familyRelationRepository.findChildrenByParentId(myId);
-            System.out.println("##### myId: " + myId + ", children size: " + children.size());
-            for (Member c : children) {
-                System.out.println("##### child id: " + c.getId());
-                Optional<Long> classroomId = studentRepository.findClassroomIdByMemberId(c.getId());
-                System.out.println("##### classroomId: " + classroomId + ", req classroomId: " + req.getClassroomId());
-                if (classroomId.isPresent() && classroomId.get().equals(req.getClassroomId())) {
-                    role = "PARENT";
-                    break;
-                }
-            }
-            System.out.println("##### final role: " + role);
-        }
 
         String meetingToken = meetingService.createToken(
                 myId,

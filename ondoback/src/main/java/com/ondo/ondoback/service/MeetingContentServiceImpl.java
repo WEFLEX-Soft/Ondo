@@ -1,6 +1,7 @@
 package com.ondo.ondoback.service;
 
 import com.ondo.ondoback._global.ApiResponse;
+import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.domain.Meeting;
 import com.ondo.ondoback.domain.MeetingContent;
 import com.ondo.ondoback.dto.request.MeetingContentRequest;
@@ -27,7 +28,7 @@ public class MeetingContentServiceImpl implements MeetingContentService {
     public ApiResponse<MeetingContentResponse> save(MeetingContentRequest request) {
         Meeting meeting = meetingRepository.findById(request.getMeetingId()).orElse(null);
         if (meeting == null) {
-            return ApiResponse.fail("상담 기록이 존재하지 않습니다");
+            throw new NotFoundException("상담 기록이 존재하지 않습니다");
         }
 
         MeetingContent content = MeetingContent.of(
@@ -45,7 +46,7 @@ public class MeetingContentServiceImpl implements MeetingContentService {
     public ApiResponse<MeetingContentResponse> findByMeetingId(Long meetingId) {
         MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
         if (content == null) {
-            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+            throw new NotFoundException("상담 내용이 존재하지 않습니다");
         }
         return ApiResponse.ok(MeetingContentResponse.from(content));
     }
@@ -54,7 +55,7 @@ public class MeetingContentServiceImpl implements MeetingContentService {
     public ApiResponse<MeetingContentResponse> updateAiSummary(Long meetingId, String aiSummary) {
         MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
         if (content == null) {
-            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+            throw new NotFoundException("상담 내용이 존재하지 않습니다");
         }
 
         content.updateAiSummary(aiSummary);
@@ -65,7 +66,7 @@ public class MeetingContentServiceImpl implements MeetingContentService {
     public ApiResponse<Void> deleteByMeetingId(Long meetingId) {
         MeetingContent content = meetingContentRepository.findByMeetingId(meetingId).orElse(null);
         if (content == null) {
-            return ApiResponse.fail("상담 내용이 존재하지 않습니다");
+            throw new NotFoundException("상담 내용이 존재하지 않습니다");
         }
         meetingContentRepository.delete(content);
         return ApiResponse.ok(null);
