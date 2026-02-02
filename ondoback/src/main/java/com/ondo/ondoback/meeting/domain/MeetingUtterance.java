@@ -1,5 +1,6 @@
 package com.ondo.ondoback.meeting.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ondo.ondoback._global.common.entity.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -12,6 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MeetingUtterance extends BaseTimeEntity {
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
