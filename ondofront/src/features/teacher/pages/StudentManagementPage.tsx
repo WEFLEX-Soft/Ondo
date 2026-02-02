@@ -498,10 +498,18 @@ export default function StudentManagementPage() {
                 <div className="w-48 bg-gray-50 border-r border-gray-100 flex flex-col items-center justify-center p-6 shrink-0">
                   {/* 증명사진 비율 */}
                   <div className="w-28 h-36 bg-white rounded-md flex items-center justify-center text-gray-300 border border-gray-200 shadow-sm mb-3 overflow-hidden relative">
-                    <User
-                      size={60}
-                      className="absolute bottom-0 text-gray-200"
-                    />
+                    {selectedStudent?.profileImageUrl ? (
+                      <img
+                        src={selectedStudent.profileImageUrl}
+                        alt={selectedStudent.studentName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User
+                        size={60}
+                        className="absolute bottom-0 text-gray-200"
+                      />
+                    )}
                   </div>
                   <h2 className="text-lg font-bold text-gray-900">
                     {selectedStudent?.studentName}
