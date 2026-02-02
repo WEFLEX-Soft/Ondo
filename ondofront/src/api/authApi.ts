@@ -71,9 +71,9 @@ export const authApi = {
   },
 
   // 토큰 재발급 요청
-  reissue: async (refreshToken: string) => {
-    const response = await apiClient.post('/auth/reissue', { refreshToken });
-    return response.data;
+  reissue: async () => {
+    const response = await apiClient.post('/auth/reissue');
+    return response.data.data;
   },
 
   // 내 정보 조회
