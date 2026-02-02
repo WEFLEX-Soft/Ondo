@@ -7,7 +7,7 @@ public enum MeetingCategory {
     학습, 생활, 가정, 친구, 진로, 민원;
 
     public static MeetingCategory from(String value) {
-        if (value == null) return null;
+        if (value == null || value.trim().isEmpty()) return null;
         return MeetingCategory.valueOf(value.trim());
     }
 }

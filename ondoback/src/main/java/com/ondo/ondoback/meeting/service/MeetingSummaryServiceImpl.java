@@ -6,7 +6,7 @@ import com.ondo.ondoback.meeting.domain.MeetingUtterance;
 import com.ondo.ondoback.meeting.domain.enums.MeetingCategory;
 import com.ondo.ondoback.meeting.dto.response.AiSummaryResponse;
 import com.ondo.ondoback.meeting.repository.MeetingContentRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -70,11 +70,23 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
             // 4️⃣ AI 호출
             String prompt = buildPrompt(sb.toString());
             String response = callGmsApi(prompt);
+            log.info("AI 응답 원본 (meetingId={}): {}", meetingId, response);
 
-            // 5️⃣ JSON → DTO 파싱
+            // 5️⃣ JSON → DTO 파싱 (마크다운 코드블록 제거)
+            String jsonResponse = response.trim();
+            if (jsonResponse.startsWith("```json")) {
+                jsonResponse = jsonResponse.substring(7);
+            } else if (jsonResponse.startsWith("```")) {
+                jsonResponse = jsonResponse.substring(3);
+            }
+            if (jsonResponse.endsWith("```")) {
+                jsonResponse = jsonResponse.substring(0, jsonResponse.length() - 3);
+            }
+            jsonResponse = jsonResponse.trim();
+
             ObjectMapper objectMapper = new ObjectMapper();
             AiSummaryResponse aiSummary =
-                    objectMapper.readValue(response, AiSummaryResponse.class);
+                    objectMapper.readValue(jsonResponse, AiSummaryResponse.class);
 
             // 6️⃣ 기존 엔티티 UPDATE (🔥 INSERT 절대 아님)
             meetingContent.updateAiSummary(

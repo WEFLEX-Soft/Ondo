@@ -25,14 +25,18 @@ import {
 import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
-import { useUiStore } from '@/stores/uiStore';
 
 // --- 타입 정의 ---
-interface Student {
-  id: number;
-  email: string;
+interface StudentDashboardInfo {
+  classroomId: number;
+  teacherId: number;
+  teacherUsername: string;
+  classroomName: string;
+  year: number;
+  description: string;
+  studentName: string;
   studentNumber: number;
-  name: string;
+  gender: string; // "MALE" | "FEMALE"
 }
 
 type DiaryMood = 'good' | 'neutral' | 'bad';
@@ -46,9 +50,8 @@ const moodMapping = {
 
 // --- 컴포넌트 ---
 export default function StudentDashboard() {
-  const { currentClassId } = useAuthStore();
-  const { setPageBgClass } = useUiStore();
-  const [student, setStudent] = useState<Student | null>(null);
+  const { currentClassId, setCurrentClassId } = useAuthStore();
+  const [studentInfo, setStudentInfo] = useState<StudentDashboardInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -78,22 +81,29 @@ export default function StudentDashboard() {
   const pageBgColor = diaryData.mood ? moodStyles[diaryData.mood] : 'bg-gray-50';
 
   useEffect(() => {
-    setPageBgClass(pageBgColor);
-    return () => setPageBgClass('bg-gray-50');
-  }, [pageBgColor, setPageBgClass]);
+    // Note: useUiStore is no longer imported because setPageBgClass isn't used after the nav overhaul.
+    // If global page background control is still needed, re-import useUiStore and use setPageBgClass.
+    // For now, we'll assume the styling is handled by the main container of this component.
+  }, [pageBgColor]); // Removed setPageBgClass from dependencies
 
   // --- 데이터 로딩 ---
   useEffect(() => {
-    if (!currentClassId) {
-      setError('현재 반 ID를 찾을 수 없습니다. 메인 페이지에서 반을 선택해주세요.');
-      setIsLoading(false);
-      return;
-    }
-    apiClient.get(`/students/${currentClassId}/me`)
-      .then(res => setStudent(res.data.data))
-      .catch(() => setError('데이터를 불러오는 중 오류가 발생했습니다.'))
-      .finally(() => setIsLoading(false));
-  }, [currentClassId]);
+    const fetchDashboardData = async () => {
+      try {
+        const response = await apiClient.get('/dashboard/student');
+        const data = response.data.data;
+        setStudentInfo(data);
+        setCurrentClassId(data.classroomId); // 응답에서 받은 classroomId를 스토어에 저장
+
+      } catch (err) {
+        console.error("학생 대시보드 정보 조회 실패:", err);
+        setError('학생 정보를 불러오는 중 오류가 발생했습니다.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchDashboardData();
+  }, [setCurrentClassId]); // setCurrentClassId를 의존성 배열에 추가
 
   // --- 핸들러 ---
   const handleReset = () => {
@@ -117,6 +127,11 @@ export default function StudentDashboard() {
     let payload = {};
     const writtenDate = new Date().toISOString().split('T')[0];
 
+    if (!currentClassId) {
+      alert('반 정보가 없어 일기를 제출할 수 없습니다. 다시 로그인해주세요.');
+      return;
+    }
+
     if (diaryStep === 'freeform') {
       if (!diaryData.content) {
         alert('일기 내용을 입력해주세요!');
@@ -128,25 +143,26 @@ export default function StudentDashboard() {
         writtenDate,
       };
     } else {
-      // 가이드 질문 형식
       if (!diaryData.q1_topic || !diaryData.q2_choice) {
         alert('모든 질문에 답해주세요!');
         return;
       }
-      // TODO: 백엔드 DiaryCreateRequest DTO를 아래 구조에 맞게 수정해야 합니다.
-      // q3_detail은 선택사항이 됩니다.
+      // 사용자 요청에 따라 content 문자열을 구성
+      let fullContent = `[주제: ${diaryData.q1_topic}] [세부 감정: ${diaryData.q2_choice}]`;
+      if (diaryData.q3_detail.trim()) {
+        fullContent += ` ${diaryData.q3_detail}`;
+      }
+
       payload = {
         mood: moodMapping[diaryData.mood as DiaryMood],
-        q1_topic: diaryData.q1_topic,
-        q2_choice: diaryData.q2_choice,
-        q3_detail: diaryData.q3_detail, // 비어있을 수 있음
+        content: fullContent, // 결합된 문자열을 content 필드로 전송
         writtenDate,
       };
     }
 
     setIsLoading(true);
     try {
-      await apiClient.post(`/students/${currentClassId}/me/diary`, payload);
+      await apiClient.post(`/diaries/me/${currentClassId}`, payload);
       setShowSuccess(true);
       setTimeout(() => {
         setShowSuccess(false);
@@ -205,9 +221,9 @@ export default function StudentDashboard() {
         )}
 
         {/* 1단계: 기분 선택 */}
-        {diaryStep === 'mood' && (
+        {diaryStep === 'mood' && studentInfo && (
           <MoodStep 
-            studentName={student?.name.slice(1,3) || ""} 
+            studentName={studentInfo.studentName} 
             onSelect={(mood) => {
               setDiaryData(prev => ({...prev, mood}));
               setDiaryStep('choice');
@@ -271,13 +287,7 @@ export default function StudentDashboard() {
 
 // --- 각 단계별 컴포넌트 ---
 
-interface StepContainerProps {
-  children: React.ReactNode;
-  title: React.ReactNode;
-  subtitle?: React.ReactNode; // subtitle은 선택 사항
-}
-
-const StepContainer = ({ children, title, subtitle }: StepContainerProps) => (
+const StepContainer = ({ children, title, subtitle }) => (
   <div className="w-full space-y-10 animate-in fade-in zoom-in-95">
     <div className='space-y-4'>
        <h2 className="text-4xl md:text-5xl font-bold text-gray-800">{title}</h2>
@@ -356,7 +366,7 @@ const Question2ChoicesStep = ({ topic, onSelect }: { topic: string, onSelect: (c
   const currentChoices = topicChoices[topic] || topicChoices['기타'];
 
   return (
-    <StepContainer title={`'${topic}'(은)는 어땠어?`}>
+    <StepContainer title={<>'{topic}'(은)는 어땠어?</>}>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         {currentChoices.map(choice => (
           <button key={choice} onClick={() => onSelect(choice)} className="p-8 rounded-2xl flex flex-col items-center justify-center gap-4 bg-white/60 backdrop-blur-sm transition-all transform hover:scale-105 hover:bg-white shadow-lg text-center">
@@ -374,14 +384,14 @@ const Question3FreetextStep = ({ topic, choice, detail, setDetail, onSubmit }: {
   const [isWriting, setIsWriting] = useState(false);
 
   const detailPrompts: Record<string, string> = {
-    '공부': `어떤 공부였는지 더 이야기해줄래?`,
-    '친구': `어떤 친구와 무슨 일이 있었는지 더 이야기해줄래?`,
-    '놀이': `무엇을 하고 놀았는지 좀 더 자세히 말해줄래?`,
-    '컨디션': `오늘 컨디션과 관련해서 어떤 일들이 있었는지 말해줄래?`,
-    '급식': `어떤 메뉴가 특히 기억에 남는지 더 이야기해줄래?`,
-    '실수': `괜찮아. 어떤 실수였는지 자세히 이야기해줄 수 있어?`,
-    '기타': `어떤 일이었는지 더 자세히 이야기해줄래?`,
-    'default': `더 자세한 이야기를 들려줘.`,
+    '공부': `"${choice}" 했다고? 어떤 공부였는지 더 이야기해줄래?`,
+    '친구': `"${choice}"! 어떤 친구와 무슨 일이 있었는지 더 이야기해줄래?`,
+    '놀이': `"${choice}"! 무엇을 하고 놀았는지 좀 더 자세히 말해줄래?`,
+    '컨디션': `"${choice}"! 오늘 컨디션과 관련해서 어떤 일들이 있었는지 말해줄래?`,
+    '급식': `"${choice}"! 어떤 메뉴가 특히 기억에 남는지 더 이야기해줄래?`,
+    '실수': `"${choice}" 구나. 괜찮아. 어떤 실수였는지 자세히 이야기해줄 수 있어?`,
+    '기타': `"${choice}"! 어떤 일이었는지 더 자세히 이야기해줄래?`,
+    'default': `"${choice}"! 더 자세한 이야기를 들려줘.`,
   };
 
   return (
