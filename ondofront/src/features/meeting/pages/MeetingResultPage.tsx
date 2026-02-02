@@ -39,8 +39,8 @@ export const MeetingResultPage = () => {
             try {
                 // 여러 API를 동시에 호출
                 const [contentResponse, logResponse] = await Promise.all([
-                    apiClient.get<MeetingContent>(`/api/meeting-content/${meetingId}`),
-                    apiClient.get<MeetingLog>(`/api/meeting-log/${meetingId}`)
+                    apiClient.get<MeetingContent>(`/meeting-content/${meetingId}`, { baseURL: '/api' }),
+                    apiClient.get<MeetingLog>(`/meeting/log/${meetingId}`, { baseURL: '/api' })
                 ]);
 
                 setContent(contentResponse.data);
@@ -70,7 +70,7 @@ export const MeetingResultPage = () => {
         
         try {
             // 상담일지 저장 (PUT 사용, 없으면 생성, 있으면 수정)
-            await apiClient.put(`/api/meeting-log/${meetingId}`, { log });
+            await apiClient.put(`/meeting/log/${meetingId}`, { log }, { baseURL: '/api' });
             alert("상담일지가 성공적으로 저장되었습니다.");
             // 저장 후 특정 페이지로 이동하는 로직 추가 가능 (예: history.push('/teacher/dashboard'))
         } catch (err) {
