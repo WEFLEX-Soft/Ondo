@@ -17,10 +17,6 @@ public class MeetingContent extends BaseTimeEntity {
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
 
-//    @Lob
-//    @Column(columnDefinition = "LONGTEXT")
-//    private String aiSummary;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "first_category")
     private MeetingCategory firstCategory;

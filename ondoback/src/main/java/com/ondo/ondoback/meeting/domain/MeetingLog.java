@@ -17,10 +17,6 @@ import lombok.NoArgsConstructor;
 )
 public class MeetingLog extends BaseTimeEntity {
 
-//    @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
-//    private Long meetingLogId;
-
     @OneToOne(fetch = FetchType.LAZY) // 1개만 존재
     @JoinColumn(name = "meeting_id", nullable = false)
     private Meeting meeting;
