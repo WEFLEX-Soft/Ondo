@@ -103,7 +103,7 @@ const MeetingPage = () => {
                 return;
             }
             try {
-                const response = await apiClient.get(`/teacher/${selectedClassroomId}/students`);
+                const response = await apiClient.get(`/classrooms/${selectedClassroomId}/students`);
                 const studentList = response.data?.data || [];
                 setStudents(studentList);
 
