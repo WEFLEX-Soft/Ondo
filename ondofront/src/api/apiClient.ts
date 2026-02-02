@@ -49,22 +49,20 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // 401 에러이고, 아직 재시도하지 않은 요청이라면 (!originalRequest._retry)
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true; // 무한 루프 방지용 플래그
+    // 401 에러이고, 재발급이 필요한 경우 (!originalRequest._retry 체크로 무한 루프 방지)
+    if (
+      error.response?.status === 401 &&
+      error.response?.data?.data?.isReissueRequired &&
+      !originalRequest._retry
+    ) {
+      originalRequest._retry = true;
 
       try {
-        // 스토어에서 리프레시 토큰 가져오기
-        const { refreshToken, setTokens, logout } = useAuthStore.getState();
+        const { setTokens } = useAuthStore.getState();
 
-        if (!refreshToken) {
-          // 리프레시 토큰도 없으면 진짜 로그아웃
-          throw new Error('No refresh token');
-        }
-
-        // 백엔드에 재발급 요청 (/auth/reissue)
+        // 백엔드에 재발급 요청 (/auth/reissue) - 쿠키에서 refresh token 읽음
         const { accessToken: newAccess, refreshToken: newRefresh } =
-          await authApi.reissue(refreshToken);
+          await authApi.reissue();
 
         // 새 토큰으로 스토어 업데이트
         setTokens(newAccess, newRefresh);
