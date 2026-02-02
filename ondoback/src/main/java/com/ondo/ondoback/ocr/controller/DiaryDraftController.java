@@ -10,7 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/diaries")
+@RequestMapping("/api/v1/ocr/diaries")
 public class DiaryDraftController {
 
     private final DiaryDraftService diaryDraftService;
@@ -33,11 +33,11 @@ public class DiaryDraftController {
 
     /**
      * Diary 확정 저장: DiaryDraft -> Diary
-     *
+     * <p>
      * - needsReview=false: finalContent 없이 호출 가능 (자동 저장)
      * - needsReview=true: finalContent 필수 (교사 수정 후 저장)
      *
-     * @param draftId 초안 ID
+     * @param draftId      초안 ID
      * @param finalContent 교사 수정 내용 (선택)
      * @return 생성된 Diary ID
      */
