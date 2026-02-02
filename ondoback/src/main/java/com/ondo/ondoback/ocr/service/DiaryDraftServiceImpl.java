@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ondo.ondoback.diary.service.AiEmotionService;
+
 import java.time.LocalDate;
 
 @Slf4j
@@ -31,6 +33,7 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
     private final DiaryDraftRepository draftRepository;
     private final DiaryRepository diaryRepository;
     private final S3Uploader s3Uploader;
+    private final AiEmotionService aiEmotionService;
 
     @Value("${diary.autoSaveThreshold:0.80}")
     private double autoSaveThreshold;
@@ -112,16 +115,14 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
 
         LocalDate writtenDate = LocalDate.now();
 
-        // AI 감정 분석 결과를 mood로 사용 (OCR 일기는 학생 선택 없음)
-        Mood aiEmotion = mapSentimentToMood(draft.getSentiment());
+//        // AI 감정 분석 결과를 mood로 사용 (OCR 일기는 학생 선택 없음)
+//        Mood aiEmotion = mapSentimentToMood(draft.getSentiment());
 
         // Diary 생성 (mood = AI 분석 결과)
-        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, aiEmotion);
+        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, Mood.NONE);
 
-        // AI 감정 분석 결과도 별도 저장
-        if (aiEmotion != null) {
-            diary.updateAiAnalysis(aiEmotion, null);
-        }
+
+        aiEmotionService.analyzeDiaryEmotion(diary);
 
         diaryRepository.save(diary);
 
