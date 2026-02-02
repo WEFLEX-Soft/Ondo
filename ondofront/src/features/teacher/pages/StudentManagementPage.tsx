@@ -192,9 +192,9 @@ export default function StudentManagementPage() {
       const { getStudentDiaries } = await import('@/api/diaryApi');
       const result = await getStudentDiaries(studentId);
       // API 응답을 UI 형식으로 변환
-      const formattedDiaries = result.diaries.map((d) => ({
-        id: d.id,
-        date: d.diaryDate,
+      const formattedDiaries = result.map((d) => ({
+        id: d.diaryId,
+        date: d.writtenDate,
         mood: d.mood,
         title: '', // 제목은 content 첫 줄에서 추출하거나 비워둠
         content: d.content,
@@ -402,7 +402,7 @@ export default function StudentManagementPage() {
                   >
                     {student.studentNumber}
                   </div>
-                  <span className="text-sm">{student.name}</span>
+                  <span className="text-sm">{student.studentName}</span>
                 </div>
               </button>
             ),
@@ -504,7 +504,7 @@ export default function StudentManagementPage() {
                     />
                   </div>
                   <h2 className="text-lg font-bold text-gray-900">
-                    {selectedStudent?.name}
+                    {selectedStudent?.studentName}
                   </h2>
                   <div className="mt-1 flex gap-1">
                     <span className="px-2 py-0.5 bg-white border border-gray-200 text-gray-500 text-[10px] font-bold rounded">
@@ -862,7 +862,7 @@ export default function StudentManagementPage() {
                     <span className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-full">
                       상담상세
                     </span>
-                    {selectedStudent?.name} 학생 상담 기록
+                    {selectedStudent?.studentName} 학생 상담 기록
                   </h2>
                 </div>
                 <div className="flex-1 flex items-center justify-center text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">

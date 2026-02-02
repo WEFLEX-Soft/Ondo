@@ -1,42 +1,33 @@
 import { apiClient } from './apiClient';
 
-// 학생 요약 타입
+// 학생 요약 타입 (백엔드 SimpleStudentResponse와 일치)
 export interface StudentSummary {
   studentId: number;
-  memberId: number | null;
-  name: string;
   studentNumber: number;
-  gender: 'MALE' | 'FEMALE';
+  studentName: string;
 }
 
 // 학급의 학생 목록 조회
 export const getStudentsInClass = async (classroomId: number): Promise<StudentSummary[]> => {
-  const response = await apiClient.get(`/teacher/${classroomId}/students`);
+  const response = await apiClient.get(`/classrooms/${classroomId}/students`);
   return response.data.data;
 };
 
-// 일기 아이템 타입
+// 일기 아이템 타입 (백엔드 DiaryResponse와 일치)
 export interface DiaryItem {
-  id: number;
+  diaryId: number;
+  studentId: number;
+  classroomId: number;
   content: string;
-  diaryDate: string;
+  writtenDate: string;
   mood: 'HAPPY' | 'NORMAL' | 'SAD' | null;
   aiEmotion: 'HAPPY' | 'NORMAL' | 'SAD' | null;
   aiAnalysis: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// 일기 목록 응답 타입
-export interface DiariesResponse {
-  id: number;
-  name: string;
-  diaries: DiaryItem[];
 }
 
 // 학생의 일기 목록 조회 (교사용)
-export const getStudentDiaries = async (studentId: number): Promise<DiariesResponse> => {
-  const response = await apiClient.get(`/teacher/${studentId}/diary`);
+export const getStudentDiaries = async (studentId: number): Promise<DiaryItem[]> => {
+  const response = await apiClient.get(`/diaries/${studentId}`);
   return response.data.data;
 };
 
