@@ -64,8 +64,10 @@ public class MeetingServiceImpl implements MeetingService {
         s3Uploader.upload(file, s3Key);
 
         // DB에 메타데이터 저장
-        Member student = memberRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("학생 미팅 없음"));
+        // studentId는 Student 테이블의 ID이므로, Student를 먼저 조회 후 Member를 가져옴
+        Student studentEntity = studentRepo.findById(studentId)
+                .orElseThrow(() -> new IllegalArgumentException("학생을 찾을 수 없습니다: " + studentId));
+        Member student = studentEntity.getMember();
 
         Member parent = memberRepository.findById(parentId)
                 .orElseThrow(() -> new IllegalArgumentException("부모 미팅 없음"));
