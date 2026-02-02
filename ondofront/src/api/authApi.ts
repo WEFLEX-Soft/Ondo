@@ -75,4 +75,16 @@ export const authApi = {
     const response = await apiClient.post('/auth/reissue', { refreshToken });
     return response.data;
   },
+
+  // 내 정보 조회
+  getMe: async () => {
+    const response = await apiClient.get('/members/me');
+    return response.data.data; // { email, username, ... }
+  },
+
+  // 내 역할 조회
+  getRole: async () => {
+    const response = await apiClient.get('/members/me/role');
+    return response.data.data; // { role: "..." }
+  },
 };
