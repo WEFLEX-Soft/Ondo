@@ -17,7 +17,8 @@ public class OcrResultReader {
     public List<OcrItem> readItems(Path jsonPath) {
         try {
             String s = Files.readString(jsonPath);
-            return om.readValue(s, new TypeReference<List<OcrItem>>() {});
+            return om.readValue(s, new TypeReference<List<OcrItem>>() {
+            });
         } catch (Exception e) {
             throw new RuntimeException("OCR json read failed: " + jsonPath, e);
         }
