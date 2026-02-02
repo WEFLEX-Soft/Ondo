@@ -125,6 +125,79 @@ const MeetingPage = () => {
         fetchStudents();
     }, [selectedClassroomId, user?.role]);
 
+    // 선생님: 학생 선택 시 학생 정보 & 이전 상담 기록 가져오기
+    useEffect(() => {
+        if (isParentRoute || !selectedStudentId) return;
+
+        const fetchStudentData = async () => {
+            try {
+                // 학생 기본 정보 (학생 목록에서 이름 가져오기)
+                const student = students.find(s => s.studentId.toString() === selectedStudentId);
+                if (student) {
+                    setStudentInfo({
+                        name: student.name,
+                        studentNumber: 0, // TODO: API에서 가져오기
+                    });
+                }
+
+                // 이전 상담 기록 조회
+                try {
+                    const meetingsRes = await apiClient.get('/meeting', {
+                        params: { studentId: Number(selectedStudentId) },
+                        baseURL: '/api'
+                    });
+                    const meetingsList = meetingsRes.data?.data || [];
+
+                    // 각 상담의 AI 요약 조회
+                    const formattedMeetings = await Promise.all(
+                        meetingsList.slice(0, 5).map(async (m: any) => {
+                            try {
+                                const contentRes = await apiClient.get(`/meeting-content/${m.id}`, { baseURL: '/api' });
+                                const content = contentRes.data?.data;
+                                return {
+                                    id: m.id,
+                                    date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
+                                    category: content?.firstCategory || '상담',
+                                    summary: content?.firstSummary || m.memo || '(요약 없음)'
+                                };
+                            } catch {
+                                return {
+                                    id: m.id,
+                                    date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
+                                    category: '상담',
+                                    summary: m.memo || '(요약 없음)'
+                                };
+                            }
+                        })
+                    );
+                    setPreviousMeetings(formattedMeetings);
+                } catch (error) {
+                    console.error("이전 상담 기록 조회 실패:", error);
+                    setPreviousMeetings([]);
+                }
+
+                // 자기소개서 (TODO: 실제 API 연동)
+                setIntroItems([
+                    { id: 1, question: '좋아하는 음식은?', answer: '치킨, 피자', checked: false },
+                    { id: 2, question: '나의 장점은?', answer: '달리기를 잘하고 친구 이야기를 잘 들어줍니다.', checked: false },
+                    { id: 3, question: '올해 목표는?', answer: '줄넘기 2단 뛰기 10개 성공하기!', checked: false },
+                    { id: 4, question: '선생님께 한마디', answer: '재미있는 체육 시간 많이 만들어주세요.', checked: false },
+                ]);
+
+                // AI 추천 (TODO: 실제 AI 분석 연동)
+                setAiRecommendations([
+                    '최근 일기에서 친구관계 고민이 감지되었습니다.',
+                    '지난 상담 이후 학습 습관 변화를 확인해보세요.',
+                ]);
+
+            } catch (error) {
+                console.error("학생 정보 조회 실패:", error);
+            }
+        };
+
+        fetchStudentData();
+    }, [selectedStudentId, students, isParentRoute]);
+
     // 1. 화상 채팅 핵심 객체들
     const [room, setRoom] = useState<Room | undefined>(undefined);
     const [localTrack, setLocalTrack] = useState<LocalVideoTrack | undefined>(undefined);
@@ -150,6 +223,28 @@ const MeetingPage = () => {
 
     // 5. 상담 메모
     const [memo, setMemo] = useState("");
+
+    // 6. 학생 정보 (새로 추가)
+    const [studentInfo, setStudentInfo] = useState<{
+        name: string;
+        studentNumber: number;
+        birth?: string;
+        phone?: string;
+        allergy?: string;
+    } | undefined>(undefined);
+    const [previousMeetings, setPreviousMeetings] = useState<Array<{
+        id: number;
+        date: string;
+        category: string;
+        summary: string;
+    }>>([]);
+    const [introItems, setIntroItems] = useState<Array<{
+        id: number;
+        question: string;
+        answer: string;
+        checked: boolean;
+    }>>([]);
+    const [aiRecommendations, setAiRecommendations] = useState<string[]>([]);
     
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
@@ -536,7 +631,7 @@ const MeetingPage = () => {
             localTrack={localTrack}
             remoteTracks={remoteTracks}
             participantName={participantName}
-            studentName={selectedStudentName}  // 선택된 학생 이름 전달
+            studentName={selectedStudentName}
             isCameraOff={isCameraOff}
             isMuted={isMuted}
             recordingTime={recordingTime}
@@ -546,6 +641,15 @@ const MeetingPage = () => {
             onToggleMute={toggleMute}
             onLeaveRoom={leaveRoom}
             onMemoChange={setMemo}
+            studentInfo={studentInfo}
+            previousMeetings={previousMeetings}
+            introItems={introItems}
+            aiRecommendations={aiRecommendations}
+            onIntroItemCheck={(id, checked) => {
+                setIntroItems(prev => prev.map(item =>
+                    item.id === id ? { ...item, checked } : item
+                ));
+            }}
         />
         {showLeaveModal && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
