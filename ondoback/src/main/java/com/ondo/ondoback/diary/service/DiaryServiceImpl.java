@@ -32,7 +32,7 @@ public class DiaryServiceImpl implements DiaryService {
     @Override
     public List<DiaryResponse> myDiaries(Long classroomId, Long myId) {
         Student student = studentRepository.findStudent(myId, classroomId).orElse(null);
-        if (student == null) throw new BadRequestException("해당 반의 학생이 아닙니다.");
+        if (student == null) throw new ForbiddenException("해당 반의 학생이 아닙니다.");
 
         return diaryRepository.findDiariesByStudentId(student.getId()).stream()
                 .map(DiaryResponse::from)
@@ -43,7 +43,7 @@ public class DiaryServiceImpl implements DiaryService {
     @Transactional
     public DiaryResponse writeDiary(Long classroomId, Long myId, CreateDiaryRequest req) {
         Classroom classroom = classroomRepository.findById(classroomId).orElse(null);
-        if (classroom == null) throw new NotFoundException("반을 찾을 수 없습니다.");
+        if (classroom == null) throw new BadRequestException("반을 찾을 수 없습니다.");
 
         Student me = studentRepository.findStudent(myId, classroomId).orElse(null);
         if (me == null) throw new ForbiddenException("해당 반의 학생이 아닙니다.");
