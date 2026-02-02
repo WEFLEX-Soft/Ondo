@@ -112,17 +112,15 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
 
         LocalDate writtenDate = LocalDate.now();
 
-        // Diary 생성
-        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, null);
+        // AI 감정 분석 결과를 mood로 사용 (OCR 일기는 학생 선택 없음)
+        Mood aiEmotion = mapSentimentToMood(draft.getSentiment());
 
-        // AI 감정 분석 결과 저장
-        if (draft.getSentiment() != null) {
-            try {
-                Mood aiEmotion = Mood.valueOf(draft.getSentiment().toUpperCase());
-                diary.updateAiAnalysis(aiEmotion, null);
-            } catch (IllegalArgumentException e) {
-                log.warn("Unknown sentiment: {}", draft.getSentiment());
-            }
+        // Diary 생성 (mood = AI 분석 결과)
+        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, aiEmotion);
+
+        // AI 감정 분석 결과도 별도 저장
+        if (aiEmotion != null) {
+            diary.updateAiAnalysis(aiEmotion, null);
         }
 
         diaryRepository.save(diary);
@@ -133,5 +131,22 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
         log.info("[DiaryDraft->Diary] draftId={}, diaryId={}", draft.getId(), diary.getId());
 
         return diary.getId();
+    }
+
+    /**
+     * LLM sentiment → Mood enum 매핑
+     * POSITIVE → HAPPY, NEUTRAL → NORMAL, NEGATIVE → SAD
+     */
+    private Mood mapSentimentToMood(String sentiment) {
+        if (sentiment == null) return null;
+        return switch (sentiment.toUpperCase()) {
+            case "POSITIVE" -> Mood.HAPPY;
+            case "NEUTRAL" -> Mood.NORMAL;
+            case "NEGATIVE" -> Mood.SAD;
+            default -> {
+                log.warn("Unknown sentiment: {}", sentiment);
+                yield null;
+            }
+        };
     }
 }
