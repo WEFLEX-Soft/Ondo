@@ -52,7 +52,7 @@ export const createDiaryDraft = async (
   formData.append('studentId', studentId.toString());
   formData.append('image', image);
 
-  const response = await apiClient.post('/diaries/drafts', formData, {
+  const response = await apiClient.post('/ocr/diaries/drafts', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
@@ -72,7 +72,7 @@ export const saveDiaryFromDraft = async (
     params.append('finalContent', finalContent);
   }
 
-  const response = await apiClient.post(`/diaries?${params.toString()}`);
+  const response = await apiClient.post(`/ocr/diaries?${params.toString()}`);
 
   return response.data;
 };
