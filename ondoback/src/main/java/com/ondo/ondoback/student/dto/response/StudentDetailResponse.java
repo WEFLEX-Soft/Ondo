@@ -1,0 +1,46 @@
+package com.ondo.ondoback.student.dto.response;
+
+import com.ondo.ondoback.member.domain.Member;
+import com.ondo.ondoback.student.domain.Gender;
+import com.ondo.ondoback.student.domain.Student;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+
+@Getter
+@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class StudentDetailResponse {
+
+    private Long studentId;
+    private Long classroomId;
+
+    private String studentName;
+    private Integer studentNumber;
+    private LocalDate birthDate;
+    private Gender gender;
+    private String memo;
+
+    private Long memberId;
+    private String email;
+
+    public static StudentDetailResponse from(Student s) {
+        Member m = s.getMember();
+        return new StudentDetailResponse(
+                s.getId(),
+                s.getClassroom().getId(),
+                s.getName(),
+                s.getStudentNumber(),
+                s.getBirthDate(),
+                s.getGender(),
+                s.getMemo(),
+                (m == null ? null : m.getId()),
+                (m == null ? null : m.getEmail())
+        );
+    }
+}
+
+

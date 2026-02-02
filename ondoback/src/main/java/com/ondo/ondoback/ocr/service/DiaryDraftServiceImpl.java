@@ -1,17 +1,17 @@
 package com.ondo.ondoback.ocr.service;
 
-import com.ondo.ondoback.common.util.S3Uploader;
-import com.ondo.ondoback.domain.Classroom;
-import com.ondo.ondoback.domain.Diary;
-import com.ondo.ondoback.domain.DiaryDraft;
-import com.ondo.ondoback.domain.Student;
-import com.ondo.ondoback.domain.enums.Mood;
+import com.ondo.ondoback._global.common.util.S3Uploader;
+import com.ondo.ondoback.classroom.domain.Classroom;
+import com.ondo.ondoback.diary.domain.Diary;
+import com.ondo.ondoback.diary.domain.Mood;
+import com.ondo.ondoback.diary.repository.DiaryRepository;
+import com.ondo.ondoback.ocr.domain.DiaryDraft;
 import com.ondo.ondoback.ocr.dto.DiaryDraftResponse;
 import com.ondo.ondoback.ocr.dto.InferenceResult;
 import com.ondo.ondoback.ocr.dto.OcrDraftPayload;
-import com.ondo.ondoback.repository.DiaryDraftRepository;
-import com.ondo.ondoback.repository.DiaryRepository;
-import com.ondo.ondoback.repository.StudentRepository;
+import com.ondo.ondoback.ocr.repository.DiaryDraftRepository;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
