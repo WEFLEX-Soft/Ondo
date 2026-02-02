@@ -28,6 +28,7 @@ import {
   Edit3,
   Smile,
   Frown,
+  RefreshCw,
 } from 'lucide-react';
 
 const ITEMS_PER_PAGE_STUDENTS = 5; // 학생 명단 5명씩
@@ -1023,8 +1024,21 @@ export default function StudentManagementPage() {
                   <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2">
                     <MessageCircle size={16} className="text-orange-500" /> 상담
                     일지 목록
+                    {meetings.some(m => m.status !== 'COMPLETED') && (
+                      <span className="text-[10px] text-orange-500 font-normal">(분석 중인 기록 있음)</span>
+                    )}
                   </h2>
-                  <Button size="sm">기록 추가</Button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
+                      disabled={meetingsLoading}
+                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                      title="새로고침"
+                    >
+                      <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
+                    </button>
+                    <Button size="sm">기록 추가</Button>
+                  </div>
                 </div>
                 <div className="flex-1 flex flex-col gap-3 overflow-hidden">
                   {meetingsLoading ? (

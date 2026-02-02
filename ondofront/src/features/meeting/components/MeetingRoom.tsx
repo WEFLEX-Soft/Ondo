@@ -108,7 +108,7 @@ export const MeetingRoom = ({
     };
 
     return (
-        <div className={`flex flex-col md:flex-row h-full gap-4 ${isTeacher ? 'bg-orange-50' : 'bg-gray-50'} py-4`}>
+        <div className="flex flex-col md:flex-row h-full gap-4 py-4">
 
             {/* 왼쪽: 영상 + 메모 영역 */}
             <div className="flex-1 flex flex-col gap-4 min-w-0">
