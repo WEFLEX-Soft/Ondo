@@ -73,4 +73,13 @@ public class FamilyRelationServiceImpl implements FamilyRelationService{
         familyRelationRepository.save(FamilyRelation.of(child, parent));
     }
 
+    @Override
+    public List<Member> getChildrenByParentId(Long parentId) {
+
+        return familyRelationRepository.findByParent_Id(parentId)
+                .stream()
+                .map(FamilyRelation::getChild) // 🔥 핵심
+                .toList();
+    }
+
 }
