@@ -97,6 +97,7 @@ public class MeetingTranscriptService {
      * 비동기 STT + AI 요약 처리
      */
     @Async
+    @Transactional
     public void processAudioAsync(
             Long meetingId,
             byte[] teacherAudioBytes,

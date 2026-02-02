@@ -40,10 +40,10 @@ export const Navbar = () => {
     const fetchClassInfo = async () => {
       try {
         const res = await apiClient.get('/classrooms');
-        const classrooms = res.data?.data?.classrooms || [];
+        const classrooms = res.data?.data || [];
         if (classrooms.length > 0) {
           const matched = currentClassId
-            ? classrooms.find((c: any) => c.id === currentClassId)
+            ? classrooms.find((c: any) => c.classroomId === currentClassId)
             : classrooms[0];
           setClassName(matched?.name || classrooms[0].name);
         }

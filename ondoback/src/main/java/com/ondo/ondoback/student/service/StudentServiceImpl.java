@@ -1,5 +1,6 @@
 package com.ondo.ondoback.student.service;
 
+import com.ondo.ondoback._global.common.util.S3Uploader;
 import com.ondo.ondoback._global.exception.BadRequestException;
 import com.ondo.ondoback._global.exception.ConflictException;
 import com.ondo.ondoback._global.exception.ForbiddenException;
@@ -40,6 +41,7 @@ public class StudentServiceImpl implements StudentService {
     private final MemberRepository memberRepository;
     private final StudentRepository studentRepository;
     private final ClassroomRepository classroomRepository;
+    private final S3Uploader s3Uploader;
 
     @Override
     public CreateStudentResponse registerStudent(CreateStudentRequest request, Long myId) {
@@ -189,6 +191,27 @@ public class StudentServiceImpl implements StudentService {
         Student student = studentRepository.findByMemberIdAndClassroomId(myId, classroomId)
                 .orElseThrow(() -> new NotFoundException("요청하신 반에 내 학생 정보가 없습니다."));
         return StudentDetailResponse.from(student);
+    }
+
+    @Override
+    @Transactional
+    public String uploadProfileImage(Long teacherId, Long studentId, MultipartFile file) {
+        Student student = getStudent(teacherId, studentId);
+
+        // S3 키 생성: students/profile/{studentId}_{timestamp}.{extension}
+        String originalFilename = file.getOriginalFilename();
+        String extension = originalFilename != null && originalFilename.contains(".")
+                ? originalFilename.substring(originalFilename.lastIndexOf("."))
+                : ".png";
+        String key = "students/profile/" + studentId + "_" + System.currentTimeMillis() + extension;
+
+        // S3 업로드
+        String imageUrl = s3Uploader.upload(file, key);
+
+        // DB에 URL 저장
+        student.setProfileImageUrl(imageUrl);
+
+        return imageUrl;
     }
 
 }

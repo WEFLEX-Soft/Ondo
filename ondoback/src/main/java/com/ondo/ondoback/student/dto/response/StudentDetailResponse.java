@@ -23,6 +23,7 @@ public class StudentDetailResponse {
     private LocalDate birthDate;
     private Gender gender;
     private String memo;
+    private String profileImageUrl;
 
     private Long memberId;
     private String email;
@@ -37,6 +38,7 @@ public class StudentDetailResponse {
                 s.getBirthDate(),
                 s.getGender(),
                 s.getMemo(),
+                s.getProfileImageUrl(),
                 (m == null ? null : m.getId()),
                 (m == null ? null : m.getEmail())
         );
