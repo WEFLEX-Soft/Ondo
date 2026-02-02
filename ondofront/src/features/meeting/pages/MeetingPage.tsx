@@ -80,11 +80,11 @@ const MeetingPage = () => {
                 // 선생님: 반 목록 가져오기
                 try {
                     const response = await apiClient.get('/classrooms');
-                    const classroomList = response.data?.data?.classrooms || [];
+                    const classroomList = response.data?.data || [];
                     setClassrooms(classroomList);
 
                     if (!urlClassroomId && classroomList.length > 0) {
-                        setSelectedClassroomId(classroomList[0].id.toString());
+                        setSelectedClassroomId(classroomList[0].classroomId.toString());
                     }
                 } catch (error) {
                     console.error("반 목록 조회 실패:", error);
@@ -104,7 +104,12 @@ const MeetingPage = () => {
             }
             try {
                 const response = await apiClient.get(`/classrooms/${selectedClassroomId}/students`);
-                const studentList = response.data?.data || [];
+                const rawList = response.data?.data || [];
+                // 백엔드 studentName → 프론트 name 매핑
+                const studentList = rawList.map((s: any) => ({
+                    studentId: s.studentId,
+                    name: s.studentName
+                }));
                 setStudents(studentList);
 
                 if (studentList.length === 1) {

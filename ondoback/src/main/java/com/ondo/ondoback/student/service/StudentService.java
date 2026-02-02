@@ -18,4 +18,6 @@ public interface StudentService {
     void uploadExcel(MultipartFile file, Long classId);
 
     StudentDetailResponse myInfo(Long classroomId, Long myId);
+
+    String uploadProfileImage(Long teacherId, Long studentId, MultipartFile file);
 }

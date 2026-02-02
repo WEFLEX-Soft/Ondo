@@ -12,8 +12,9 @@ public class SimpleStudentResponse {
     private Long studentId;
     private int studentNumber;
     private String studentName;
+    private String profileImageUrl;
 
     public static SimpleStudentResponse from(Student s) {
-        return new SimpleStudentResponse(s.getId(), s.getStudentNumber(), s.getName());
+        return new SimpleStudentResponse(s.getId(), s.getStudentNumber(), s.getName(), s.getProfileImageUrl());
     }
 }

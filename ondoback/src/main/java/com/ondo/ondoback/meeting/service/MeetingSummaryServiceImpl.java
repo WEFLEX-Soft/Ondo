@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -33,7 +32,7 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
     private String gmsApiKey;
 
     // 그 전에 이미 만들어진 meeting content를 바탕으로.
-    @Async
+    // @Async 제거 - processAudioAsync에서 이미 비동기로 호출되므로 중첩 @Async는 트랜잭션 문제 발생
     @Transactional
     @Override
     public void summaryMeeting(Long meetingId, List<MeetingUtterance> transcript) {

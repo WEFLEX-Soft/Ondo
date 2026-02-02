@@ -133,18 +133,10 @@ const MainPage = () => {
       setIsLoading(true);
       try {
         const response = await apiClient.get('/classrooms');
-        const apiData = response.data?.data;
-
-        const fetchedClassrooms = apiData?.classrooms || [];
-        const fetchedRole = apiData?.role;
+        const fetchedClassrooms = response.data?.data || [];
 
         setClassrooms(fetchedClassrooms);
-
-        if (fetchedRole) {
-          setGlobalRole(mapBackendRoleToFrontend(fetchedRole));
-        } else {
-          setGlobalRole(user.role);
-        }
+        setGlobalRole(user.role);
       } catch (err) {
         console.error("데이터 조회 실패:", err);
         setError("워크스페이스 정보를 불러오는 데 실패했습니다.");
