@@ -5,6 +5,7 @@ export interface StudentSummary {
   studentId: number;
   studentNumber: number;
   studentName: string;
+  profileImageUrl?: string;
 }
 
 // 학급의 학생 목록 조회
