@@ -43,7 +43,7 @@ export const Navbar = () => {
         const classrooms = res.data?.data || [];
         if (classrooms.length > 0) {
           const matched = currentClassId
-            ? classrooms.find((c: any) => c.classroomId === currentClassId)
+            ? classrooms.find((c: any) => c.id === currentClassId)
             : classrooms[0];
           setClassName(matched?.name || classrooms[0].name);
         }
@@ -51,8 +51,12 @@ export const Navbar = () => {
         console.error('반 정보 조회 실패:', e);
       }
     };
-    fetchClassInfo();
-  }, [currentClassId]);
+
+    // 교사일 때만 반 정보를 불러옴
+    if (user?.role === 'teacher') {
+      fetchClassInfo();
+    }
+  }, [currentClassId, user?.role]);
 
   // 역할 및 메뉴 결정 로직
   let role = 'teacher';
