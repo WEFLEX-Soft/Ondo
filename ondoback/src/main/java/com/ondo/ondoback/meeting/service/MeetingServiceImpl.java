@@ -77,7 +77,7 @@ public class MeetingServiceImpl implements MeetingService {
                 .orElseThrow(() -> new IllegalArgumentException("교사 미팅 없음"));
 
 
-        Meeting meeting = Meeting.create(memo, originalName, s3Key, student, parent, teacher);
+        Meeting meeting = Meeting.create(memo, originalName, s3Key, teacher, student, parent);
         return meetingRepository.save(meeting).getId();
     }
 

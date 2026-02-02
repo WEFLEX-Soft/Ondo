@@ -287,7 +287,7 @@ export default function StudentDashboard() {
 
 // --- 각 단계별 컴포넌트 ---
 
-const StepContainer = ({ children, title, subtitle }) => (
+const StepContainer = ({ children, title, subtitle }: { children: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode }) => (
   <div className="w-full space-y-10 animate-in fade-in zoom-in-95">
     <div className='space-y-4'>
        <h2 className="text-4xl md:text-5xl font-bold text-gray-800">{title}</h2>
