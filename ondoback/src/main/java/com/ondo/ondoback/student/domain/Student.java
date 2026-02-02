@@ -34,6 +34,9 @@ public class Student extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private String name;
 
+    @Column(length = 512)
+    private String profileImageUrl;
+
     @Column(nullable = false)
     private Integer studentNumber;
 
