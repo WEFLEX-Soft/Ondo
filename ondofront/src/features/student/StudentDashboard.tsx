@@ -109,6 +109,7 @@ export default function StudentDashboard() {
   const handleReset = () => {
     setDiaryData({ mood: '', q1_topic: '', q2_choice: '', q3_detail: '', content: '' });
     setDiaryStep('mood');
+    setShowSuccess(false); // Ensure success state is reset
   };
 
   const handleBack = () => {
@@ -116,14 +117,21 @@ export default function StudentDashboard() {
       handleReset();
     } else if (diaryStep === 'guided_q1' || diaryStep === 'freeform') {
       setDiaryStep('choice');
-    } else if (diaryStep === 'guided_q2_choices') {
+    }
+    else if (diaryStep === 'guided_q2_choices') {
       setDiaryStep('guided_q1');
-    } else if (diaryStep === 'guided_q3_freetext') {
+    }
+    else if (diaryStep === 'guided_q3_freetext') {
       setDiaryStep('guided_q2_choices');
     }
   };
   
   const handleSubmit = async () => {
+    // Prevent multiple submissions
+    if (isLoading) {
+      return;
+    }
+
     let payload = {};
     const writtenDate = new Date().toISOString().split('T')[0];
 
@@ -222,10 +230,10 @@ export default function StudentDashboard() {
 
         {/* 1단계: 기분 선택 */}
         {diaryStep === 'mood' && studentInfo && (
-          <MoodStep 
-            studentName={studentInfo.studentName} 
-            onSelect={(mood) => {
-              setDiaryData(prev => ({...prev, mood}));
+                    <MoodStep
+                      studentName={studentInfo.studentName}
+                      selectedMood={diaryData.mood}
+                      onSelect={(mood) => {              setDiaryData(prev => ({...prev, mood}));
               setDiaryStep('choice');
             }} 
           />
@@ -297,7 +305,7 @@ const StepContainer = ({ children, title, subtitle }: { children: React.ReactNod
   </div>
 );
 
-const MoodStep = ({ studentName, onSelect }: { studentName: string, onSelect: (mood: DiaryMood) => void }) => (
+const MoodStep = ({ studentName, selectedMood, onSelect }: { studentName: string, selectedMood: DiaryMood | '', onSelect: (mood: DiaryMood) => void }) => (
   <StepContainer title={`${studentName} 안녕!`} subtitle="오늘 하루는 어땠어? 너의 이야기를 들려줘.">
     <div className="flex justify-center gap-8 pt-4">
       {[
@@ -305,7 +313,12 @@ const MoodStep = ({ studentName, onSelect }: { studentName: string, onSelect: (m
         { id: 'neutral', icon: Meh, label: '그냥 그랬어', color: 'text-yellow-500' },
         { id: 'bad', icon: Frown, label: '속상했어', color: 'text-blue-500' },
       ].map((item) => (
-        <button key={item.id} onClick={() => onSelect(item.id as DiaryMood)} className="w-40 h-32 flex-shrink-0 flex flex-col items-center justify-center gap-3 p-5 rounded-2xl transition-all transform hover:scale-110 duration-300 bg-white/60 backdrop-blur-sm">
+        <button
+          key={item.id}
+          onClick={() => onSelect(item.id as DiaryMood)}
+          className={`w-40 h-32 flex-shrink-0 flex flex-col items-center justify-center gap-3 p-5 rounded-2xl transition-all transform hover:scale-110 duration-300 bg-white/60 backdrop-blur-sm
+            ${selectedMood === item.id ? 'bg-opacity-100 border-2 border-current' : ''}`}
+        >
           <item.icon size={60} className={item.color} />
           <span className="text-lg font-bold text-gray-600">{item.label}</span>
         </button>
