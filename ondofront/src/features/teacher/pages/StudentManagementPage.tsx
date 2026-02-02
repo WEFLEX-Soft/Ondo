@@ -173,6 +173,10 @@ export default function StudentManagementPage() {
     null,
   );
 
+  // STT 발화 데이터 상태
+  const [utterances, setUtterances] = useState<any[]>([]);
+  const [utterancesLoading, setUtterancesLoading] = useState(false);
+
   // 페이지네이션 상태
   const [studentPage, setStudentPage] = useState(1);
   const [infoPage, setInfoPage] = useState(1);
@@ -291,6 +295,28 @@ export default function StudentManagementPage() {
       fetchMeetings(selectedStudentId);
     }
   }, [selectedStudentId]);
+
+  // 상담 상세 조회 시 STT 발화 데이터 로드
+  useEffect(() => {
+    const fetchUtterances = async () => {
+      if (!viewingCounselingId) {
+        setUtterances([]);
+        return;
+      }
+      setUtterancesLoading(true);
+      try {
+        const { getMeetingUtterances } = await import('@/api/diaryApi');
+        const result = await getMeetingUtterances(viewingCounselingId);
+        setUtterances(result);
+      } catch (err) {
+        console.error('STT 발화 조회 실패:', err);
+        setUtterances([]);
+      } finally {
+        setUtterancesLoading(false);
+      }
+    };
+    fetchUtterances();
+  }, [viewingCounselingId]);
 
   const selectedStudent = students.find(
     (s) => s.studentId === selectedStudentId,
@@ -857,26 +883,140 @@ export default function StudentManagementPage() {
           {/* 상담 일지 탭 */}
           {activeTab === 'COUNSELING' &&
             (viewingCounselingId ? (
-              <div className="flex flex-col h-full gap-4 animate-in fade-in">
-                {/* 헤더 */}
-                <div className="flex items-center gap-3 pb-2 border-b border-gray-100 shrink-0">
-                  <button
-                    onClick={() => setViewingCounselingId(null)}
-                    className="p-1.5 hover:bg-gray-100 rounded-full transition-colors"
-                  >
-                    <ChevronLeft size={20} className="text-gray-600" />
-                  </button>
-                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                    <span className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-full">
-                      상담상세
-                    </span>
-                    {selectedStudent?.studentName} 학생 상담 기록
-                  </h2>
-                </div>
-                <div className="flex-1 flex items-center justify-center text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                  <p className="text-sm">상담 상세 내용은 여기에 표시됩니다.</p>
-                </div>
-              </div>
+              (() => {
+                const currentMeeting = meetings.find(m => m.id === viewingCounselingId);
+                return (
+                  <div className="flex flex-col h-full gap-4 animate-in fade-in">
+                    {/* 헤더 */}
+                    <div className="flex items-center gap-3 pb-2 border-b border-gray-100 shrink-0">
+                      <button
+                        onClick={() => setViewingCounselingId(null)}
+                        className="p-1.5 hover:bg-gray-100 rounded-full transition-colors"
+                      >
+                        <ChevronLeft size={20} className="text-gray-600" />
+                      </button>
+                      <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <span className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-full">
+                          상담상세
+                        </span>
+                        {selectedStudent?.studentName} 학생 상담 기록
+                      </h2>
+                      {currentMeeting?.date && (
+                        <span className="text-xs text-gray-400 ml-auto">
+                          {currentMeeting.date}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 2열 레이아웃: 좌측 STT 대화 / 우측 AI 요약 */}
+                    <div className="flex-1 flex gap-4 min-h-0">
+                      {/* 좌측: STT 대화 내용 (채팅 스타일) */}
+                      <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
+                        <div className="px-4 py-3 border-b border-gray-100 shrink-0">
+                          <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                            <MessageCircle size={14} className="text-orange-500" />
+                            대화 내용
+                          </h3>
+                        </div>
+                        <div className="flex-1 p-4 overflow-y-auto bg-gray-50/50">
+                          {utterancesLoading ? (
+                            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
+                              대화 내용 불러오는 중...
+                            </div>
+                          ) : utterances.length === 0 ? (
+                            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
+                              대화 기록이 없습니다.
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {utterances.map((utt) => (
+                                <div
+                                  key={utt.id}
+                                  className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-start' : 'justify-end'}`}
+                                >
+                                  <div
+                                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
+                                      utt.speakerRole === 'TEACHER'
+                                        ? 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
+                                        : 'bg-orange-500 text-white rounded-tr-sm'
+                                    }`}
+                                  >
+                                    <div className={`text-[10px] font-bold mb-1 ${
+                                      utt.speakerRole === 'TEACHER' ? 'text-orange-600' : 'text-orange-100'
+                                    }`}>
+                                      {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
+                                    </div>
+                                    <p className="text-sm leading-relaxed">{utt.content}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 우측: AI 요약 */}
+                      <div className="w-80 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0">
+                        <div className="px-4 py-3 border-b border-gray-100 shrink-0">
+                          <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                            <Star size={14} className="text-purple-500" />
+                            AI 분석 요약
+                          </h3>
+                        </div>
+                        <div className="flex-1 p-4 overflow-y-auto">
+                          {currentMeeting?.status === 'COMPLETED' ? (
+                            <div className="space-y-4">
+                              {/* 주 카테고리 */}
+                              {currentMeeting?.category && (
+                                <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded">
+                                      주요 주제
+                                    </span>
+                                    <span className="font-bold text-purple-800 text-sm">
+                                      {currentMeeting.category}
+                                    </span>
+                                  </div>
+                                  {currentMeeting?.summary && (
+                                    <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
+                                      {currentMeeting.summary}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* 부 카테고리 */}
+                              {currentMeeting?.secondCategory && (
+                                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
+                                      부가 주제
+                                    </span>
+                                    <span className="font-bold text-gray-700 text-sm">
+                                      {currentMeeting.secondCategory}
+                                    </span>
+                                  </div>
+                                  {currentMeeting?.secondSummary && (
+                                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                                      {currentMeeting.secondSummary}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-gray-400">
+                              <div className="w-10 h-10 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3" />
+                              <p className="text-sm font-medium">AI 분석 중...</p>
+                              <p className="text-xs mt-1">잠시만 기다려주세요</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
             ) : (
               <div className="flex flex-col h-full gap-4">
                 <div className="flex justify-between items-center shrink-0">
@@ -906,23 +1046,26 @@ export default function StudentManagementPage() {
                         onClick={() => setViewingCounselingId(couns.id)}
                         className="w-full text-left bg-white rounded-xl border border-gray-200 shadow-sm p-4 transition-all hover:border-orange-300 hover:shadow-md shrink-0"
                       >
-                        <div className="flex justify-between items-center mb-2">
-                          <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
                             <span className="font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded text-[10px] flex items-center gap-1">
                               <Calendar size={10} /> {couns.date}
                             </span>
-                            <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${couns.type === '학부모' ? 'bg-purple-50 text-purple-600 border-purple-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}
-                            >
-                              {couns.type} 상담
+                            <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                              {couns.type}상담
                             </span>
-                            <span className="text-[10px] text-gray-500 flex items-center gap-1">
-                              <Camera size={10} /> {couns.method}
+                            <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded">
+                              {couns.method}
                             </span>
+                            {couns.category && (
+                              <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-1 rounded">
+                                {couns.category}
+                              </span>
+                            )}
                           </div>
                           {couns.status === 'COMPLETED' ? (
                             <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">
-                              <Activity size={10} /> {couns.category || '분석 완료'}
+                              <Activity size={10} /> 분석 완료
                             </span>
                           ) : (
                             <span className="flex items-center gap-1 text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-100">
@@ -930,12 +1073,9 @@ export default function StudentManagementPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-gray-800 line-clamp-2 font-medium">
-                          {couns.summary}
-                        </p>
-                        {couns.secondSummary && (
-                          <p className="text-xs text-gray-500 mt-1 line-clamp-1">
-                            {couns.secondSummary}
+                        {couns.status === 'COMPLETED' && couns.category && (
+                          <p className="text-sm text-gray-700 mt-2 font-medium">
+                            {couns.category}에 관한 대화
                           </p>
                         )}
                       </button>
