@@ -62,7 +62,7 @@ export const authApi = {
   login: async (data: LoginRequest) => {
     // AuthController: @PostMapping("/login")
     const response = await apiClient.post('/auth/login', data);
-    return response.data; // { accessToken: "...", refreshToken: "..." }
+    return response.data.data; // { accessToken: "...", refreshToken: "..." }
   },
 
   // 로그아웃
