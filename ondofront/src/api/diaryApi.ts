@@ -147,3 +147,26 @@ export const getMeetingContent = async (meetingId: number): Promise<MeetingConte
     return null;
   }
 };
+
+// STT 발화 타입
+export interface MeetingUtterance {
+  id: number;
+  speakerRole: 'TEACHER' | 'PARENT';
+  speakerId: number;
+  content: string;
+  absoluteStart: number;
+  durationMs: number;
+  createdAt: string;
+}
+
+// 상담 STT 발화 목록 조회
+export const getMeetingUtterances = async (meetingId: number): Promise<MeetingUtterance[]> => {
+  try {
+    const response = await apiClient.get(`/meeting-content/${meetingId}/transcript`, {
+      baseURL: '/api',
+    });
+    return response.data || [];
+  } catch {
+    return [];
+  }
+};
