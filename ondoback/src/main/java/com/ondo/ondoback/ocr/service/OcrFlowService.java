@@ -1,6 +1,6 @@
 package com.ondo.ondoback.ocr.service;
 
-import com.ondo.ondoback.common.util.S3Uploader;
+import com.ondo.ondoback._global.common.util.S3Uploader;
 import com.ondo.ondoback.ocr.dto.InferenceResult;
 import com.ondo.ondoback.ocr.dto.OcrDraftPayload;
 import com.ondo.ondoback.ocr.dto.OcrItem;
@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
