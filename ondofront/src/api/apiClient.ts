@@ -13,6 +13,17 @@ export const apiClient = axios.create({
   withCredentials: true, // 쿠키를 포함한 요청을 위해 설정
 });
 
+// 토큰 재발급 진행 상태 (중복 요청 방지)
+let isRefreshing = false;
+// 재발급 대기 중인 요청들의 큐
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+// 큐에 있는 요청들을 재시도하는 함수
+const onRefreshed = (accessToken: string) => {
+  refreshSubscribers.forEach((callback) => callback(accessToken));
+  refreshSubscribers = [];
+};
+
 // Axios 요청 인터셉터 설정
 apiClient.interceptors.request.use(
   (config) => {
@@ -25,7 +36,9 @@ apiClient.interceptors.request.use(
         const parsed = JSON.parse(storage);
         const token = parsed.state?.accessToken;
 
-        if (token) {
+        // 토큰이 있고, 재발급 요청이 아닌 경우에만 헤더에 추가
+        // 재발급 요청(/auth/reissue)은 만료된 액세스 토큰을 보내지 않도록 함
+        if (token && !config.url?.includes('/auth/reissue')) {
           config.headers.Authorization = `Bearer ${token}`;
         }
       } catch (e) {
@@ -44,8 +57,8 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (originalRequest.url?.includes('/reissue')) {
-      // 여기서 에러를 반환하면 아래 catch 블록으로 넘어가서 로그아웃 처리됨
+    // 재발급 요청 자체가 실패한 경우, 무한 루프 방지를 위해 바로 reject
+    if (originalRequest.url?.includes('/auth/reissue')) {
       return Promise.reject(error);
     }
 
@@ -55,29 +68,45 @@ apiClient.interceptors.response.use(
       error.response?.data?.data?.isReissueRequired &&
       !originalRequest._retry
     ) {
-      originalRequest._retry = true;
+      originalRequest._retry = true; // 재시도 플래그 설정
 
-      try {
-        const { setTokens } = useAuthStore.getState();
+      if (!isRefreshing) {
+        isRefreshing = true;
 
-        // 백엔드에 재발급 요청 (/auth/reissue) - 쿠키에서 refresh token 읽음
-        const { accessToken: newAccess, refreshToken: newRefresh } =
-          await authApi.reissue();
+        try {
+          const { setTokens } = useAuthStore.getState();
 
-        // 새 토큰으로 스토어 업데이트
-        setTokens(newAccess, newRefresh);
+          // 백엔드에 재발급 요청 (/auth/reissue) - 쿠키에서 refresh token 읽음
+          const { accessToken: newAccess, refreshToken: newRefresh } =
+            await authApi.reissue();
 
-        // 실패했던 요청의 헤더를 새 토큰으로 교체
-        originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+          // 새 토큰으로 스토어 업데이트
+          setTokens(newAccess, newRefresh);
 
-        // 실패했던 요청 다시 시도 (재발송)
-        return apiClient(originalRequest);
-      } catch (reissueError) {
-        // 재발급도 실패하면 진짜 로그아웃 처리
-        console.error('토큰 재발급 실패:', reissueError);
-        useAuthStore.getState().logout();
-        window.location.href = '/login';
-        return Promise.reject(reissueError);
+          // 재발급 완료 후 대기 중이던 요청들 처리
+          isRefreshing = false;
+          onRefreshed(newAccess);
+
+          // 현재 실패했던 요청 재시도
+          originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+          return apiClient(originalRequest);
+        } catch (reissueError) {
+          // 재발급 실패 시 처리
+          isRefreshing = false;
+          refreshSubscribers = []; // 대기열 비우기
+          console.error('토큰 재발급 실패:', reissueError);
+          useAuthStore.getState().logout();
+          window.location.href = '/login';
+          return Promise.reject(reissueError);
+        }
+      } else {
+        // 이미 재발급 진행 중이라면 큐에 등록
+        return new Promise((resolve) => {
+          refreshSubscribers.push((token: string) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(apiClient(originalRequest));
+          });
+        });
       }
     }
 
