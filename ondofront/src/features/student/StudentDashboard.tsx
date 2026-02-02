@@ -25,6 +25,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
+import { useUiStore } from '@/stores/uiStore';
 
 // --- 타입 정의 ---
 interface StudentDashboardInfo {
@@ -72,6 +73,8 @@ export default function StudentDashboard() {
     content: '',
   });
 
+  const { setPageBgClass } = useUiStore();
+
   // --- UI 배경색 관리 ---
   const moodStyles = {
     good: 'bg-green-50',
@@ -81,10 +84,12 @@ export default function StudentDashboard() {
   const pageBgColor = diaryData.mood ? moodStyles[diaryData.mood] : 'bg-gray-50';
 
   useEffect(() => {
-    // Note: useUiStore is no longer imported because setPageBgClass isn't used after the nav overhaul.
-    // If global page background control is still needed, re-import useUiStore and use setPageBgClass.
-    // For now, we'll assume the styling is handled by the main container of this component.
-  }, [pageBgColor]); // Removed setPageBgClass from dependencies
+    setPageBgClass(pageBgColor);
+    // 컴포넌트가 언마운트될 때 기본 배경색으로 되돌립니다.
+    return () => {
+      setPageBgClass('bg-gray-50');
+    };
+  }, [pageBgColor, setPageBgClass]);
 
   // --- 데이터 로딩 ---
   useEffect(() => {
