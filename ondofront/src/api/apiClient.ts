@@ -57,16 +57,17 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // 재발급 요청 자체가 실패한 경우, 무한 루프 방지를 위해 바로 reject
-    if (originalRequest.url?.includes('/auth/reissue')) {
+    // config가 없거나, 재발급 요청 자체가 실패한 경우 바로 reject
+    if (!originalRequest || originalRequest.url?.includes('/auth/reissue')) {
       return Promise.reject(error);
     }
 
-    // 401 에러이고, 재발급이 필요한 경우 (!originalRequest._retry 체크로 무한 루프 방지)
+    // 401 에러이고, 재시도 요청이 아니며, 로그인 요청이 아닌 경우 재발급 시도
+    // (Nginx나 다른 필터가 에러 바디를 보내지 않는 경우를 대비해 isReissueRequired 체크 제거)
     if (
       error.response?.status === 401 &&
-      error.response?.data?.data?.isReissueRequired &&
-      !originalRequest._retry
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/login')
     ) {
       originalRequest._retry = true; // 재시도 플래그 설정
 
@@ -76,7 +77,7 @@ apiClient.interceptors.response.use(
         try {
           const { setTokens } = useAuthStore.getState();
 
-          // 백엔드에 재발급 요청 (/auth/reissue) - 쿠키에서 refresh token 읽음
+          // 백엔드에 재발급 요청 (/auth/reissue)
           const { accessToken: newAccess, refreshToken: newRefresh } =
             await authApi.reissue();
 
@@ -87,14 +88,13 @@ apiClient.interceptors.response.use(
           isRefreshing = false;
           onRefreshed(newAccess);
 
-          // 현재 실패했던 요청 재시도
+          // 현재 실패했던 요청 재시도 (헤더 업데이트)
           originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           return apiClient(originalRequest);
         } catch (reissueError) {
-          // 재발급 실패 시 처리
+          // 재발급 실패 시 처리 (완전한 로그아웃)
           isRefreshing = false;
           refreshSubscribers = []; // 대기열 비우기
-          console.error('토큰 재발급 실패:', reissueError);
           useAuthStore.getState().logout();
           window.location.href = '/login';
           return Promise.reject(reissueError);
