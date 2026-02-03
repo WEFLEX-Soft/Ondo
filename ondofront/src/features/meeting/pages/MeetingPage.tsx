@@ -184,12 +184,6 @@ const MeetingPage = () => {
                     { id: 4, question: '선생님께 한마디', answer: '재미있는 체육 시간 많이 만들어주세요.', checked: false },
                 ]);
 
-                // AI 추천 (TODO: 실제 AI 분석 연동)
-                setAiRecommendations([
-                    '최근 일기에서 친구관계 고민이 감지되었습니다.',
-                    '지난 상담 이후 학습 습관 변화를 확인해보세요.',
-                ]);
-
                 // 관찰일지 조회
                 try {
                     const obsRes = await apiClient.get(`/obsLog/${selectedStudentId}`);
@@ -204,6 +198,19 @@ const MeetingPage = () => {
                 } catch (error) {
                     console.error("관찰일지 조회 실패:", error);
                     setObservationLogs([]);
+                }
+
+                // AI 상담 포인트 추천 (관찰일지 + 이전상담 기반)
+                try {
+                    setAiRecommendations(['AI 상담 포인트 분석 중...']);
+                    const aiRes = await apiClient.get(`/meeting/consultation-points/${selectedStudentId}`, {
+                        baseURL: '/api'
+                    });
+                    const points = aiRes.data?.points || [];
+                    setAiRecommendations(points.length > 0 ? points : ['상담 포인트를 생성할 데이터가 부족합니다.']);
+                } catch (error) {
+                    console.error("AI 상담 포인트 조회 실패:", error);
+                    setAiRecommendations(['상담 포인트 조회에 실패했습니다.']);
                 }
 
             } catch (error) {
