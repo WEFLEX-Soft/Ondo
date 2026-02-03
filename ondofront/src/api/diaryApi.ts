@@ -170,3 +170,17 @@ export const getMeetingUtterances = async (meetingId: number): Promise<MeetingUt
     return [];
   }
 };
+
+// 상담일지 생성
+export const createMeetingLog = async (meetingId: number, content: string): Promise<void> => {
+  await apiClient.post(`/meeting/log/${meetingId}`, { content }, {
+    baseURL: '/api',
+  });
+};
+
+// 상담일지 수정
+export const updateMeetingLog = async (meetingId: number, content: string): Promise<void> => {
+  await apiClient.put(`/meeting/log/${meetingId}`, { content }, {
+    baseURL: '/api',
+  });
+};
