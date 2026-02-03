@@ -1,8 +1,12 @@
 package com.ondo.ondoback.diary.service;
 
+import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.diary.domain.Diary;
 import com.ondo.ondoback.diary.domain.Mood;
 import com.ondo.ondoback.diary.repository.DiaryRepository;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.OndoRepository;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,13 +26,15 @@ public class AiEmotionService {
 
     private static final String GMS_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions";
     private final DiaryRepository diaryRepository;
+    private final StudentRepository studentRepository;
+    private final OndoRepository ondoRepository;
     private final RestTemplate restTemplate;
     @Value("${gms.api.key}")
     private String gmsApiKey;
 
     @Async
     @Transactional
-    public void analyzeDiaryEmotion(Diary diary) {
+    public void analyzeDiaryEmotion(Diary diary, Long studentId) {
         Long diaryId = diary.getId();
         if (diary == null) {
             log.warn("감정분석 대상 일지를 찾을 수 없습니다: {}", diaryId);
@@ -38,7 +44,7 @@ public class AiEmotionService {
         try {
             String prompt = buildPrompt(diary.getContent());
             String response = callGmsApi(prompt);
-            parseAndSave(diary, response);
+            parseAndSave(diary, response, studentId);
         } catch (Exception e) {
             log.error("AI 감정분석 실패 (diaryId={}): {}", diaryId, e.getMessage());
         }
@@ -53,6 +59,11 @@ public class AiEmotionService {
                 이 분석은 진단이 아니라 참고용이야.
                 아이를 단정하거나 평가하지 말고,
                 항상 조심스럽고 따뜻한 표현을 사용해.
+                
+                분석한 정보를 활용해서 이 아이의 감정상태를
+                0부터 100.0 사이의 double 형태의 숫자로 점수를 나타내줘.
+                가장 평범한 상태일 때의 점수 기준은 50점으로 잡아야돼.
+                기분이 우울할 수록 0점에 가깝고 기쁠 수록 100점에 가깝게 점수를 내줘.
                 
                 [입력 정보]
                 - 학생이 작성한 하루 일지 내용
@@ -70,7 +81,8 @@ public class AiEmotionService {
                 다음 JSON 형식으로만 응답해주세요. 다른 텍스트 없이 JSON만 출력하세요.
                 {
                   "emotion": "HAPPY 또는 NORMAL 또는 SAD 중 하나",
-                  "analysis": "한 줄로 감정 분석 요약 (초등학생 학부모/선생님이 읽을 수 있게 따뜻한 톤으로)"
+                  "analysis": "한 줄로 감정 분석 요약 (초등학생 학부모/선생님이 읽을 수 있게 따뜻한 톤으로)",
+                  "score": "아이의 감정상태 0.0 ~ 100.0 사이의 점수, string 형식으로 답변해줘"
                 }
                 """.formatted(content);
     }
@@ -100,9 +112,10 @@ public class AiEmotionService {
         return (String) message.get("content");
     }
 
-    private void parseAndSave(Diary diary, String response) {
+    private void parseAndSave(Diary diary, String response, Long studentId) {
         // JSON 파싱 (```json 블록 제거)
         String json = response.trim();
+        log.info("ai response json: {}", json);
         if (json.startsWith("```")) {
             json = json.replaceAll("```json\\s*", "").replaceAll("```\\s*", "");
         }
@@ -110,6 +123,7 @@ public class AiEmotionService {
         // 간단한 파싱
         String emotion = extractValue(json, "emotion");
         String analysis = extractValue(json, "analysis");
+        String score = extractValue(json, "score");
 
         Mood aiEmotion;
         try {
@@ -119,9 +133,24 @@ public class AiEmotionService {
             aiEmotion = Mood.NORMAL;
         }
 
+        Double ondo;
+        try {
+            ondo = Double.parseDouble(score);
+        } catch (Exception e) {
+            log.warn("AI 온도 값 파싱 실패 ({}), 기본값 50 사용", score);
+            ondo = 50.0;
+        }
+
         diary.updateAiAnalysis(aiEmotion, analysis);
         diaryRepository.save(diary);
-        log.info("AI 감정분석 완료 (diaryId={}, emotion={}, analysis={})", diary.getId(), aiEmotion, analysis);
+        long count = diaryRepository.findDiariesByStudentId(studentId).stream().count();
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new NotFoundException("없는 학생 입니다."));
+        student.updateOndoAverage(ondo, count);
+        ondoRepository.save(studentId, ondo);
+
+
+        log.info("AI 감정분석 완료 (diaryId={}, emotion={}, analysis={}, score={})", diary.getId(), aiEmotion, analysis, score);
     }
 
     private String extractValue(String json, String key) {
