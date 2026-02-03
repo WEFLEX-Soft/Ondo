@@ -30,13 +30,18 @@ public class MeetingScheduleController {
     }
 
 
-    // 상담 일정 전체 조회
-    @GetMapping
-    public ResponseEntity<List<MeetingScheduleResponse>> getSchedules(
-            @RequestParam(required = false) Long teacherId,
-            @RequestParam(required = false) Long parentId // 둘 중 하나만 넣어서 전송
-    ) {
-        List<MeetingScheduleResponse> schedules = scheduleService.getSchedules(teacherId, parentId);
+    // 상담 일정 전체 조회(교사)
+    @GetMapping("/teacher/{teacherId}")
+    public ResponseEntity<List<MeetingScheduleResponse>> getTeacherSchedules(@PathVariable Long teacherId) {
+        List<MeetingScheduleResponse> schedules = scheduleService.getSchedules(teacherId);
+
+        return ResponseEntity.ok(schedules);
+    }
+
+    // 상담 오늘 일정 조회(학부모)
+    @GetMapping("/parent/{parentId}")
+    public ResponseEntity<List<MeetingScheduleResponse>> getParentSchedules(@PathVariable Long parentId) {
+        List<MeetingScheduleResponse> schedules = scheduleService.getTodaySchedules(parentId);
 
         return ResponseEntity.ok(schedules);
     }

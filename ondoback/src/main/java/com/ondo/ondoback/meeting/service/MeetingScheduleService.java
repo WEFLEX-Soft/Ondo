@@ -9,7 +9,8 @@ public interface MeetingScheduleService {
 
     void createSchedule(MeetingScheduleRequest request);
 
-    List<MeetingScheduleResponse> getSchedules(Long teacherId, Long studentId);
+    List<MeetingScheduleResponse> getSchedules(Long teacherId);
+    List<MeetingScheduleResponse> getTodaySchedules(Long parentId);
 
     void updateSchedule(Long scheduleId, MeetingScheduleRequest request);
 

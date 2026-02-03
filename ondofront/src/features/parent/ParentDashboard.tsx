@@ -80,7 +80,7 @@ export default function ParentDashboard() {
 
   useEffect(() => {
     if (!parentId) return;
-    apiClient.get(`/schedule?parentId=${parentId}`).then((res) => {
+    apiClient.get(`/schedule/parent/${parentId}`).then((res) => {
       setTodaySchedule(res.data?.[0] ?? null);
     });
   }, [parentId]);
@@ -93,59 +93,51 @@ export default function ParentDashboard() {
     });
   }, [childId]);
 
-  // useEffect(() => {
-  //   if (!meetingId) return;
-  //   apiClient.get(`/meeting-content/${meetingId}`).then((res) => {
-  //     setTodaySchedule(res.data.data ?? null);
-  //   });
-  // }, [meetingId]);
-
   const fetchMeetings = async (studentId: number) => {
-  setMeetingsLoading(true);
-  try {
-    const { getMeetingsByStudent, getMeetingContent } = await import('@/api/diaryApi');
-    const result = await getMeetingsByStudent(studentId);
+    setMeetingsLoading(true);
+    try {
+      const { getMeetingsByStudent, getMeetingContent } = await import('@/api/diaryApi');
+      const result = await getMeetingsByStudent(studentId);
 
-    const formattedMeetings = await Promise.all(
-      result.map(async (m) => {
-        const content = await getMeetingContent(m.id);
+      const formattedMeetings = await Promise.all(
+        result.map(async (m) => {
+          const content = await getMeetingContent(m.id);
 
-        let summaryText = '(분석 중...)';
-        if (content?.firstSummary) {
-          summaryText = content.firstSummary;
-        } else if (m.memo) {
-          summaryText = m.memo;
-        }
+          let summaryText = '(분석 중...)';
+          if (content?.firstSummary) {
+            summaryText = content.firstSummary;
+          } else if (m.memo) {
+            summaryText = m.memo;
+          }
 
-        return {
-          id: m.id,
-          date: m.createdAt
-            ? new Date(m.createdAt).toLocaleDateString('ko-KR')
-            : '',
-          type: '학부모',
-          method: '화상',
-          summary: summaryText,
-          secondSummary: content?.secondSummary || null,
-          category: content?.firstCategory || m.category,
-          secondCategory: content?.secondCategory || null,
-          status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
-        };
-      })
-    );
-    console.log("---------", formattedMeetings);
-    setMeetings(formattedMeetings);
-  } catch (err) {
-    console.error('상담 기록 조회 실패:', err);
-    setMeetings([]);
-  } finally {
-    setMeetingsLoading(false);
-  }
-};
+          return {
+            id: m.id,
+            date: m.createdAt
+              ? new Date(m.createdAt).toLocaleDateString('ko-KR')
+              : '',
+            type: '학부모',
+            method: '화상',
+            summary: summaryText,
+            secondSummary: content?.secondSummary || null,
+            category: content?.firstCategory || m.category,
+            secondCategory: content?.secondCategory || null,
+            status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
+          };
+        })
+      );
+      setMeetings(formattedMeetings);
+    } catch (err) {
+      console.error('상담 기록 조회 실패:', err);
+      setMeetings([]);
+    } finally {
+      setMeetingsLoading(false);
+    }
+  };
 
-useEffect(() => {
-  if (!childId) return;
-  fetchMeetings(childId);
-}, [childId]);
+  useEffect(() => {
+    if (!childId) return;
+    fetchMeetings(childId);
+  }, [childId]);
 
 
 
@@ -223,64 +215,63 @@ useEffect(() => {
         <div className="flex flex-col gap-8">
 
           {/* ===== 알림장 (스와이프 정상) ===== */}
-<div className="bg-white rounded-3xl p-6 shadow-sm">
-  <h2 className="font-bold flex items-center gap-2 mb-4">
-    <Bell size={18} className="text-orange-500" />
-    알림장
-  </h2>
+          <div className="bg-white rounded-3xl p-6 shadow-sm">
+            <h2 className="font-bold flex items-center gap-2 mb-4">
+              <Bell size={18} className="text-orange-500" />
+              알림장
+            </h2>
 
-  {notices.length === 0 ? (
-    /* 🔸 알림장 없음 */
-    <div className="py-12 text-center text-sm text-gray-400">
-      등록된 알림장이 없습니다.
-    </div>
-  ) : (
-    <>
-      {/* 🔹 스와이프 영역 */}
-      <div
-        className="overflow-hidden select-none"
-        style={{ touchAction: 'pan-y' }}
-        onTouchStart={(e) => handleStart(e.touches[0].clientX)}
-        onTouchEnd={(e) => handleEnd(e.changedTouches[0].clientX)}
-        onMouseDown={(e) => handleStart(e.clientX)}
-        onMouseUp={(e) => handleEnd(e.clientX)}
-      >
-        <div
-          className="flex transition-transform duration-300"
-          style={{ transform: `translateX(${-noticeIdx * 100}%)` }}
-        >
-          {notices.map((n) => (
-            <div key={n.noticeId} className="min-w-full px-1">
-              <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5">
-                <p className="font-bold text-sm text-orange-700 mb-2">
-                  {n.noticeDate}
-                </p>
-                <p className="text-sm whitespace-pre-line text-gray-700">
-                  {n.text}
-                </p>
+            {notices.length === 0 ? (
+              /* 🔸 알림장 없음 */
+              <div className="py-12 text-center text-sm text-gray-400">
+                등록된 알림장이 없습니다.
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
+            ) : (
+              <>
+                {/* 🔹 스와이프 영역 */}
+                <div
+                  className="overflow-hidden select-none"
+                  style={{ touchAction: 'pan-y' }}
+                  onTouchStart={(e) => handleStart(e.touches[0].clientX)}
+                  onTouchEnd={(e) => handleEnd(e.changedTouches[0].clientX)}
+                  onMouseDown={(e) => handleStart(e.clientX)}
+                  onMouseUp={(e) => handleEnd(e.clientX)}
+                >
+                  <div
+                    className="flex transition-transform duration-300"
+                    style={{ transform: `translateX(${-noticeIdx * 100}%)` }}
+                  >
+                    {notices.map((n) => (
+                      <div key={n.noticeId} className="min-w-full px-1">
+                        <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5">
+                          <p className="font-bold text-sm text-orange-700 mb-2">
+                            {n.noticeDate}
+                          </p>
+                          <p className="text-sm whitespace-pre-line text-gray-700">
+                            {n.text}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-      {/* 🔹 페이지 인디케이터 */}
-      {notices.length > 1 && (
-        <div className="flex justify-center gap-2 mt-4">
-          {notices.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setNoticeIdx(idx)}
-              className={`w-2.5 h-2.5 rounded-full ${
-                idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
-              }`}
-            />
-          ))}
-        </div>
-      )}
-    </>
-  )}
-</div>
+                {/* 🔹 페이지 인디케이터 */}
+                {notices.length > 1 && (
+                  <div className="flex justify-center gap-2 mt-4">
+                    {notices.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setNoticeIdx(idx)}
+                        className={`w-2.5 h-2.5 rounded-full ${idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
+                          }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
 
           {/* ===== 시간표 ===== */}
@@ -310,32 +301,40 @@ useEffect(() => {
             상담 AI 기록
           </h2>
 
-          {meetings.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => {
-                setSelectedCounsel(c); // 모달로 데이터 넘김
-                setOpenModal(true);
-              }}
-              className="border rounded-2xl p-5 shadow-sm hover:border-orange-300 hover:shadow-md text-left"
-            >
-              <div className="flex gap-2 text-xs mb-3">
-                <span className="bg-gray-100 px-2 py-1 rounded">{c.date}</span>
-                <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">{c.type}</span>
-                <span className="bg-purple-50 text-purple-600 px-2 py-1 rounded">{c.method}</span>
-                <span className="bg-orange-50 text-orange-600 px-2 py-1 rounded">{c.category}</span>
-              </div>
-              <p className="text-base font-medium">
-                {c.category}에 관한 상담 기록
-              </p>
-            </button>
-          ))}
+          {meetings.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center text-gray-400">
+              <MessageCircle size={36} className="mb-3" />
+              <p className="text-sm font-medium">아직 상담 기록이 없습니다.</p>
+            </div>
+          ) : (
+            meetings.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => {
+                  setSelectedCounsel(c);
+                  setOpenModal(true);
+                }}
+                className="border rounded-2xl p-5 shadow-sm hover:border-orange-300 hover:shadow-md text-left"
+              >
+                <div className="flex gap-2 text-xs mb-3 flex-wrap">
+                  <span className="bg-gray-100 px-2 py-1 rounded">{c.date}</span>
+                  <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">{c.type}</span>
+                  <span className="bg-purple-50 text-purple-600 px-2 py-1 rounded">{c.method}</span>
+                  <span className="bg-orange-50 text-orange-600 px-2 py-1 rounded">{c.category}</span>
+                </div>
+                <p className="text-base font-medium">
+                  {c.category}에 관한 상담 기록
+                </p>
+              </button>
+            ))
+          )}
         </div>
       </div>
 
+
       {openModal && (
         <div className="fixed inset-0 z-50">
-          
+
           {/* 배경 오버레이 (어둡기만 담당) */}
           <div
             className="absolute inset-0 bg-black/40"
@@ -344,7 +343,7 @@ useEffect(() => {
 
           {/* 모달 래퍼 (중앙 정렬) */}
           <div className="relative z-10 flex items-center justify-center min-h-screen">
-            
+
             {/* 모달 본체 (완전 밝게) */}
             <div className="bg-white rounded-3xl w-[560px] max-w-[90%] shadow-2xl overflow-hidden">
               {/* ===== 헤더 ===== */}
