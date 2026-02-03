@@ -463,7 +463,7 @@ export default function StudentManagementPage() {
       case 'physique':
         return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
       case 'allergy':
-        return studentDetail.allergy;
+        return studentDetail.allergy || '없음';
       case 'blood':
         return studentDetail.bloodType;
       case 'family':
