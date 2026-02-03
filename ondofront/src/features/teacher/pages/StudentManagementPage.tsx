@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
 import {
   User,
   FileText,
@@ -9,6 +11,8 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   MessageCircle,
   Eye,
   Phone,
@@ -29,6 +33,9 @@ import {
   Smile,
   Frown,
   RefreshCw,
+  Sparkles,
+  Save,
+  Copy,
 } from 'lucide-react';
 
 const ITEMS_PER_PAGE_INFO = 6; // 기본 정보 (2줄 x 3칸 = 6개)
@@ -861,154 +868,14 @@ export default function StudentManagementPage() {
           {/* 상담 일지 탭 */}
           {activeTab === 'COUNSELING' &&
             (viewingCounselingId ? (
-              (() => {
-                const currentMeeting = meetings.find(m => m.id === viewingCounselingId);
-                return (
-                  <div className="flex flex-col h-full gap-4 animate-in fade-in">
-                    {/* 헤더 */}
-                    <div className="flex items-center gap-3 pb-2 border-b border-gray-100 shrink-0">
-                      <button
-                        onClick={() => setViewingCounselingId(null)}
-                        className="p-1.5 hover:bg-gray-100 rounded-full transition-colors"
-                      >
-                        <ChevronLeft size={20} className="text-gray-600" />
-                      </button>
-                      <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                        <span className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-full">
-                          상담상세
-                        </span>
-                        {selectedStudent?.studentName} 학생 상담 기록
-                      </h2>
-                      {currentMeeting?.date && (
-                        <span className="text-xs text-gray-400 ml-auto">
-                          {currentMeeting.date}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* 2열 레이아웃: 좌측 STT 대화 / 우측 AI 요약 */}
-                    <div className="flex-1 flex gap-4 min-h-0">
-                      {/* 좌측: STT 대화 내용 (채팅 스타일) */}
-                      <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
-                        <div className="px-4 py-3 border-b border-gray-100 shrink-0">
-                          <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
-                            <MessageCircle size={14} className="text-orange-500" />
-                            대화 내용
-                          </h3>
-                        </div>
-                        <div className="flex-1 p-4 overflow-y-auto bg-gray-50/50">
-                          {utterancesLoading ? (
-                            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
-                              대화 내용 불러오는 중...
-                            </div>
-                          ) : utterances.length === 0 ? (
-                            <div className="h-full flex items-center justify-center text-gray-400 text-sm">
-                              대화 기록이 없습니다.
-                            </div>
-                          ) : (
-                            <div className="space-y-3">
-                              {utterances.map((utt) => (
-                                <div
-                                  key={utt.id}
-                                  className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-start' : 'justify-end'}`}
-                                >
-                                  <div
-                                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
-                                      utt.speakerRole === 'TEACHER'
-                                        ? 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
-                                        : 'bg-orange-500 text-white rounded-tr-sm'
-                                    }`}
-                                  >
-                                    <div className={`text-[10px] font-bold mb-1 ${
-                                      utt.speakerRole === 'TEACHER' ? 'text-orange-600' : 'text-orange-100'
-                                    }`}>
-                                      {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
-                                    </div>
-                                    <p className="text-sm leading-relaxed">{utt.content}</p>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 우측: AI 요약 */}
-                      <div className="w-80 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0">
-                        <div className="px-4 py-3 border-b border-gray-100 shrink-0">
-                          <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
-                            <Star size={14} className="text-purple-500" />
-                            AI 분석 요약
-                          </h3>
-                        </div>
-                        <div className="flex-1 p-4 overflow-y-auto">
-                          {currentMeeting?.status === 'COMPLETED' ? (
-                            <div className="space-y-4">
-                              {/* 주 카테고리 */}
-                              {currentMeeting?.category && (
-                                <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded">
-                                      주요 주제
-                                    </span>
-                                    <span className="font-bold text-purple-800 text-sm">
-                                      {currentMeeting.category}
-                                    </span>
-                                  </div>
-                                  {currentMeeting?.summary && (
-                                    <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
-                                      {currentMeeting.summary}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-
-                              {/* 부 카테고리 */}
-                              {currentMeeting?.secondCategory && (
-                                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                                      부가 주제
-                                    </span>
-                                    <span className="font-bold text-gray-700 text-sm">
-                                      {currentMeeting.secondCategory}
-                                    </span>
-                                  </div>
-                                  {currentMeeting?.secondSummary && (
-                                    <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                                      {currentMeeting.secondSummary}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-
-                              {/* 상담 메모 */}
-                              {currentMeeting?.memo && (
-                                <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <span className="text-[10px] font-bold text-orange-600 bg-orange-100 px-2 py-0.5 rounded">
-                                      상담 메모
-                                    </span>
-                                  </div>
-                                  <p className="text-sm text-orange-900 leading-relaxed whitespace-pre-wrap">
-                                    {currentMeeting.memo}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="h-full flex flex-col items-center justify-center text-gray-400">
-                              <div className="w-10 h-10 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3" />
-                              <p className="text-sm font-medium">AI 분석 중...</p>
-                              <p className="text-xs mt-1">잠시만 기다려주세요</p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()
+              <CounselingDetailView
+                meetings={meetings}
+                viewingCounselingId={viewingCounselingId}
+                setViewingCounselingId={setViewingCounselingId}
+                selectedStudent={selectedStudent}
+                utterances={utterances}
+                utterancesLoading={utterancesLoading}
+              />
             ) : (
               <div className="flex flex-col h-full gap-4">
                 <div className="flex justify-between items-center shrink-0">
@@ -1692,5 +1559,475 @@ function ObservationWriteModal({
         </div>
       </div>
     </Modal>
+  );
+}
+
+// 상담일지 상세 뷰 컴포넌트
+function CounselingDetailView({
+  meetings,
+  viewingCounselingId,
+  setViewingCounselingId,
+  selectedStudent,
+  utterances,
+  utterancesLoading,
+}: {
+  meetings: any[];
+  viewingCounselingId: number;
+  setViewingCounselingId: (id: number | null) => void;
+  selectedStudent: any;
+  utterances: any[];
+  utterancesLoading: boolean;
+}) {
+  const currentMeeting = meetings.find((m) => m.id === viewingCounselingId);
+
+  // 아코디언 상태
+  const [expandedSections, setExpandedSections] = useState({
+    main: true,
+    sub: false,
+    memo: false,
+  });
+
+  // 상담일지 초안 상태
+  const [draftContent, setDraftContent] = useState('');
+  const [savedLog, setSavedLog] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  // 기존 저장된 일지 불러오기
+  useEffect(() => {
+    const fetchSavedLog = async () => {
+      try {
+        const { getMeetingLog } = await import('@/api/diaryApi');
+        const log = await getMeetingLog(viewingCounselingId);
+        if (log?.content) {
+          setSavedLog(log.content);
+          setDraftContent(log.content);
+        }
+      } catch (err) {
+        console.error('저장된 일지 조회 실패:', err);
+      }
+    };
+    fetchSavedLog();
+  }, [viewingCounselingId]);
+
+  // 아코디언 토글
+  const toggleSection = (section: 'main' | 'sub' | 'memo') => {
+    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
+  };
+
+  // 초안 생성
+  const generateDraft = () => {
+    const date = currentMeeting?.date || new Date().toLocaleDateString('ko-KR');
+    const studentName = selectedStudent?.studentName || '(학생명)';
+
+    let draft = `[상담 일자] ${date}\n`;
+    draft += `[상담 유형] 학부모 화상 상담\n`;
+    draft += `[학생] ${studentName}\n\n`;
+
+    if (currentMeeting?.category && currentMeeting?.summary) {
+      draft += `▶ 주요 상담 내용 (${currentMeeting.category})\n`;
+      draft += `${currentMeeting.summary}\n\n`;
+    }
+
+    if (currentMeeting?.secondCategory && currentMeeting?.secondSummary) {
+      draft += `▶ 추가 논의 사항 (${currentMeeting.secondCategory})\n`;
+      draft += `${currentMeeting.secondSummary}\n\n`;
+    }
+
+    if (currentMeeting?.memo) {
+      draft += `▶ 상담 중 메모\n`;
+      draft += `${currentMeeting.memo}\n\n`;
+    }
+
+    draft += `▶ 향후 계획\n`;
+    draft += `(작성해주세요)\n`;
+
+    setDraftContent(draft);
+    setSaveMessage(null);
+  };
+
+  // 저장 (DB 저장 + PDF 다운로드)
+  const handleSave = async () => {
+    if (!draftContent.trim()) return;
+
+    setIsSaving(true);
+    setSaveMessage(null);
+
+    try {
+      const { createMeetingLog, updateMeetingLog } = await import('@/api/diaryApi');
+
+      // 1. DB에 저장
+      if (savedLog) {
+        await updateMeetingLog(viewingCounselingId, draftContent);
+      } else {
+        await createMeetingLog(viewingCounselingId, draftContent);
+      }
+
+      // 2. PDF 생성 및 다운로드 (html2canvas 사용으로 한글 지원)
+      const studentName = selectedStudent?.studentName || '학생';
+      const dateStr = currentMeeting?.date?.replace(/\./g, '') || new Date().toISOString().split('T')[0].replace(/-/g, '');
+      const fileName = `상담일지_${studentName}_${dateStr}.pdf`;
+
+      // 임시 컨테이너 생성
+      const tempContainer = document.createElement('div');
+      tempContainer.style.cssText = `
+        position: fixed;
+        left: -9999px;
+        top: 0;
+        width: 595px;
+        padding: 40px;
+        background: white;
+        font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+        box-sizing: border-box;
+      `;
+
+      // 내용 HTML 구성
+      tempContainer.innerHTML = `
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h1 style="font-size: 24px; font-weight: bold; margin: 0; color: #333;">상담일지</h1>
+        </div>
+        <hr style="border: none; border-top: 2px solid #e5e7eb; margin-bottom: 20px;" />
+        <div style="font-size: 14px; line-height: 1.8; color: #374151; white-space: pre-wrap; word-break: keep-all;">
+          ${draftContent.replace(/\n/g, '<br/>')}
+        </div>
+        <div style="margin-top: 40px; text-align: right; font-size: 12px; color: #9ca3af;">
+          생성일: ${new Date().toLocaleDateString('ko-KR')}
+        </div>
+      `;
+
+      document.body.appendChild(tempContainer);
+
+      // html2canvas로 캡처
+      const canvas = await html2canvas(tempContainer, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+
+      // 임시 컨테이너 제거
+      document.body.removeChild(tempContainer);
+
+      // PDF 생성
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = canvas.width;
+      const imgHeight = canvas.height;
+
+      // 이미지 비율 계산
+      const ratio = Math.min(pdfWidth / (imgWidth / 2), pdfHeight / (imgHeight / 2));
+      const imgX = (pdfWidth - (imgWidth / 2) * ratio) / 2;
+      const imgY = 0;
+
+      // 이미지가 한 페이지를 넘는 경우 분할
+      const scaledHeight = (imgHeight / 2) * ratio;
+
+      if (scaledHeight <= pdfHeight) {
+        // 한 페이지에 들어가는 경우
+        pdf.addImage(imgData, 'PNG', imgX, imgY, (imgWidth / 2) * ratio, scaledHeight);
+      } else {
+        // 여러 페이지로 분할
+        let remainingHeight = imgHeight;
+        let sourceY = 0;
+        const pageImgHeight = (pdfHeight / ratio) * 2;
+
+        while (remainingHeight > 0) {
+          const sliceHeight = Math.min(remainingHeight, pageImgHeight);
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = imgWidth;
+          sliceCanvas.height = sliceHeight;
+
+          const sliceCtx = sliceCanvas.getContext('2d');
+          if (sliceCtx) {
+            sliceCtx.drawImage(
+              canvas,
+              0, sourceY, imgWidth, sliceHeight,
+              0, 0, imgWidth, sliceHeight
+            );
+
+            const sliceImgData = sliceCanvas.toDataURL('image/png');
+            const sliceScaledHeight = (sliceHeight / 2) * ratio;
+
+            if (sourceY > 0) {
+              pdf.addPage();
+            }
+            pdf.addImage(sliceImgData, 'PNG', imgX, 0, (imgWidth / 2) * ratio, sliceScaledHeight);
+          }
+
+          sourceY += sliceHeight;
+          remainingHeight -= sliceHeight;
+        }
+      }
+
+      // PDF 다운로드
+      pdf.save(fileName);
+
+      setSavedLog(draftContent);
+      setSaveMessage('저장 및 PDF 다운로드 완료!');
+      setTimeout(() => setSaveMessage(null), 3000);
+    } catch (err) {
+      console.error('저장 실패:', err);
+      setSaveMessage('저장 실패. 다시 시도해주세요.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // 복사
+  const handleCopy = () => {
+    if (!draftContent.trim()) return;
+    navigator.clipboard.writeText(draftContent);
+    setSaveMessage('클립보드에 복사되었습니다!');
+    setTimeout(() => setSaveMessage(null), 2000);
+  };
+
+  return (
+    <div className="flex flex-col h-full gap-4 animate-in fade-in">
+      {/* 헤더 */}
+      <div className="flex items-center gap-3 pb-2 border-b border-gray-100 shrink-0">
+        <button
+          onClick={() => setViewingCounselingId(null)}
+          className="p-1.5 hover:bg-gray-100 rounded-full transition-colors"
+        >
+          <ChevronLeft size={20} className="text-gray-600" />
+        </button>
+        <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+          <span className="bg-orange-100 text-orange-700 text-[10px] px-2 py-0.5 rounded-full">
+            상담상세
+          </span>
+          {selectedStudent?.studentName} 학생 상담 기록
+        </h2>
+        {currentMeeting?.date && (
+          <span className="text-xs text-gray-400 ml-auto">{currentMeeting.date}</span>
+        )}
+      </div>
+
+      {/* 2열 레이아웃 */}
+      <div className="flex-1 flex gap-4 min-h-0">
+        {/* 좌측: STT 대화 내용 */}
+        <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 shrink-0">
+            <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+              <MessageCircle size={14} className="text-orange-500" />
+              대화 내용
+            </h3>
+          </div>
+          <div className="flex-1 p-4 overflow-y-auto bg-gray-50/50">
+            {utterancesLoading ? (
+              <div className="h-full flex items-center justify-center text-gray-400 text-sm">
+                대화 내용 불러오는 중...
+              </div>
+            ) : utterances.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-gray-400 text-sm">
+                대화 기록이 없습니다.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {utterances.map((utt) => (
+                  <div
+                    key={utt.id}
+                    className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-start' : 'justify-end'}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
+                        utt.speakerRole === 'TEACHER'
+                          ? 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
+                          : 'bg-orange-500 text-white rounded-tr-sm'
+                      }`}
+                    >
+                      <div
+                        className={`text-[10px] font-bold mb-1 ${
+                          utt.speakerRole === 'TEACHER' ? 'text-orange-600' : 'text-orange-100'
+                        }`}
+                      >
+                        {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
+                      </div>
+                      <p className="text-sm leading-relaxed">{utt.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 우측: AI 분석 & 상담일지 */}
+        <div className="w-96 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0">
+          <div className="px-4 py-3 border-b border-gray-100 shrink-0">
+            <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+              <Star size={14} className="text-purple-500" />
+              AI 분석 & 상담일지
+            </h3>
+          </div>
+          <div className="flex-1 p-3 overflow-y-auto space-y-3">
+            {currentMeeting?.status === 'COMPLETED' ? (
+              <>
+                {/* 주요 주제 - 아코디언 */}
+                {currentMeeting?.category && (
+                  <div className="border border-purple-200 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => toggleSection('main')}
+                      className="w-full px-3 py-2 bg-purple-50 flex items-center justify-between hover:bg-purple-100 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded">
+                          주요 주제
+                        </span>
+                        <span className="font-bold text-purple-800 text-sm">
+                          {currentMeeting.category}
+                        </span>
+                      </div>
+                      {expandedSections.main ? (
+                        <ChevronUp size={16} className="text-purple-500" />
+                      ) : (
+                        <ChevronDown size={16} className="text-purple-500" />
+                      )}
+                    </button>
+                    {expandedSections.main && currentMeeting?.summary && (
+                      <div className="px-3 py-2 bg-white border-t border-purple-100">
+                        <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
+                          {currentMeeting.summary}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 부가 주제 - 아코디언 */}
+                {currentMeeting?.secondCategory && (
+                  <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => toggleSection('sub')}
+                      className="w-full px-3 py-2 bg-gray-50 flex items-center justify-between hover:bg-gray-100 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
+                          부가 주제
+                        </span>
+                        <span className="font-bold text-gray-700 text-sm">
+                          {currentMeeting.secondCategory}
+                        </span>
+                      </div>
+                      {expandedSections.sub ? (
+                        <ChevronUp size={16} className="text-gray-500" />
+                      ) : (
+                        <ChevronDown size={16} className="text-gray-500" />
+                      )}
+                    </button>
+                    {expandedSections.sub && currentMeeting?.secondSummary && (
+                      <div className="px-3 py-2 bg-white border-t border-gray-100">
+                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                          {currentMeeting.secondSummary}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 상담 메모 - 아코디언 */}
+                {currentMeeting?.memo && (
+                  <div className="border border-orange-200 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => toggleSection('memo')}
+                      className="w-full px-3 py-2 bg-orange-50 flex items-center justify-between hover:bg-orange-100 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-orange-600 bg-orange-100 px-2 py-0.5 rounded">
+                          상담 메모
+                        </span>
+                      </div>
+                      {expandedSections.memo ? (
+                        <ChevronUp size={16} className="text-orange-500" />
+                      ) : (
+                        <ChevronDown size={16} className="text-orange-500" />
+                      )}
+                    </button>
+                    {expandedSections.memo && (
+                      <div className="px-3 py-2 bg-white border-t border-orange-100">
+                        <p className="text-sm text-orange-900 leading-relaxed whitespace-pre-wrap">
+                          {currentMeeting.memo}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 구분선 */}
+                <div className="border-t border-gray-200 my-2" />
+
+                {/* 상담일지 초안 */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                      <Sparkles size={14} className="text-amber-500" />
+                      상담일지
+                    </h4>
+                    <button
+                      onClick={generateDraft}
+                      className="text-xs text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1"
+                    >
+                      <Sparkles size={12} />
+                      {draftContent ? '재생성' : '초안 생성'}
+                    </button>
+                  </div>
+
+                  <textarea
+                    value={draftContent}
+                    onChange={(e) => setDraftContent(e.target.value)}
+                    placeholder="'초안 생성' 버튼을 클릭하거나 직접 작성하세요."
+                    className="w-full h-48 p-3 border border-gray-200 rounded-lg text-sm resize-none focus:outline-none focus:border-orange-400 focus:ring-1 focus:ring-orange-400"
+                  />
+
+                  {/* 버튼들 */}
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleCopy}
+                      disabled={!draftContent.trim()}
+                      className="flex-1 py-2 px-3 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:hover:bg-gray-100 rounded-lg text-xs font-medium text-gray-700 flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Copy size={14} />
+                      복사
+                    </button>
+                    <button
+                      onClick={handleSave}
+                      disabled={!draftContent.trim() || isSaving}
+                      className="flex-1 py-2 px-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:hover:bg-orange-500 rounded-lg text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Save size={14} />
+                      {isSaving ? '저장 중...' : savedLog ? '수정 저장' : '저장'}
+                    </button>
+                  </div>
+
+                  {/* 저장 메시지 */}
+                  {saveMessage && (
+                    <div
+                      className={`text-xs text-center py-1 rounded ${
+                        saveMessage.includes('실패')
+                          ? 'text-red-600 bg-red-50'
+                          : 'text-green-600 bg-green-50'
+                      }`}
+                    >
+                      {saveMessage}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center text-gray-400">
+                <div className="w-10 h-10 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3" />
+                <p className="text-sm font-medium">AI 분석 중...</p>
+                <p className="text-xs mt-1">잠시만 기다려주세요</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
