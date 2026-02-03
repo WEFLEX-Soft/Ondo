@@ -590,7 +590,7 @@ export default function StudentManagementPage() {
                       <img
                         src={selectedStudent.profileImageUrl}
                         alt={selectedStudent.studentName}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-top"
                       />
                     ) : (
                       <User
