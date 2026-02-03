@@ -190,6 +190,22 @@ const MeetingPage = () => {
                     '지난 상담 이후 학습 습관 변화를 확인해보세요.',
                 ]);
 
+                // 관찰일지 조회
+                try {
+                    const obsRes = await apiClient.get(`/obsLog/${selectedStudentId}`);
+                    const obsData = obsRes.data?.data || [];
+                    // 최근 5개만 표시
+                    setObservationLogs(obsData.slice(0, 5).map((log: any) => ({
+                        obsLogId: log.obsLogId,
+                        content: log.content,
+                        observationDate: log.observationDate,
+                        category: log.category
+                    })));
+                } catch (error) {
+                    console.error("관찰일지 조회 실패:", error);
+                    setObservationLogs([]);
+                }
+
             } catch (error) {
                 console.error("학생 정보 조회 실패:", error);
             }
@@ -245,6 +261,12 @@ const MeetingPage = () => {
         checked: boolean;
     }>>([]);
     const [aiRecommendations, setAiRecommendations] = useState<string[]>([]);
+    const [observationLogs, setObservationLogs] = useState<Array<{
+        obsLogId: number;
+        content: string;
+        observationDate: string;
+        category: string;
+    }>>([]);
     
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
@@ -689,6 +711,7 @@ const MeetingPage = () => {
             previousMeetings={previousMeetings}
             introItems={introItems}
             aiRecommendations={aiRecommendations}
+            observationLogs={observationLogs}
             onIntroItemCheck={(id, checked) => {
                 setIntroItems(prev => prev.map(item =>
                     item.id === id ? { ...item, checked } : item
