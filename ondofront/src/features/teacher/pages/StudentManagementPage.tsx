@@ -14,6 +14,7 @@ import {
   subMonths,
   getDay,
 } from 'date-fns';
+import { getStudentDetail, type StudentDetail } from '@/api/teacherApi';
 
 import {
   User,
@@ -140,6 +141,7 @@ const PROFILE_FIELDS = [
 
 export default function StudentManagementPage() {
   const [students, setStudents] = useState<any[]>([]);
+  const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(
     null,
   );
@@ -194,6 +196,17 @@ export default function StudentManagementPage() {
   // 관찰일지 데이터 상태
   const [observations, setObservations] = useState<any[]>([]);
   const [observationsLoading, setObservationsLoading] = useState(false);
+
+  // 학생 상세 조회 함수
+  const fetchStudentDetail = async (studentId: number) => {
+    try {
+      const detail = await getStudentDetail(studentId);
+      setStudentDetail(detail);
+    } catch (err) {
+      console.error('학생 상세 조회 실패:', err);
+      setStudentDetail(null);
+    }
+  };
 
   // 일기 조회 함수
   const fetchDiaries = async (studentId: number) => {
@@ -325,6 +338,7 @@ export default function StudentManagementPage() {
       fetchDiaries(selectedStudentId);
       fetchMeetings(selectedStudentId);
       fetchObservations(selectedStudentId);
+      fetchStudentDetail(selectedStudentId);
     }
   }, [selectedStudentId]);
 
@@ -434,6 +448,32 @@ export default function StudentManagementPage() {
     if (index !== -1) {
       setDiaryPage(index + 1); // 1-based page index
       setIsDatePickerOpen(false);
+    }
+  };
+
+  const getProfileValue = (key: string) => {
+    if (!studentDetail) return '-';
+    switch (key) {
+      case 'birth':
+        return studentDetail.birthDate;
+      case 'phone':
+        return studentDetail.parentPhoneNumber || '-';
+      case 'address':
+        return studentDetail.address;
+      case 'physique':
+        return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
+      case 'allergy':
+        return studentDetail.allergy;
+      case 'blood':
+        return studentDetail.bloodType;
+      case 'family':
+        return studentDetail.familyInfo;
+      case 'dream':
+        return studentDetail.dream;
+      case 'hobby':
+        return studentDetail.hobby;
+      default:
+        return '-';
     }
   };
 
@@ -576,7 +616,7 @@ export default function StudentManagementPage() {
                         <p
                           className={`text-sm font-medium pl-6 ${field.color || 'text-gray-800'}`}
                         >
-                          {DUMMY_DETAILS.info[field.key] || '-'}
+                          {getProfileValue(field.key)}
                         </p>
                       </div>
                     ))}

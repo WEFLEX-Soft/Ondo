@@ -7,6 +7,38 @@ export interface ParentCandidate {
   phoneNumber: string;
 }
 
+export interface StudentDetail {
+  studentId: number;
+  classroomId: number;
+  studentName: string;
+  studentNumber: number;
+  birthDate: string;
+  gender: string;
+  memo: string;
+  profileImageUrl: string;
+  address: string;
+  height: number;
+  weight: number;
+  bloodType: string;
+  allergy: string;
+  familyInfo: string;
+  dream: string;
+  hobby: string;
+  memberId: number;
+  email: string;
+  parentPhoneNumber : string;
+}
+
+/**
+ * 학생 상세 정보를 조회합니다.
+ * @param studentId - 학생 ID
+ * @returns StudentDetail 객체
+ */
+export const getStudentDetail = async (studentId: number): Promise<StudentDetail> => {
+  const response = await apiClient.get(`/students/${studentId}`);
+  return response.data.data;
+};
+
 /**
  * 학생 이름으로 부모 후보를 검색합니다.
  * @param classroomId - 현재 반의 ID
