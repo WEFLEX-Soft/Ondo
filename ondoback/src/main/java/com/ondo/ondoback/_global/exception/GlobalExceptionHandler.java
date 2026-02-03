@@ -59,5 +59,12 @@ public class GlobalExceptionHandler {
     public ApiResponse<Void> handleForbiddenException(ForbiddenException ex) {
         return ApiResponse.fail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
+
+    // 임시 추가
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ApiResponse<Void> handleIllegalArgumentException(IllegalArgumentException ex) {
+        return ApiResponse.fail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
 }
 

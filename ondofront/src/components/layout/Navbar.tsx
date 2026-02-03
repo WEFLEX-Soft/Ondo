@@ -7,26 +7,20 @@ import {
   LogOut,
   LayoutGrid,
   Users,
-  ClipboardList,
   MessageCircle,
   Settings,
   Video,
-  PenTool,
-  UserCircle,
   CalendarDays,
   House,
   Menu,
   X,
-  BookMarked,
 } from 'lucide-react';
-import { DiaryListModal } from '@/features/student/components/DiaryListModal';
 
 export const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const path = location.pathname;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDiaryModalOpen, setIsDiaryModalOpen] = useState(false);
 
   // authStore에서 유저 정보 가져오기
   const { user, logout: storeLogout, currentClassId } = useAuthStore();
@@ -46,7 +40,7 @@ export const Navbar = () => {
     const fetchClassInfo = async () => {
       try {
         const res = await apiClient.get('/classrooms');
-        const classrooms = res.data?.data?.classrooms || [];
+        const classrooms = res.data?.data || [];
         if (classrooms.length > 0) {
           const matched = currentClassId
             ? classrooms.find((c: any) => c.id === currentClassId)
@@ -57,8 +51,12 @@ export const Navbar = () => {
         console.error('반 정보 조회 실패:', e);
       }
     };
-    fetchClassInfo();
-  }, [currentClassId]);
+
+    // 교사일 때만 반 정보를 불러옴
+    if (user?.role === 'teacher') {
+      fetchClassInfo();
+    }
+  }, [currentClassId, user?.role]);
 
   // 역할 및 메뉴 결정 로직
   let role = 'teacher';
@@ -68,22 +66,14 @@ export const Navbar = () => {
   if (path.startsWith('/students')) {
     role = 'student';
     roleLabel = 'Student';
-    menus = [
-      { name: '하루 일지', path: '/students', icon: PenTool },
-      { name: '자기소개서', path: '/students/intro', icon: UserCircle },
-      {
-        name: '내 일기장',
-        icon: BookMarked,
-        action: () => setIsDiaryModalOpen(true),
-      },
-    ];
+    menus = []; // 학생 메뉴는 비워 둠
   } else if (path.startsWith('/parent')) {
     role = 'parent';
     roleLabel = 'Parents';
     menus = [
-      { name: '대시보드', path: '/parent', icon: House },
-      { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
-      { name: '화상 상담', path: '/parent/meeting', icon: Video },
+      // { name: '대시보드', path: '/parent', icon: House },
+      // // { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
+      // { name: '화상 상담', path: '/parent/meeting', icon: Video },
     ];
   } else {
     role = 'teacher';
@@ -91,9 +81,7 @@ export const Navbar = () => {
     menus = [
       { name: '대시보드', path: '/teacher', icon: LayoutGrid },
       { name: '학생 관리', path: '/teacher/students', icon: Users },
-      { name: '상담 관리', path: '/teacher/counseling', icon: MessageCircle },
       { name: '화상 상담', path: '/teacher/meeting', icon: Video },
-      { name: '반 설정', path: '/teacher/settings', icon: Settings },
     ];
   }
 
@@ -246,11 +234,6 @@ export const Navbar = () => {
           </div>
         )}
       </header>
-
-      <DiaryListModal
-        isOpen={isDiaryModalOpen}
-        onClose={() => setIsDiaryModalOpen(false)}
-      />
     </>
   );
 };

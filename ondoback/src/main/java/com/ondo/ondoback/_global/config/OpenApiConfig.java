@@ -64,10 +64,13 @@ public class OpenApiConfig {
                         ApiPath.PATH + "/dashboard/teacher/**",
                         ApiPath.PATH + "/obsLog/**",
                         ApiPath.PATH + "/class-schedules/**"
+                        ApiPath.PATH + "/notices/**"
                 )
                 .pathsToExclude(
                         ApiPath.PATH + "/students/me/**",
-                        ApiPath.PATH + "/diaries/me/**"
+                        ApiPath.PATH + "/diaries/me/**",
+                        ApiPath.PATH + "/notices/parent/**"
+
                 )
                 .build();
     }
@@ -92,7 +95,38 @@ public class OpenApiConfig {
                 .group("4. PARENT API")
                 .pathsToMatch(
                         ApiPath.PATH + "/familyRelation",
-                        ApiPath.PATH + "/dashboard/parent/**"
+                        ApiPath.PATH + "/dashboard/parent/**",
+                        ApiPath.PATH + "/notices/parent/**"
+                )
+                .build();
+    }
+
+    @Bean
+    public GroupedOpenApi anotherApi() {
+        return GroupedOpenApi.builder()
+                .group("5. 미팅 및 ocr API")
+                // 기존 권한 그룹에서 사용하는 경로를 제외(! 패키지/경로)하거나,
+                // 그냥 전체를 보여주는 그룹을 하나 더 둡니다.
+                .pathsToMatch("/api/**")
+                .pathsToExclude(
+                        ApiPath.PATH + "/familyRelation",
+                        ApiPath.PATH + "/dashboard/parent/**",
+                        ApiPath.PATH + "/notices/parent/**",
+
+                        ApiPath.PATH + "/students/me/**",
+                        ApiPath.PATH + "/diaries/me/**",
+                        ApiPath.PATH + "/dashboard/student/**",
+
+                        ApiPath.PATH + "/classrooms/**",
+                        ApiPath.PATH + "/students/**",
+                        ApiPath.PATH + "/diaries/**",
+                        ApiPath.PATH + "/dashboard/teacher/**",
+                        ApiPath.PATH + "/obsLog/**",
+                        ApiPath.PATH + "/notices/**",
+                        
+                        ApiPath.PATH + "/auth/**",
+                        ApiPath.PATH + "/members/**"
+
                 )
                 .build();
     }

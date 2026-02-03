@@ -71,6 +71,10 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     List<Student> findAllByClassroom_Id(Long classroomId);
 
+    Optional<Student> findByClassroom_IdAndMember_Id(Long classroomId, Long memberId);
+
+    List<Student> findByMember_IdIn(List<Long> studentMemberIds);
+
     @Query("""
                 select s
                 from Student s
@@ -81,4 +85,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByMemberIdDesc(@Param("memberId") Long memberId);
 
     List<Student> findByMemberIdInOrderByIdDesc(List<Long> memberIds);
+
+    Optional<Student> findByMember_Id(Long childId);
 }

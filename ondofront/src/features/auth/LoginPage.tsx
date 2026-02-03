@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,11 +6,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { useAuthStore } from '@/stores/authStore'; // 1. authStore 가져오기
+import { useAuthStore } from '@/stores/authStore';
 
-// 로그인 유효성 검사 (loginId로 변경)
+// 로그인 유효성 검사 스키마
 const loginSchema = z.object({
-  loginId: z.string().min(1, '아이디를 입력해주세요.'), // 이메일 대신 loginId 사용
+  email: z.string().min(1, '아이디(이메일)를 입력해주세요.'),
   password: z.string().min(1, '비밀번호를 입력해주세요.'),
 });
 
@@ -18,8 +18,8 @@ type LoginFormInputs = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login } = useAuthStore(); // 2. store에서 login 액션 가져오기
-  const [loginError, setLoginError] = useState<string | null>(null); // 3. 로그인 에러 상태 추가
+  const { login, isAuthenticated, user } = useAuthStore();
+  const [loginError, setLoginError] = useState<string | null>(null);
   
   const [isFindIdOpen, setIsFindIdOpen] = useState(false);
   const [isFindPwOpen, setIsFindPwOpen] = useState(false);
@@ -32,36 +32,38 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
-  // 4. onSubmit 함수를 실제 로그인 로직으로 교체
+  // 로그인 제출 핸들러
   const onSubmit = async (data: LoginFormInputs) => {
-    setLoginError(null); // 에러 메시지 초기화
+    setLoginError(null);
     try {
-      // authStore의 login 액션 호출
-      await login({
-        email: data.loginId,
-        password: data.password
-      });
-      
-      // 로그인 성공 후, 스토어에서 사용자 역할 확인
-      const userRole = useAuthStore.getState().user?.role;
-      
-      // 역할에 따라 다른 페이지로 이동
-      if (userRole === 'teacher') {
-        // navigate('/teacher/dashboard'); // 선생님 대시보드
-        navigate('/main'); // 임시로 main으로 이동
-      } else if (userRole === 'parent') {
-        // navigate('/parent/dashboard'); // 학부모 대시보드
-        navigate('/main'); // 임시로 main으로 이동
-      } else {
-        navigate('/main'); // 역할이 없거나 예외상황일 경우
-      }
-
+      await login(data);
+      // 네비게이션 로직은 useEffect로 이동
     } catch (error) {
-      // 로그인 실패 시 에러 처리
       console.error(error);
       setLoginError('아이디 또는 비밀번호가 올바르지 않습니다.');
     }
   };
+
+  // 인증 상태에 따른 리디렉션 처리
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      switch (user.role) {
+        case 'teacher':
+          navigate('/teacher');
+          break;
+        case 'parent':
+          navigate('/parent');
+          break;
+        case 'student':
+          navigate('/students');
+          break;
+        default:
+          navigate('/login'); // 예외 케이스 처리
+          break;
+      }
+    }
+  }, [isAuthenticated, user, navigate]);
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-100 px-4">
@@ -69,20 +71,18 @@ export default function LoginPage() {
         {/* 로고 영역 */}
         <div className="text-center space-y-2 animate-in slide-in-from-bottom-4 duration-500">
           <div className="inline-flex justify-center items-center w-16 h-16 bg-primary-100 rounded-2xl mb-4 shadow-inner">
-            {/* 임시 로고 아이콘 */}
             <span className="text-3xl">🌡️</span>
           </div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
             온도 (On-Do)<span className="text-primary-500">.</span>
           </h1>
           <p className="text-gray-500 text-sm font-medium">
-            서비스 한 줄 설명 여기에 작성할 예정.
+            교사와 학생, 학부모의 따뜻한 소통 공간
           </p>
         </div>
 
         <div className="bg-white/80 backdrop-blur-xl p-8 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/50 animate-in zoom-in-95 duration-500 delay-75">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            {/* 5. 로그인 실패 에러 메시지 표시 */}
             {loginError && (
               <div className="bg-red-100 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-center text-sm">
                 {loginError}
@@ -92,9 +92,9 @@ export default function LoginPage() {
               <Input
                 label="아이디"
                 type="text"
-                placeholder="아이디를 입력하세요"
-                error={errors.loginId?.message}
-                {...register('loginId')}
+                placeholder="이메일 형식의 아이디를 입력하세요"
+                error={errors.email?.message}
+                {...register('email')}
                 className="bg-gray-50/50 border-gray-200 focus:bg-white transition-all"
               />
               <Input
@@ -140,12 +140,10 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* 하단 저작권 표시 */}
         <p className="text-center text-xs text-gray-400 font-medium">
           © 2026 On-Do Platform. All rights reserved.
         </p>
       </div>
-      {/* 아이디 찾기 */}
       <Modal
         isOpen={isFindIdOpen}
         onClose={() => setIsFindIdOpen(false)}
@@ -165,7 +163,6 @@ export default function LoginPage() {
           </Button>
         </div>
       </Modal>
-      {/* 비밀번호 찾기 */}
       <Modal
         isOpen={isFindPwOpen}
         onClose={() => setIsFindPwOpen(false)}

@@ -80,11 +80,11 @@ const MeetingPage = () => {
                 // 선생님: 반 목록 가져오기
                 try {
                     const response = await apiClient.get('/classrooms');
-                    const classroomList = response.data?.data?.classrooms || [];
+                    const classroomList = response.data?.data || [];
                     setClassrooms(classroomList);
 
                     if (!urlClassroomId && classroomList.length > 0) {
-                        setSelectedClassroomId(classroomList[0].id.toString());
+                        setSelectedClassroomId(classroomList[0].classroomId.toString());
                     }
                 } catch (error) {
                     console.error("반 목록 조회 실패:", error);
@@ -103,8 +103,13 @@ const MeetingPage = () => {
                 return;
             }
             try {
-                const response = await apiClient.get(`/teacher/${selectedClassroomId}/students`);
-                const studentList = response.data?.data || [];
+                const response = await apiClient.get(`/classrooms/${selectedClassroomId}/students`);
+                const rawList = response.data?.data || [];
+                // 백엔드 studentName → 프론트 name 매핑
+                const studentList = rawList.map((s: any) => ({
+                    studentId: s.studentId,
+                    name: s.studentName
+                }));
                 setStudents(studentList);
 
                 if (studentList.length === 1) {
@@ -120,6 +125,95 @@ const MeetingPage = () => {
         fetchStudents();
     }, [selectedClassroomId, user?.role]);
 
+    // 선생님: 학생 선택 시 학생 정보 & 이전 상담 기록 가져오기
+    useEffect(() => {
+        if (isParentRoute || !selectedStudentId) return;
+
+        const fetchStudentData = async () => {
+            try {
+                // 학생 기본 정보 (학생 목록에서 이름 가져오기)
+                const student = students.find(s => s.studentId.toString() === selectedStudentId);
+                if (student) {
+                    setStudentInfo({
+                        name: student.name,
+                        studentNumber: 0, // TODO: API에서 가져오기
+                    });
+                }
+
+                // 이전 상담 기록 조회
+                try {
+                    const meetingsRes = await apiClient.get('/meeting', {
+                        params: { studentId: Number(selectedStudentId) },
+                        baseURL: '/api'
+                    });
+                    const meetingsList = meetingsRes.data?.data || [];
+
+                    // 각 상담의 AI 요약 조회
+                    const formattedMeetings = await Promise.all(
+                        meetingsList.slice(0, 5).map(async (m: any) => {
+                            try {
+                                const contentRes = await apiClient.get(`/meeting-content/${m.id}`, { baseURL: '/api' });
+                                const content = contentRes.data?.data;
+                                return {
+                                    id: m.id,
+                                    date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
+                                    category: content?.firstCategory || '상담',
+                                    summary: content?.firstSummary || m.memo || '(요약 없음)'
+                                };
+                            } catch {
+                                return {
+                                    id: m.id,
+                                    date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
+                                    category: '상담',
+                                    summary: m.memo || '(요약 없음)'
+                                };
+                            }
+                        })
+                    );
+                    setPreviousMeetings(formattedMeetings);
+                } catch (error) {
+                    console.error("이전 상담 기록 조회 실패:", error);
+                    setPreviousMeetings([]);
+                }
+
+                // 자기소개서 (TODO: 실제 API 연동)
+                setIntroItems([
+                    { id: 1, question: '좋아하는 음식은?', answer: '치킨, 피자', checked: false },
+                    { id: 2, question: '나의 장점은?', answer: '달리기를 잘하고 친구 이야기를 잘 들어줍니다.', checked: false },
+                    { id: 3, question: '올해 목표는?', answer: '줄넘기 2단 뛰기 10개 성공하기!', checked: false },
+                    { id: 4, question: '선생님께 한마디', answer: '재미있는 체육 시간 많이 만들어주세요.', checked: false },
+                ]);
+
+                // AI 추천 (TODO: 실제 AI 분석 연동)
+                setAiRecommendations([
+                    '최근 일기에서 친구관계 고민이 감지되었습니다.',
+                    '지난 상담 이후 학습 습관 변화를 확인해보세요.',
+                ]);
+
+                // 관찰일지 조회
+                try {
+                    const obsRes = await apiClient.get(`/obsLog/${selectedStudentId}`);
+                    const obsData = obsRes.data?.data || [];
+                    // 최근 5개만 표시
+                    setObservationLogs(obsData.slice(0, 5).map((log: any) => ({
+                        obsLogId: log.obsLogId,
+                        content: log.content,
+                        observationDate: log.observationDate,
+                        category: log.category
+                    })));
+                } catch (error) {
+                    console.error("관찰일지 조회 실패:", error);
+                    setObservationLogs([]);
+                }
+
+            } catch (error) {
+                console.error("학생 정보 조회 실패:", error);
+            }
+        };
+
+        fetchStudentData();
+    }, [selectedStudentId, students, isParentRoute]);
+
     // 1. 화상 채팅 핵심 객체들
     const [room, setRoom] = useState<Room | undefined>(undefined);
     const [localTrack, setLocalTrack] = useState<LocalVideoTrack | undefined>(undefined);
@@ -128,10 +222,10 @@ const MeetingPage = () => {
     // 2. 오디오 녹음 관련(커스텀 훅 사용)
     // 로컬(내 마이크) 녹음
     const [audioStreamTrack, setAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { isRecording, stopRecording, recordingTime, onSaveCompleteRef } = useAudioRecorder(audioStreamTrack);
+    const { isRecording, stopRecording, recordingTime, onBlobCapturedRef: onTeacherBlobCapturedRef } = useAudioRecorder(audioStreamTrack);
     // 원격(상대방) 녹음
     const [remoteAudioStreamTrack, setRemoteAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
-    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onRemoteBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
+    const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onParentBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
     // 상대방 speakerId 저장
     const remoteSpeakerIdRef = useRef<string>("");
     
@@ -145,11 +239,41 @@ const MeetingPage = () => {
 
     // 5. 상담 메모
     const [memo, setMemo] = useState("");
+
+    // 6. 학생 정보 (새로 추가)
+    const [studentInfo, setStudentInfo] = useState<{
+        name: string;
+        studentNumber: number;
+        birth?: string;
+        phone?: string;
+        allergy?: string;
+    } | undefined>(undefined);
+    const [previousMeetings, setPreviousMeetings] = useState<Array<{
+        id: number;
+        date: string;
+        category: string;
+        summary: string;
+    }>>([]);
+    const [introItems, setIntroItems] = useState<Array<{
+        id: number;
+        question: string;
+        answer: string;
+        checked: boolean;
+    }>>([]);
+    const [aiRecommendations, setAiRecommendations] = useState<string[]>([]);
+    const [observationLogs, setObservationLogs] = useState<Array<{
+        obsLogId: number;
+        content: string;
+        observationDate: string;
+        category: string;
+    }>>([]);
     
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
     // [상태] 뒤로가기 종료 확인 모달
     const [showLeaveModal, setShowLeaveModal] = useState(false);
+    // [상태] 종료 처리 중 (중복 호출 방지)
+    const [isLeaving, setIsLeaving] = useState(false);
     
     // 하드코딩된 역할 대신, 로그인한 사용자 역할(user.role)을 사용
     const userRole = user?.role;
@@ -243,75 +367,94 @@ const MeetingPage = () => {
         }
     }
 
-    // STT용 transcript 업로드
-    const uploadTranscript = async (
-        meetingId: number,
-        blob: Blob,
-        audioStartEpoch: number,
-        speakerRole: string,
-        speakerId: number
-    ) => {
-        try {
-            const formData = new FormData();
-            formData.append('audioFile', blob, `${speakerRole.toLowerCase()}_${Date.now()}.webm`);
-            formData.append('audioStartEpoch', audioStartEpoch.toString());
-            formData.append('speakerRole', speakerRole);
-            formData.append('speakerId', speakerId.toString());
-
-            await fetch(`/api/meeting-content/${meetingId}/transcript`, {
-                method: 'POST',
-                body: formData,
-            });
-            console.log(`${speakerRole} transcript 업로드 완료`);
-        } catch (error) {
-            console.error(`${speakerRole} transcript 업로드 실패:`, error);
-        }
-    };
-
-    // 상담 종료 처리
+    // 상담 종료 처리 - /api/meeting/end 호출
     const leaveRoom = async () => {
+        // 중복 호출 방지
+        if (isLeaving) {
+            console.log("이미 종료 처리 중입니다.");
+            return;
+        }
+        setIsLeaving(true);
+
         if (!isParentRoute) {
-            // 원격(학부모) blob 캡처 콜백 등록
-            let remoteBlobData: { blob: Blob; audioStartEpoch: number } | null = null;
-            if (remoteAudioStreamTrack) {
-                onRemoteBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
-                    remoteBlobData = { blob, audioStartEpoch };
-                    console.log("PARENT 녹음 blob 캡처 완료");
-                };
-            }
+            type BlobData = { blob: Blob; audioStartEpoch: number };
 
-            // save 완료 후 백그라운드에서 transcript + 학부모 S3 저장
-            onSaveCompleteRef.current = async (meetingId: number, blob: Blob, audioStartEpoch: number) => {
-                console.log("meeting 저장 완료, meetingId:", meetingId);
-
-                // 선생님 transcript 업로드
-                await uploadTranscript(meetingId, blob, audioStartEpoch, 'TEACHER', user?.memberId || 0);
-
-                // 학부모 녹음 S3 저장 + transcript 업로드
-                if (remoteBlobData) {
-                    const remoteSpeakerId = Number(remoteSpeakerIdRef.current) || 0;
-
-                    try {
-                        const parentFormData = new FormData();
-                        parentFormData.append('file', remoteBlobData.blob, `parent_${Date.now()}.webm`);
-                        await fetch(`/api/meeting/${meetingId}/parent-recording`, {
-                            method: 'POST',
-                            body: parentFormData,
-                        });
-                        console.log("PARENT 녹음 S3 저장 완료");
-                    } catch (error) {
-                        console.error("PARENT 녹음 S3 저장 실패:", error);
-                    }
-
-                    await uploadTranscript(meetingId, remoteBlobData.blob, remoteBlobData.audioStartEpoch, 'PARENT', remoteSpeakerId);
+            // 선생님 blob 캡처 Promise
+            const teacherBlobPromise = new Promise<BlobData | null>((resolve) => {
+                if (isRecording) {
+                    onTeacherBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                        console.log("TEACHER 녹음 blob 캡처 완료");
+                        resolve({ blob, audioStartEpoch });
+                    };
+                } else {
+                    resolve(null);
                 }
-            };
+            });
 
-            // 녹음 중단 (onstop에서 S3 업로드 + 콜백 호출)
+            // 학부모 blob 캡처 Promise
+            const parentBlobPromise = new Promise<BlobData | null>((resolve) => {
+                if (remoteAudioStreamTrack) {
+                    onParentBlobCapturedRef.current = (blob: Blob, audioStartEpoch: number) => {
+                        console.log("PARENT 녹음 blob 캡처 완료");
+                        resolve({ blob, audioStartEpoch });
+                    };
+                } else {
+                    resolve(null);
+                }
+            });
+
+            // 녹음 중단 (S3 업로드 안 함, blob만 캡처)
             if (isRecording) {
-                stopRecording(true, memo);
+                stopRecording(false, memo);
             }
             stopRemoteRecording(false);
+
+            // 양쪽 blob 캡처 완료 대기
+            const [teacherBlobData, parentBlobData] = await Promise.all([teacherBlobPromise, parentBlobPromise]);
+            console.log("양쪽 녹음 blob 캡처 완료, /api/meeting/end 호출 시작");
+
+            // /api/meeting/end 호출
+            if (teacherBlobData) {
+                try {
+                    const formData = new FormData();
+
+                    // fullFile - 전체 녹음 (선생님 녹음 사용)
+                    formData.append('fullFile', teacherBlobData.blob, `full_${Date.now()}.webm`);
+                    formData.append('memo', memo);
+                    formData.append('studentId', selectedStudentId);
+
+                    // 선생님 녹음
+                    formData.append('teacherFile', teacherBlobData.blob, `teacher_${Date.now()}.webm`);
+                    formData.append('teacherStartEpoch', teacherBlobData.audioStartEpoch.toString());
+                    formData.append('teacherId', (user?.memberId || 0).toString());
+
+                    // 학부모 녹음
+                    if (parentBlobData) {
+                        formData.append('parentFile', parentBlobData.blob, `parent_${Date.now()}.webm`);
+                        formData.append('parentStartEpoch', parentBlobData.audioStartEpoch.toString());
+                        formData.append('parentId', remoteSpeakerIdRef.current || '0');
+                    } else {
+                        // 학부모 녹음 없으면 빈 blob
+                        formData.append('parentFile', new Blob(), 'empty.webm');
+                        formData.append('parentStartEpoch', '0');
+                        formData.append('parentId', '0');
+                    }
+
+                    const response = await fetch('/api/meeting/end', {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    if (response.ok) {
+                        const meetingId = await response.json();
+                        console.log("상담 종료 완료, meetingId:", meetingId);
+                    } else {
+                        console.error("상담 종료 실패:", response.statusText);
+                    }
+                } catch (error) {
+                    console.error("상담 종료 API 호출 실패:", error);
+                }
+            }
         } else {
             stopRemoteRecording(false);
         }
@@ -326,6 +469,7 @@ const MeetingPage = () => {
         setRemoteAudioStreamTrack(undefined);
         setMemo("");
         setShowLeaveModal(false);
+        setIsLeaving(false);
         if (!isParentRoute) {
             setShowTerminationScreen(true);
         }
@@ -414,91 +558,135 @@ const MeetingPage = () => {
 
     // 입장 전 대기 화면
     if (!room) {
-        // 학부모용 간소화된 UI
+        // 학부모용 UI
         if (isParentRoute) {
             return (
                 <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
-                    <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100 text-center">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">화상 상담실</h2>
-                        <p className="text-gray-600 mb-2">참여자: {participantName}</p>
+                    <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl ring-1 ring-orange-100 text-center">
+
+                        {/* 타이틀 */}
+                        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
+                        상담실 입장하기
+                        </h2>
+                        <p className="text-sm text-gray-500 mb-6">
+                        상담 시작 전 대기 화면입니다.
+                        </p>
+
+                        {/* 참여자 */}
+                        <div className="bg-orange-50 rounded-xl p-4 mb-4">
+                        <p className="text-sm text-gray-600">참여자</p>
+                        <p className="font-bold text-gray-800 mt-1">
+                            {participantName}
+                        </p>
+                        </div>
+
+                        {/* 자녀 */}
                         {selectedStudentId && students.length > 0 && (
-                            <p className="text-gray-600 mb-6">
-                                자녀: {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
+                        <div className="bg-amber-50 rounded-xl p-4 mb-6">
+                            <p className="text-sm text-gray-600">자녀</p>
+                            <p className="font-bold text-gray-800 mt-1">
+                            {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
                             </p>
+                        </div>
                         )}
+
+                        {/* 버튼 */}
                         <button
-                            onClick={joinRoom}
-                            disabled={!selectedStudentId}
-                            className="w-full py-3 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        onClick={joinRoom}
+                        disabled={!selectedStudentId}
+                        className="
+                            w-full py-3 rounded-xl
+                            bg-orange-500 text-white font-bold
+                            hover:bg-orange-600 transition
+                            disabled:bg-gray-300 disabled:cursor-not-allowed
+                        "
                         >
-                            {selectedStudentId ? '상담실 입장하기' : '상담 정보를 불러오는 중...'}
+                        {selectedStudentId ? '상담실 입장하기' : '상담 정보를 불러오는 중...'}
                         </button>
                     </div>
-                </div>
-            );
+                    </div>
+                );
         }
 
-        // 선생님용 UI (기존)
+        // 선생님용 UI
         return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
-                <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
-                    <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">상담실 입장</h2>
-                    <div className="space-y-4">
-                        {/* 참여자 이름 (로그인한 선생님 이름, 고정) */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">참여자 이름</label>
-                            <input
-                                className="w-full p-3 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
-                                value={participantName}
-                                readOnly
-                            />
-                        </div>
+        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
+            <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-lg border border-gray-100 text-center">
 
-                        {/* 학생 선택 (1명이면 고정, 2명 이상이면 드랍다운, 0명이어도 드랍다운 표시) */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">상담 학생</label>
-                            {students.length === 1 ? (
-                                // 학생이 1명이면 자동 선택되어 고정 표시
-                                <input
-                                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
-                                    value={students[0].name}
-                                    readOnly
-                                />
-                            ) : (
-                                // 학생이 0명 또는 2명 이상이면 드랍다운
-                                <select
-                                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
-                                    value={selectedStudentId}
-                                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                                >
-                                    {students.length === 0 ? (
-                                        <option value="">등록된 학생이 없습니다</option>
-                                    ) : (
-                                        <>
-                                            <option value="">학생을 선택하세요</option>
-                                            {students.map((student) => (
-                                                <option key={student.studentId} value={student.studentId}>
-                                                    {student.name}
-                                                </option>
-                                            ))}
-                                        </>
-                                    )}
-                                </select>
-                            )}
-                        </div>
+            {/* 타이틀 */}
+            <h2 className="text-2xl font-extrabold text-gray-800 mb-2">
+                상담실 입장하기
+            </h2>
+            <p className="text-sm text-gray-500 mb-6">
+                상담을 시작할 학생을 선택해주세요.
+            </p>
 
-                        {/* 상담 시작 버튼 */}
-                        <button
-                            onClick={joinRoom}
-                            disabled={!selectedStudentId}
-                            className="w-full py-3 bg-primary-600 text-white rounded-lg font-bold hover:bg-primary-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                            상담 시작하기
-                        </button>
-                    </div>
+            {/* 참여자 */}
+            <div className="bg-orange-50 rounded-xl p-4 mb-4">
+                <p className="text-sm text-gray-600">참여자</p>
+                <p className="font-bold text-gray-800 mt-1">
+                    {participantName}
+                </p>
                 </div>
+
+            {/* 학생 선택 */}
+            <div className="bg-amber-50 rounded-xl p-4 mb-6">
+                <p className="text-sm text-gray-500 mb-2">상담할 학생</p>
+
+                {students.length === 1 ? (
+                <input
+                    className="w-full p-3 rounded-lg bg-white border border-gray-200 text-gray-800"
+                    value={students[0].name}
+                    readOnly
+                />
+                ) : (
+                <select
+                    className="
+                    w-full p-3 rounded-lg
+                    bg-white border border-gray-200
+                    focus:ring-2 focus:ring-orange-400
+                    outline-none
+                    "
+                    value={selectedStudentId}
+                    onChange={(e) => setSelectedStudentId(e.target.value)}
+                >
+                    {students.length === 0 ? (
+                    <option value="">등록된 학생이 없습니다</option>
+                    ) : (
+                    <>
+                        <option value="">학생을 선택하세요</option>
+                        {students.map((student) => (
+                        <option
+                            key={student.studentId}
+                            value={student.studentId}
+                        >
+                            {student.name}
+                        </option>
+                        ))}
+                    </>
+                    )}
+                </select>
+                )}
             </div>
+
+            {/* 버튼 */}
+            <button
+                onClick={joinRoom}
+                disabled={!selectedStudentId}
+                className="
+                w-full py-3 rounded-xl
+                bg-orange-500 text-white font-bold
+                hover:bg-orange-600 transition
+                disabled:bg-gray-300 disabled:cursor-not-allowed
+                "
+            >
+                상담 시작하기
+            </button>
+            </div>
+        </div>
         );
+
+
     }
 
     // 상담 진행 화면
@@ -509,7 +697,7 @@ const MeetingPage = () => {
             localTrack={localTrack}
             remoteTracks={remoteTracks}
             participantName={participantName}
-            studentName={selectedStudentName}  // 선택된 학생 이름 전달
+            studentName={selectedStudentName}
             isCameraOff={isCameraOff}
             isMuted={isMuted}
             recordingTime={recordingTime}
@@ -519,6 +707,16 @@ const MeetingPage = () => {
             onToggleMute={toggleMute}
             onLeaveRoom={leaveRoom}
             onMemoChange={setMemo}
+            studentInfo={studentInfo}
+            previousMeetings={previousMeetings}
+            introItems={introItems}
+            aiRecommendations={aiRecommendations}
+            observationLogs={observationLogs}
+            onIntroItemCheck={(id, checked) => {
+                setIntroItems(prev => prev.map(item =>
+                    item.id === id ? { ...item, checked } : item
+                ));
+            }}
         />
         {showLeaveModal && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">

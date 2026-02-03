@@ -11,9 +11,14 @@ import lombok.NoArgsConstructor;
 public class ChildrenResponse {
 
     private Long childId;
+    private String childName;
+    private Integer grade;
+    private String roomName;
+    private Integer studentNumber;
+    private String teacherName;
     private Long parentId;
 
-    public static ChildrenResponse of(Long childId, Long parentId) {
-        return new ChildrenResponse(childId, parentId);
+    public static ChildrenResponse of(Long childId, String childName, Integer grade, String roomName, Integer studentNumber, String teacherName, Long parentId) {
+        return new ChildrenResponse(childId, childName, grade, roomName, studentNumber, teacherName, parentId);
     }
 }

@@ -1,9 +1,12 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
+import { useUiStore } from '@/stores/uiStore';
 
 export const DashboardLayout = () => {
+  const { pageBgClass } = useUiStore();
+
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
+    <div className={`min-h-screen ${pageBgClass} font-sans flex flex-col transition-colors duration-500`}>
       {/* 1. 상단 네비게이션 바 */}
       <Navbar />
 

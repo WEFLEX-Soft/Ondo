@@ -124,8 +124,8 @@ export default function ClassSettingsPage() {
 
   const removeStudent = async (studentId: string) => {
     try {
-        // API CALL: DELETE /teacher/{classroomId}/students/{studentId}
-        await apiClient.delete(`/teacher/${classroomId}/students/${studentId}`);
+        // API CALL: DELETE /students/{studentId}
+        await apiClient.delete(`/students/${studentId}`);
         
         setMyStudents(myStudents.filter((s) => s.id !== studentId));
     } catch (error) {

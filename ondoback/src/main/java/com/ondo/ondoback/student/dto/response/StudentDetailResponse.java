@@ -1,6 +1,7 @@
 package com.ondo.ondoback.student.dto.response;
 
 import com.ondo.ondoback.member.domain.Member;
+import com.ondo.ondoback.student.domain.BloodType;
 import com.ondo.ondoback.student.domain.Gender;
 import com.ondo.ondoback.student.domain.Student;
 import lombok.AccessLevel;
@@ -23,6 +24,16 @@ public class StudentDetailResponse {
     private LocalDate birthDate;
     private Gender gender;
     private String memo;
+    private String profileImageUrl;
+
+    private String address;
+    private Double height;
+    private Double weight;
+    private BloodType bloodType;
+    private String allergy;
+    private String familyInfo;
+    private String dream;
+    private String hobby;
 
     private Long memberId;
     private String email;
@@ -37,6 +48,17 @@ public class StudentDetailResponse {
                 s.getBirthDate(),
                 s.getGender(),
                 s.getMemo(),
+                s.getProfileImageUrl(),
+
+                s.getAddress(),
+                s.getHeight(),
+                s.getWeight(),
+                s.getBloodType(),
+                s.getAllergy(),
+                s.getFamilyInfo(),
+                s.getDream(),
+                s.getHobby(),
+
                 (m == null ? null : m.getId()),
                 (m == null ? null : m.getEmail())
         );

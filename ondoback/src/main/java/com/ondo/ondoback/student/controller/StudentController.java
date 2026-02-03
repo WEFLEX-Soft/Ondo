@@ -74,4 +74,18 @@ public class StudentController {
         StudentDetailResponse studentDetailResponse = studentService.myInfo(classroomId, myId);
         return ApiResponse.ok(studentDetailResponse);
     }
+
+    @PostMapping(
+            value = "/{studentId}/profile-image",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ApiResponse<String> uploadProfileImage(
+            @PathVariable Long studentId,
+            @RequestParam MultipartFile file,
+            Authentication authentication
+    ) {
+        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        String imageUrl = studentService.uploadProfileImage(myId, studentId, file);
+        return ApiResponse.ok(imageUrl);
+    }
 }

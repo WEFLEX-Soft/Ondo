@@ -90,22 +90,30 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/webjars/**"
                         ).permitAll()
+                        .requestMatchers("/api/v1/ocr/**").permitAll()
+                        .requestMatchers(ApiPath.PATH + "/schedule/**")
+                        .hasAnyAuthority(
+                                MemberRole.ROLE_PARENT.name(),
+                                MemberRole.ROLE_TEACHER.name()
+                        )
                         .requestMatchers(
                                 ApiPath.PATH + "/students/me/**",
                                 ApiPath.PATH + "/diaries/me/**",
                                 ApiPath.PATH + "/dashboard/student/**"
                         ).hasAuthority(MemberRole.ROLE_STUDENT.name())
                         .requestMatchers(
+                                ApiPath.PATH + "/familyRelation",
+                                ApiPath.PATH + "/dashboard/parent/**",
+                                ApiPath.PATH + "/notices/parent/**"
+                        ).hasAuthority(MemberRole.ROLE_PARENT.name())
+                        .requestMatchers(
                                 ApiPath.PATH + "/classrooms/**",
                                 ApiPath.PATH + "/students/**",
                                 ApiPath.PATH + "/diaries/**",
                                 ApiPath.PATH + "/dashboard/teacher/**",
-                                ApiPath.PATH + "/obsLog/**"
+                                ApiPath.PATH + "/obsLog/**",
+                                ApiPath.PATH + "/notices/**"
                         ).hasAuthority(MemberRole.ROLE_TEACHER.name())
-                        .requestMatchers(
-                                ApiPath.PATH + "/familyRelation",
-                                ApiPath.PATH + "/dashboard/parent/**"
-                        ).hasAuthority(MemberRole.ROLE_PARENT.name())
                         .anyRequest().authenticated());
 
         http

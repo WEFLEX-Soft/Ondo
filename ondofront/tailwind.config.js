@@ -1,6 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  safelist: [
+    'bg-green-50',
+    'bg-yellow-50',
+    'bg-blue-50',
+    'bg-gray-50',
+  ],
   theme: {
     extend: {
       colors: {
@@ -42,7 +48,31 @@ export default {
           'sans-serif',
         ],
       },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        sparkle: {
+          '0%, 100%': { opacity: 0 },
+          '50%': { opacity: 1 },
+        },
+        wiggle: {
+          '0%, 100%': { transform: 'rotate(-3deg)' },
+          '50%': { transform: 'rotate(3deg)' },
+        }
+      },
+      animation: {
+        float: 'float 4s ease-in-out infinite',
+        'float-slow': 'float 6s ease-in-out infinite',
+        'float-fast': 'float 2s ease-in-out infinite',
+        sparkle: 'sparkle 3s ease-in-out infinite',
+        'sparkle-slow': 'sparkle 5s ease-in-out infinite',
+        wiggle: 'wiggle 2s ease-in-out infinite',
+      },
     },
   },
-  plugins: [],
+  plugins: [
+    require('tailwindcss-animate')
+  ],
 };

@@ -1,140 +1,296 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Video, Calendar } from 'lucide-react';
+import {
+  Video,
+  Calendar,
+  Bell,
+  MessageCircle,
+  Star,
+} from 'lucide-react';
+import { apiClient } from '@/api/apiClient';
+import studentImg from '@/assets/images/student/남자학생1.png';
 
-// 1. 자녀 더미 데이터 (여러 명일 경우 테스트)
-const CHILDREN = [
-  { id: 1, name: "김민준", grade: "6학년 4반", img: "👦", school: "싸피초등학교" },
-  { id: 2, name: "김서연", grade: "3학년 2반", img: "👧", school: "싸피초등학교" },
-];
-
-// 2. 시간표 더미 데이터
+/* ===============================
+   시간표 더미
+================================ */
 const TIME_TABLE = [
   { period: 1, mon: '국어', tue: '수학', wed: '체육', thu: '영어', fri: '과학' },
   { period: 2, mon: '수학', tue: '사회', wed: '음악', thu: '과학', fri: '국어' },
   { period: 3, mon: '영어', tue: '과학', wed: '미술', thu: '체육', fri: '수학' },
   { period: 4, mon: '사회', tue: '도덕', wed: '미술', thu: '국어', fri: '실과' },
-  { period: 5, mon: '점심', tue: '점심', wed: '점심', thu: '점심', fri: '점심' }, // 점심시간
-  { period: 6, mon: '체육', tue: '영어', wed: '', thu: '동아리', fri: '사회' },
+  { period: 5, mon: '체육', tue: '영어', wed: '-', thu: '동아리', fri: '사회' },
+];
+
+/* ===============================
+   상담 더미
+================================ */
+const DUMMY_COUNSELS = [
+  {
+    id: 1,
+    date: '2026.01.12',
+    type: '생활',
+    method: '대면',
+    category: '교우관계',
+  },
+  {
+    id: 2,
+    date: '2026.01.05',
+    type: '학업',
+    method: '화상',
+    category: '학습태도',
+  },
+  {
+    id: 3,
+    date: '2025.12.20',
+    type: '생활',
+    method: '전화',
+    category: '학교적응',
+  },
 ];
 
 export default function ParentDashboard() {
   const navigate = useNavigate();
-  const [currentChildIdx, setCurrentChildIdx] = useState(0);
 
-  // 자녀 전환 함수
-  const nextChild = () => {
-    setCurrentChildIdx((prev) => (prev + 1) % CHILDREN.length);
+  /* ===============================
+     아이 정보
+  ================================ */
+  const [parentId, setParentId] = useState<number | null>(null);
+  const [childId, setChildId] = useState<number | null>(null);
+
+  const [childName, setChildName] = useState<string | null>(null);
+  const [grade, setGrade] = useState<number | null>(null);
+  const [roomName, setRoomName] = useState<string | null>(null);
+  const [studentNumber, setStudentNumber] = useState<number | null>(null);
+  const [teacherName, setTeacherName] = useState<string | null>(null);
+
+  /* ===============================
+     일정 / 알림장
+  ================================ */
+  const [todaySchedule, setTodaySchedule] = useState<any | null>(null);
+  const [notices, setNotices] = useState<any[]>([]);
+  const [noticeIdx, setNoticeIdx] = useState(0);
+  const [startX, setStartX] = useState<number | null>(null);
+
+  /* ===============================
+     상담 / 모달
+  ================================ */
+  const [openModal, setOpenModal] = useState(false);
+  const [selectedCounsel, setSelectedCounsel] = useState<any | null>(null);
+  const [meetings, setMeetings] = useState<any[]>([]);
+  const [meetingsLoading, setMeetingsLoading] = useState(false);
+
+  const openCounselModal = (c: any) => {
+    setSelectedCounsel(c);
+    setOpenModal(true);
   };
 
-  const prevChild = () => {
-    setCurrentChildIdx((prev) => (prev - 1 + CHILDREN.length) % CHILDREN.length);
+  const closeCounselModal = () => {
+    setOpenModal(false);
+    setSelectedCounsel(null);
   };
 
-  const currentChild = CHILDREN[currentChildIdx];
+  /* ===============================
+     API
+  ================================ */
+  useEffect(() => {
+    apiClient.get('/familyRelation').then((res) => {
+      const d = res.data.data[0];
+      setParentId(d.parentId);
+      setChildId(d.childId);
+      setChildName(d.childName);
+      setGrade(d.grade);
+      setRoomName(d.roomName);
+      setStudentNumber(d.studentNumber);
+      setTeacherName(d.teacherName);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!parentId) return;
+    apiClient.get(`/schedule?parentId=${parentId}`).then((res) => {
+      setTodaySchedule(res.data?.[0] ?? null);
+    });
+  }, [parentId]);
+
+  useEffect(() => {
+    if (!childId) return;
+    apiClient.get(`/notices/parent/${childId}`).then((res) => {
+      setNotices(res.data.slice(0, 5));
+      setNoticeIdx(0);
+    });
+  }, [childId]);
+
+  // useEffect(() => {
+  //   if (!meetingId) return;
+  //   apiClient.get(`/meeting-content/${meetingId}`).then((res) => {
+  //     setTodaySchedule(res.data.data ?? null);
+  //   });
+  // }, [meetingId]);
+
+  const fetchMeetings = async (studentId: number) => {
+  setMeetingsLoading(true);
+  try {
+    const { getMeetingsByStudent, getMeetingContent } = await import('@/api/diaryApi');
+    const result = await getMeetingsByStudent(studentId);
+
+    const formattedMeetings = await Promise.all(
+      result.map(async (m) => {
+        const content = await getMeetingContent(m.id);
+
+        let summaryText = '(분석 중...)';
+        if (content?.firstSummary) {
+          summaryText = content.firstSummary;
+        } else if (m.memo) {
+          summaryText = m.memo;
+        }
+
+        return {
+          id: m.id,
+          date: m.createdAt
+            ? new Date(m.createdAt).toLocaleDateString('ko-KR')
+            : '',
+          type: '학부모',
+          method: '화상',
+          summary: summaryText,
+          secondSummary: content?.secondSummary || null,
+          category: content?.firstCategory || m.category,
+          secondCategory: content?.secondCategory || null,
+          status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
+        };
+      })
+    );
+    console.log("---------", formattedMeetings);
+    setMeetings(formattedMeetings);
+  } catch (err) {
+    console.error('상담 기록 조회 실패:', err);
+    setMeetings([]);
+  } finally {
+    setMeetingsLoading(false);
+  }
+};
+
+useEffect(() => {
+  if (!childId) return;
+  fetchMeetings(childId);
+}, [childId]);
+
+
+
+
+  /* ===============================
+     알림장 스와이프
+  ================================ */
+  const handleStart = (x: number) => setStartX(x);
+
+  const handleEnd = (x: number) => {
+    if (startX === null) return;
+    const diff = startX - x;
+    if (diff > 50 && noticeIdx < notices.length - 1) setNoticeIdx((p) => p + 1);
+    if (diff < -50 && noticeIdx > 0) setNoticeIdx((p) => p - 1);
+    setStartX(null);
+  };
 
   return (
-    <div className="h-[calc(100vh-100px)] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
-        
-        {/* ==============================================
-            [왼쪽] 이번 주 시간표 (2칸 차지)
-           ============================================== */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <Calendar className="text-primary-500" size={24} />
-              이번 주 시간표
-            </h2>
-            <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
-              {currentChild.name} 학생
-            </span>
+    <div className="min-h-[calc(100vh-100px)] px-8 py-8 bg-gray-50">
+
+      {/* ================= 상단 ================= */}
+      <div className="mb-10 rounded-[36px] bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100 p-8 ring-1 ring-orange-200 shadow-sm">
+        <div className="grid grid-cols-[120px_1fr_auto] gap-8 items-center">
+
+          <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-orange-100 shadow-md">
+            <img src={studentImg} className="w-full h-full object-cover" />
           </div>
 
-          {/* 시간표 테이블 */}
-          <div className="flex-1 bg-white rounded-2xl overflow-hidden flex flex-col">
-            {/* 요일 헤더 */}
-            <div className="grid grid-cols-6 text-center py-3 bg-gray-50 border-b border-gray-100 font-bold text-gray-600">
-              <div className="text-gray-400">교시</div>
-              <div>월</div>
-              <div>화</div>
-              <div>수</div>
-              <div>목</div>
-              <div>금</div>
+          <div>
+            <div className="flex items-center gap-3">
+              <p className="text-2xl font-extrabold">{childName}</p>
+              <span className="text-xs bg-orange-500 text-white px-3 py-1 rounded-full">
+                학생
+              </span>
             </div>
-            
-            {/* 시간표 내용 */}
-            <div className="flex-1 flex flex-col">
-              {TIME_TABLE.map((row, idx) => (
-                <div 
-                  key={idx} 
-                  className={`flex-1 grid grid-cols-6 text-center items-center border-b border-gray-50 last:border-0 ${
-                    row.mon === '점심' ? 'bg-orange-50/30' : ''
-                  }`}
-                >
-                  <div className="font-bold text-gray-400 text-sm">{row.period}</div>
-                  {['mon', 'tue', 'wed', 'thu', 'fri'].map((day) => (
-                    <div key={day} className="h-full flex items-center justify-center">
-                      <span className={`text-sm font-medium ${row.mon === '점심' ? 'text-orange-400 font-bold' : 'text-gray-700'}`}>
-                        {(row as any)[day]}
-                      </span>
-                    </div>
-                  ))}
+            <p className="text-sm mt-1">
+              {grade}학년 {roomName} · {studentNumber}번
+            </p>
+            <p className="text-sm text-gray-600 mt-1">
+              {teacherName} 선생님
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl px-6 py-4 shadow-md flex items-center gap-6">
+            <div>
+              <div className="font-bold flex items-center gap-2">
+                <Video size={18} className="text-orange-500" />
+                오늘의 상담
+              </div>
+              {todaySchedule ? (
+                <div className="text-sm text-gray-600 flex items-center gap-1">
+                  <Calendar size={14} />
+                  {todaySchedule.scheduledAt}
                 </div>
-              ))}
+              ) : (
+                <div className="text-sm text-gray-400">오늘 상담 없음</div>
+              )}
             </div>
+            {todaySchedule && (
+              <button
+                onClick={() => navigate('/parent/meeting')}
+                className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-xl font-bold"
+              >
+                입장
+              </button>
+            )}
           </div>
         </div>
+      </div>
 
-        {/* ==============================================
-            [오른쪽] 자녀 카드 & 상담 일정 (1칸 차지)
-           ============================================== */}
-        <div className="space-y-6 flex flex-col">
-          
-          {/* 1. 자녀 정보 카드 (슬라이더 형태) */}
-          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 relative text-center">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-6">My Children</h3>
-            
-            <div className="flex flex-col items-center">
-               {/* 프로필 이미지 영역 */}
-               <div className="w-28 h-28 bg-yellow-50 rounded-full flex items-center justify-center text-6xl mb-4 shadow-inner ring-4 ring-white">
-                 {currentChild.img}
-               </div>
-               
-               {/* 이름 및 학교 정보 */}
-               <h2 className="text-2xl font-extrabold text-gray-900 mb-1">{currentChild.name}</h2>
-               <p className="text-gray-500 text-sm mb-3">{currentChild.school}</p>
-               <span className="bg-primary-50 text-primary-700 px-4 py-1.5 rounded-full text-sm font-bold">
-                 {currentChild.grade}
-               </span>
+      {/* ================= 메인 ================= */}
+      <div className="grid grid-cols-[360px_1fr] gap-8">
+
+        {/* ===== 좌측 ===== */}
+        <div className="flex flex-col gap-8">
+
+          {/* ===== 알림장 (스와이프 정상) ===== */}
+          <div className="bg-white rounded-3xl p-6 shadow-sm">
+            <h2 className="font-bold flex items-center gap-2 mb-4">
+              <Bell size={18} className="text-orange-500" />
+              알림장
+            </h2>
+
+            <div
+              className="overflow-hidden select-none"
+              style={{ touchAction: 'pan-y' }}
+              onTouchStart={(e) => handleStart(e.touches[0].clientX)}
+              onTouchEnd={(e) => handleEnd(e.changedTouches[0].clientX)}
+              onMouseDown={(e) => handleStart(e.clientX)}
+              onMouseUp={(e) => handleEnd(e.clientX)}
+            >
+              <div
+                className="flex transition-transform duration-300"
+                style={{ transform: `translateX(${-noticeIdx * 100}%)` }}
+              >
+                {notices.map((n) => (
+                  <div key={n.noticeId} className="min-w-full px-1">
+                    <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5">
+                      <p className="font-bold text-sm text-orange-700 mb-2">
+                        {n.noticeDate}
+                      </p>
+                      <p className="text-sm whitespace-pre-line text-gray-700">
+                        {n.text}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* 좌우 화살표 버튼 (자녀가 2명 이상일 때만 표시) */}
-            {CHILDREN.length > 1 && (
-              <>
-                <button 
-                  onClick={prevChild} 
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white hover:bg-gray-50 text-gray-400 hover:text-gray-900 rounded-full shadow-sm border border-gray-100 transition-all"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button 
-                  onClick={nextChild} 
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white hover:bg-gray-50 text-gray-400 hover:text-gray-900 rounded-full shadow-sm border border-gray-100 transition-all"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-            
-            {/* 인디케이터 (점) */}
-            {CHILDREN.length > 1 && (
-              <div className="flex justify-center gap-2 mt-6">
-                {CHILDREN.map((_, idx) => (
-                  <div 
+            {notices.length > 1 && (
+              <div className="flex justify-center gap-2 mt-4">
+                {notices.map((_, idx) => (
+                  <button
                     key={idx}
-                    className={`w-2 h-2 rounded-full transition-colors ${
-                      idx === currentChildIdx ? 'bg-primary-500' : 'bg-gray-200'
+                    onClick={() => setNoticeIdx(idx)}
+                    className={`w-2.5 h-2.5 rounded-full ${
+                      idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
                     }`}
                   />
                 ))}
@@ -142,58 +298,128 @@ export default function ParentDashboard() {
             )}
           </div>
 
-          {/* 2. 상담 일정 카드 */}
-          <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex-1 flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="font-bold text-gray-900">상담 일정</h3>
-              <button 
-                onClick={() => navigate('/parent/counseling')}
-                className="text-xs text-gray-400 hover:text-primary-600 underline"
-              >
-                더보기
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              {/* 상담 일정 아이템 */}
-              <div className="bg-indigo-50 p-5 rounded-2xl border border-indigo-100 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                  <Video size={60} className="text-indigo-600" />
-                </div>
-                
-                <div className="flex items-start gap-3 relative z-10">
-                  <div className="bg-white text-indigo-600 font-extrabold px-2.5 py-1 rounded-lg text-xs shadow-sm">
-                    D-2
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900">정기 화상 상담</h4>
-                    <p className="text-sm text-gray-600 mt-1">1월 24일 (금) 14:00</p>
-                    <p className="text-xs text-indigo-500 mt-2 font-medium">
-                      김싸피 담임 선생님
-                    </p>
-                  </div>
-                </div>
+          {/* ===== 시간표 ===== */}
+          <div className="bg-white rounded-3xl p-6 shadow-sm">
+            <h2 className="font-bold flex items-center gap-2 mb-4">
+              <Calendar size={18} className="text-orange-500" />
+              시간표
+            </h2>
 
-                <button
-                  onClick={() => navigate('/parent/meeting')}
-                  className="mt-4 w-full py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-bold rounded-xl transition-colors shadow-indigo-200 shadow-md flex items-center justify-center gap-2"
-                >
-                  <Video size={16} />
-                  상담실 입장
+            <div className="grid grid-cols-6 bg-orange-50 rounded-xl py-3 text-center font-bold text-orange-700">
+              <div>교시</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div>
+            </div>
+
+            {TIME_TABLE.map((r) => (
+              <div key={r.period} className="grid grid-cols-6 text-center py-3 border-b last:border-0">
+                <div className="font-bold text-gray-400">{r.period}</div>
+                <div>{r.mon}</div><div>{r.tue}</div><div>{r.wed}</div><div>{r.thu}</div><div>{r.fri}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ===== 상담 ===== */}
+        <div className="bg-white rounded-3xl p-6 shadow-sm flex flex-col gap-5">
+          <h2 className="font-bold flex items-center gap-2">
+            <MessageCircle size={18} className="text-orange-500" />
+            상담 AI 기록
+          </h2>
+
+          {meetings.map((c) => (
+            <button
+              key={c.id}
+              onClick={() => {
+                setSelectedCounsel(c); // 모달로 데이터 넘김
+                setOpenModal(true);
+              }}
+              className="border rounded-2xl p-5 shadow-sm hover:border-orange-300 hover:shadow-md text-left"
+            >
+              <div className="flex gap-2 text-xs mb-3">
+                <span className="bg-gray-100 px-2 py-1 rounded">{c.date}</span>
+                <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded">{c.type}</span>
+                <span className="bg-purple-50 text-purple-600 px-2 py-1 rounded">{c.method}</span>
+                <span className="bg-orange-50 text-orange-600 px-2 py-1 rounded">{c.category}</span>
+              </div>
+              <p className="text-base font-medium">
+                {c.category}에 관한 상담 기록
+              </p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {openModal && (
+        <div className="fixed inset-0 z-50">
+          
+          {/* 배경 오버레이 (어둡기만 담당) */}
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={closeCounselModal}
+          />
+
+          {/* 모달 래퍼 (중앙 정렬) */}
+          <div className="relative z-10 flex items-center justify-center min-h-screen">
+            
+            {/* 모달 본체 (완전 밝게) */}
+            <div className="bg-white rounded-3xl w-[560px] max-w-[90%] shadow-2xl overflow-hidden">
+              {/* ===== 헤더 ===== */}
+              <div className="px-6 py-4 border-b flex justify-between items-center">
+                <h3 className="font-bold flex items-center gap-2">
+                  <Star size={18} className="text-purple-500" />
+                  AI 분석 요약
+                </h3>
+                <button onClick={closeCounselModal} className="text-xl text-gray-500 hover:text-gray-700">
+                  ×
                 </button>
               </div>
 
-              {/* 일정이 없을 때 보여줄 UI (주석 처리) */}
-              {/* <div className="flex-1 flex flex-col items-center justify-center text-gray-400 py-8">
-                <Calendar size={32} className="mb-2 opacity-50" />
-                <p className="text-sm">예정된 상담이 없습니다.</p>
-              </div> 
-              */}
+              {/* ===== 본문 ===== */}
+              <div className="p-6 max-h-[420px] overflow-y-auto space-y-4">
+                {/* 주 카테고리 */}
+                <div className="bg-purple-50 border border-purple-100 rounded-2xl p-4">
+                  <div className="flex gap-2 mb-2">
+                    <span className="text-[10px] bg-purple-100 text-purple-600 px-2 py-0.5 rounded font-bold">
+                      주요 주제
+                    </span>
+                    <span className="font-bold text-sm">
+                      {selectedCounsel?.category}
+                    </span>
+                  </div>
+                  <p className="text-sm text-purple-900 leading-relaxed">
+                    {selectedCounsel?.summary}
+                  </p>
+                </div>
+
+                {/* 부 카테고리 */}
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                  <div className="flex gap-2 mb-2">
+                    <span className="text-[10px] bg-gray-200 text-gray-600 px-2 py-0.5 rounded font-bold">
+                      부가 주제
+                    </span>
+                    <span className="font-bold text-sm">
+                      {selectedCounsel?.secondCategory}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-700 leading-relaxed">
+                    {selectedCounsel?.secondSummary}
+                  </p>
+                </div>
+              </div>
+
+              {/* ===== 하단 ===== */}
+              <div className="px-6 py-4 border-t flex justify-end">
+                <button
+                  onClick={closeCounselModal}
+                  className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded-lg font-bold"
+                >
+                  확인
+                </button>
+              </div>
             </div>
           </div>
-
         </div>
-      </div>
+      )}
+
     </div>
   );
 }

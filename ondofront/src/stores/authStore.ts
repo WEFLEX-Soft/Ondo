@@ -33,46 +33,57 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (data: LoginRequest) => {
         try {
-          const response = await authApi.login(data);
-          const { accessToken, refreshToken, memberId, memberUsername, role } = response;
+          // 1. 로그인 API 호출해서 토큰부터 받기
+          const tokenResponse = await authApi.login(data);
+          const { accessToken, refreshToken } = tokenResponse;
 
           if (!accessToken || !refreshToken) {
             throw new Error('로그인 응답에 토큰이 없습니다.');
           }
 
+          // 2. 토큰을 먼저 스토어에 설정. 이래야 다음 API 호출 시 인증 가능.
+          set({ accessToken, refreshToken, isAuthenticated: true });
+
+          // 3. 역할 정보와 유저 정보를 동시에 요청
+          const [roleResponse, meResponse] = await Promise.all([
+            authApi.getRole(),
+            authApi.getMe(),
+          ]);
+
+          const backendRole = roleResponse.role;
+          const { username, memberId } = meResponse;
+
           const getFrontendRole = (
-            backendRole: string,
+            beRole: string,
           ): 'teacher' | 'parent' | 'student' => {
-            if (backendRole === 'ROLE_TEACHER') return 'teacher';
-            if (backendRole === 'ROLE_STUDENT') return 'student';
-            if (backendRole === 'ROLE_PARENT') return 'parent';
-            // 기본값 또는 예외 처리 (백엔드와 협의 필요)
-            return 'parent';
+            if (beRole.includes('TEACHER')) return 'teacher';
+            if (beRole.includes('PARENT')) return 'parent';
+            if (beRole.includes('STUDENT')) return 'student';
+            // 기본값 또는 예외 처리
+            console.warn(`알 수 없는 백엔드 역할 [${beRole}], 학생으로 간주합니다.`);
+            return 'student';
           };
-
+          
           const user: User = {
-            memberId,
-            name: memberUsername,
-            role: getFrontendRole(role),
+            memberId: memberId, // meResponse에서 받은 memberId 사용 (API 명세에 따라 필드명 확인 필요)
+            name: username, // meResponse에서 받은 username 사용
+            role: getFrontendRole(backendRole),
           };
 
-          set({
-            accessToken,
-            refreshToken,
-            user,
-            isAuthenticated: true,
-          });
+          // 4. 최종적으로 유저 정보 설정
+          set({ user });
 
-          console.log('로그인 성공:', user.name);
+          console.log(`로그인 성공: ${user.name}, 역할: ${user.role}`);
         } catch (error) {
           console.error('로그인 실패:', error);
+          // 실패 시 모든 인증 정보 초기화
           set({
             accessToken: null,
             refreshToken: null,
             user: null,
             isAuthenticated: false,
           });
-          throw error;
+          throw error; // 에러를 다시 던져서 LoginPage에서 처리할 수 있도록 함
         }
       },
 

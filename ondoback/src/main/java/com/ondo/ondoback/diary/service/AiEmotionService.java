@@ -28,8 +28,8 @@ public class AiEmotionService {
 
     @Async
     @Transactional
-    public void analyzeDiaryEmotion(Long diaryId) {
-        Diary diary = diaryRepository.findById(diaryId).orElse(null);
+    public void analyzeDiaryEmotion(Diary diary) {
+        Long diaryId = diary.getId();
         if (diary == null) {
             log.warn("감정분석 대상 일지를 찾을 수 없습니다: {}", diaryId);
             return;
