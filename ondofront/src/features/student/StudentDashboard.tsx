@@ -53,9 +53,9 @@ const moodMapping = {
 export default function StudentDashboard() {
   const { currentClassId, setCurrentClassId } = useAuthStore();
   const [studentInfo, setStudentInfo] = useState<StudentDashboardInfo | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isPageLoading, setIsPageLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
 
   // 일기 작성 총괄 상태
   const [diaryStep, setDiaryStep] = useState<DiaryStep>('mood');
@@ -104,7 +104,7 @@ export default function StudentDashboard() {
         console.error("학생 대시보드 정보 조회 실패:", err);
         setError('학생 정보를 불러오는 중 오류가 발생했습니다.');
       } finally {
-        setIsLoading(false);
+        setIsPageLoading(false);
       }
     };
     fetchDashboardData();
@@ -114,7 +114,7 @@ export default function StudentDashboard() {
   const handleReset = () => {
     setDiaryData({ mood: '', q1_topic: '', q2_choice: '', q3_detail: '', content: '' });
     setDiaryStep('mood');
-    setShowSuccess(false); // Ensure success state is reset
+    setSubmissionStatus('idle'); 
   };
 
   const handleBack = () => {
@@ -132,10 +132,7 @@ export default function StudentDashboard() {
   };
   
   const handleSubmit = async () => {
-    // Prevent multiple submissions
-    if (isLoading) {
-      return;
-    }
+    if (submissionStatus === 'submitting') return;
 
     let payload = {};
     const writtenDate = new Date().toISOString().split('T')[0];
@@ -144,7 +141,7 @@ export default function StudentDashboard() {
       alert('반 정보가 없어 일기를 제출할 수 없습니다. 다시 로그인해주세요.');
       return;
     }
-
+    
     if (diaryStep === 'freeform') {
       if (!diaryData.content) {
         alert('일기 내용을 입력해주세요!');
@@ -160,7 +157,6 @@ export default function StudentDashboard() {
         alert('모든 질문에 답해주세요!');
         return;
       }
-      // 사용자 요청에 따라 content 문자열을 구성
       let fullContent = `[주제: ${diaryData.q1_topic}] [세부 감정: ${diaryData.q2_choice}]`;
       if (diaryData.q3_detail.trim()) {
         fullContent += ` ${diaryData.q3_detail}`;
@@ -168,30 +164,29 @@ export default function StudentDashboard() {
 
       payload = {
         mood: moodMapping[diaryData.mood as DiaryMood],
-        content: fullContent, // 결합된 문자열을 content 필드로 전송
+        content: fullContent,
         writtenDate,
       };
     }
+    
+    setSubmissionStatus('submitting');
 
-    setIsLoading(true);
     try {
       await apiClient.post(`/diaries/me/${currentClassId}`, payload);
-      setShowSuccess(true);
+      setSubmissionStatus('success');
       setTimeout(() => {
-        setShowSuccess(false);
         handleReset();
       }, 2000);
     } catch (err) {
       console.error('일기 제출 실패:', err);
       alert('일기 제출에 실패했습니다. 다시 시도해주세요.');
-    } finally {
-      setIsLoading(false);
+      setSubmissionStatus('idle');
     }
   };
 
 
   // --- 렌더링 ---
-  if (isLoading && !showSuccess) {
+  if (isPageLoading) {
     return <div className="flex h-screen items-center justify-center"><Loader className="animate-spin" /></div>;
   }
   if (error) {
@@ -199,101 +194,110 @@ export default function StudentDashboard() {
   }
 
   return (
-    <div className="relative max-w-4xl mx-auto min-h-[calc(100vh-4rem)] flex flex-col justify-center items-center text-center space-y-10 animate-in fade-in-90 duration-500 p-8">
-      {/* 배경 꾸미기 요소 */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
-        <Sparkles size={40} className="absolute top-[10%] left-[5%] text-yellow-300 animate-sparkle" />
-        <Sparkles size={25} className="absolute top-[25%] left-[30%] text-yellow-200 animate-sparkle-slow" />
-        <Sparkles size={25} className="absolute top-[70%] left-[10%] text-orange-200 animate-sparkle" />
-        <Cloud size={120} className="absolute top-[5%] right-[8%] text-blue-200 animate-float" />
-        <Cloud size={80} className="absolute top-[75%] left-[12%] text-blue-100 animate-float-slow" />
-        <Star size={60} className="absolute bottom-[8%] right-[12%] text-yellow-300 animate-wiggle" />
-        <Rocket size={70} className="absolute bottom-[15%] left-[5%] text-red-300 -rotate-45 animate-float-fast" />
-        <Bird size={50} className="absolute top-[20%] right-[15%] text-sky-400 animate-wiggle" />
-        <Sun size={90} className="absolute top-[10%] left-[45%] text-orange-300 animate-spin-slow" />
-      </div>
-      
-       {/* 성공 화면 */}
-       {showSuccess && (
+    <>
+      {/* 제출 및 성공 통합 오버레이 */}
+      {(submissionStatus === 'submitting' || submissionStatus === 'success') && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-in fade-in">
           <div className="text-center text-white">
-            <Star className="w-24 h-24 text-yellow-300 mx-auto animate-in fade-in zoom-in-150-out spin-in-12 duration-1000" />
-            <p className="text-4xl font-extrabold mt-4 animate-in fade-in slide-in-from-bottom-5 delay-200 duration-500">참 잘했어요!</p>
+            {submissionStatus === 'submitting' && (
+              <Loader className="animate-spin w-24 h-24 text-white" />
+            )}
+            {submissionStatus === 'success' && (
+              <>
+                <Star className="w-24 h-24 text-yellow-300 mx-auto" />
+                <p className="text-4xl font-extrabold mt-4">참 잘했어요!</p>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {/* --- 단계별 UI --- */}
-      <div className="relative z-10 w-full transition-all duration-300 transform -translate-y-[10%]">
+      <div className="relative max-w-4xl mx-auto min-h-[calc(100vh-4rem)] flex flex-col justify-center items-center text-center space-y-10 animate-in fade-in-90 duration-500 p-8">
+        {/* 배경 꾸미기 요소 */}
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <Sparkles size={40} className="absolute top-[10%] left-[5%] text-yellow-300 animate-sparkle" />
+          <Sparkles size={25} className="absolute top-[25%] left-[30%] text-yellow-200 animate-sparkle-slow" />
+          <Sparkles size={25} className="absolute top-[70%] left-[10%] text-orange-200 animate-sparkle" />
+          <Cloud size={120} className="absolute top-[5%] right-[8%] text-blue-200 animate-float" />
+          <Cloud size={80} className="absolute top-[75%] left-[12%] text-blue-100 animate-float-slow" />
+          <Star size={60} className="absolute bottom-[8%] right-[12%] text-yellow-300 animate-wiggle" />
+          <Rocket size={70} className="absolute bottom-[15%] left-[5%] text-red-300 -rotate-45 animate-float-fast" />
+          <Bird size={50} className="absolute top-[20%] right-[15%] text-sky-400 animate-wiggle" />
+          <Sun size={90} className="absolute top-[10%] left-[45%] text-orange-300 animate-spin-slow" />
+        </div>
         
-        {/* 공통 '이전으로' 버튼 */}
-        {diaryStep !== 'mood' && (
-           <button onClick={handleBack} className="absolute -top-16 left-0 flex items-center gap-2 text-lg text-gray-500 hover:text-gray-800 transition-colors">
-             <ChevronLeft size={24} /> 이전으로
-           </button>
-        )}
+        {/* --- 단계별 UI --- */}
+        <div className="relative z-10 w-full transition-all duration-300 transform -translate-y-[10%]">
+          
+          {/* 공통 '이전으로' 버튼 */}
+          {diaryStep !== 'mood' && (
+             <button onClick={handleBack} className="absolute -top-16 left-0 flex items-center gap-2 text-lg text-gray-500 hover:text-gray-800 transition-colors">
+               <ChevronLeft size={24} /> 이전으로
+             </button>
+          )}
 
-        {/* 1단계: 기분 선택 */}
-        {diaryStep === 'mood' && studentInfo && (
-                    <MoodStep
-                      studentName={studentInfo.studentName}
-                      selectedMood={diaryData.mood}
-                      onSelect={(mood) => {              setDiaryData(prev => ({...prev, mood}));
-              setDiaryStep('choice');
-            }} 
-          />
-        )}
-        
-        {/* 2단계: 방식 선택 */}
-        {diaryStep === 'choice' && (
-          <ChoiceStep 
-            onSelect={(choice) => setDiaryStep(choice)}
-          />
-        )}
+          {/* 1단계: 기분 선택 */}
+          {diaryStep === 'mood' && studentInfo && (
+                      <MoodStep
+                        studentName={studentInfo.studentName}
+                        selectedMood={diaryData.mood}
+                        onSelect={(mood) => {              setDiaryData(prev => ({...prev, mood}));
+                setDiaryStep('choice');
+              }} 
+            />
+          )}
+          
+          {/* 2단계: 방식 선택 */}
+          {diaryStep === 'choice' && (
+            <ChoiceStep 
+              onSelect={(choice) => setDiaryStep(choice)}
+            />
+          )}
 
-        {/* 3단계: 질문 답변 (주제 선택) */}
-        {diaryStep === 'guided_q1' && diaryData.mood && (
-          <Question1Step 
-            mood={diaryData.mood} 
-            onSelect={(topic) => {
-              setDiaryData(prev => ({...prev, q1_topic: topic}));
-              setDiaryStep('guided_q2_choices');
-            }}
-          />
-        )}
-        
-        {/* 4단계: 질문 답변 (세부 선택지) */}
-        {diaryStep === 'guided_q2_choices' && diaryData.q1_topic && (
-          <Question2ChoicesStep
-            topic={diaryData.q1_topic}
-            onSelect={(choice) => {
-              setDiaryData(prev => ({...prev, q2_choice: choice}));
-              setDiaryStep('guided_q3_freetext');
-            }}
-          />
-        )}
+          {/* 3단계: 질문 답변 (주제 선택) */}
+          {diaryStep === 'guided_q1' && diaryData.mood && (
+            <Question1Step 
+              mood={diaryData.mood} 
+              onSelect={(topic) => {
+                setDiaryData(prev => ({...prev, q1_topic: topic}));
+                setDiaryStep('guided_q2_choices');
+              }}
+            />
+          )}
+          
+          {/* 4단계: 질문 답변 (세부 선택지) */}
+          {diaryStep === 'guided_q2_choices' && diaryData.q1_topic && (
+            <Question2ChoicesStep
+              topic={diaryData.q1_topic}
+              onSelect={(choice) => {
+                setDiaryData(prev => ({...prev, q2_choice: choice}));
+                setDiaryStep('guided_q3_freetext');
+              }}
+            />
+          )}
 
-        {/* 5단계: 질문 답변 (최종 주관식) */}
-        {diaryStep === 'guided_q3_freetext' && (
-          <Question3FreetextStep
-            topic={diaryData.q1_topic}
-            choice={diaryData.q2_choice}
-            detail={diaryData.q3_detail}
-            setDetail={(text) => setDiaryData(prev => ({...prev, q3_detail: text}))}
-            onSubmit={handleSubmit}
-          />
-        )}
+          {/* 5단계: 질문 답변 (최종 주관식) */}
+          {diaryStep === 'guided_q3_freetext' && (
+            <Question3FreetextStep
+              topic={diaryData.q1_topic}
+              choice={diaryData.q2_choice}
+              detail={diaryData.q3_detail}
+              setDetail={(text) => setDiaryData(prev => ({...prev, q3_detail: text}))}
+              onSubmit={handleSubmit}
+            />
+          )}
 
-        {/* 3-B단계: 자유 작성 */}
-        {diaryStep === 'freeform' && (
-           <FreeformStep
-            content={diaryData.content}
-            setContent={(text) => setDiaryData(prev => ({...prev, content: text}))}
-            onSubmit={handleSubmit}
-          />
-        )}
+          {/* 3-B단계: 자유 작성 */}
+          {diaryStep === 'freeform' && (
+             <FreeformStep
+              content={diaryData.content}
+              setContent={(text) => setDiaryData(prev => ({...prev, content: text}))}
+              onSubmit={handleSubmit}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -311,7 +315,7 @@ const StepContainer = ({ children, title, subtitle }: { children: React.ReactNod
 );
 
 const MoodStep = ({ studentName, selectedMood, onSelect }: { studentName: string, selectedMood: DiaryMood | '', onSelect: (mood: DiaryMood) => void }) => (
-  <StepContainer title={`${studentName} 안녕!`} subtitle="오늘 하루는 어땠어? 너의 이야기를 들려줘.">
+  <StepContainer title={`${studentName.slice(1,3)} 안녕!`} subtitle={`"오늘 하루는 어땠어? ${studentName.slice(1,3)}의 이야기를 들려줘."`}>
     <div className="flex justify-center gap-8 pt-4">
       {[
         { id: 'good', icon: Smile, label: '좋았어!', color: 'text-green-500' },
@@ -351,8 +355,8 @@ const ChoiceStep = ({ onSelect }: { onSelect: (choice: 'guided_q1' | 'freeform')
 const Question1Step = ({ mood, onSelect }: { mood: DiaryMood, onSelect: (topic: string) => void }) => {
   const topics = {
     good: [{ id: '공부', icon: Book }, { id: '급식', icon: Utensils }, { id: '친구', icon: Users }, { id: '놀이', icon: Footprints }],
-    neutral: [{ id: '공부', icon: Book }, { id: '컨디션', icon: Meh }, { id: '친구', icon: Users }, { id: '기타', icon: Star }],
-    bad: [{ id: '공부', icon: Book }, { id: '실수', icon: Frown }, { id: '친구', icon: Users }, { id: '기타', icon: Star }],
+    neutral: [{ id: '공부', icon: Book }, { id: '컨디션', icon: Meh }, { id: '친구', icon: Users }, { id: '여기 없어', icon: Star }],
+    bad: [{ id: '공부', icon: Book }, { id: '실수', icon: Frown }, { id: '친구', icon: Users }, { id: '여기 없어', icon: Star }],
   };
   const moodPrompts = { good: '어떤 일이 가장 즐거웠어?', neutral: '어떤 일이 기억에 남아?', bad: '무엇 때문에 속상했어?' };
 
@@ -378,10 +382,10 @@ const Question2ChoicesStep = ({ topic, onSelect }: { topic: string, onSelect: (c
     '컨디션': ['컨디션이 좋았어', '괜찮았어', '피곤했어', '아팠어'],
     '급식': ['정말 맛있었어', '보통이었어', '맛없었어', '안 먹었어'],
     '실수': ['괜찮아', '많이 속상해', '아쉬워', '어쩔 수 없지'],
-    '기타': ['좋았어', '그냥 그랬어', '아쉬웠어', '속상했어'],
+    '여기 없어': ['좋았어', '그냥 그랬어', '아쉬웠어', '속상했어'],
   };
 
-  const currentChoices = topicChoices[topic] || topicChoices['기타'];
+  const currentChoices = topicChoices[topic] || topicChoices['여기 없어'];
 
   return (
     <StepContainer title={<>'{topic}'(은)는 어땠어?</>}>
@@ -398,22 +402,22 @@ const Question2ChoicesStep = ({ topic, onSelect }: { topic: string, onSelect: (c
 };
 
 
-const Question3FreetextStep = ({ topic, choice, detail, setDetail, onSubmit }: { topic: string, choice: string, detail: string, setDetail: (text: string) => void, onSubmit: () => void }) => {
+const Question3FreetextStep = ({ topic, detail, setDetail, onSubmit }: { topic: string, choice: string, detail: string, setDetail: (text: string) => void, onSubmit: () => void }) => {
   const [isWriting, setIsWriting] = useState(false);
 
   const detailPrompts: Record<string, string> = {
-    '공부': `"${choice}" 했다고? 어떤 공부였는지 더 이야기해줄래?`,
-    '친구': `"${choice}"! 어떤 친구와 무슨 일이 있었는지 더 이야기해줄래?`,
-    '놀이': `"${choice}"! 무엇을 하고 놀았는지 좀 더 자세히 말해줄래?`,
-    '컨디션': `"${choice}"! 오늘 컨디션과 관련해서 어떤 일들이 있었는지 말해줄래?`,
-    '급식': `"${choice}"! 어떤 메뉴가 특히 기억에 남는지 더 이야기해줄래?`,
-    '실수': `"${choice}" 구나. 괜찮아. 어떤 실수였는지 자세히 이야기해줄 수 있어?`,
-    '기타': `"${choice}"! 어떤 일이었는지 더 자세히 이야기해줄래?`,
-    'default': `"${choice}"! 더 자세한 이야기를 들려줘.`,
+    '공부': `어떤 공부였는지 더 이야기해줄래?`,
+    '친구': `어떤 친구와 무슨 일이 있었어?`,
+    '놀이': `무엇을 하고 놀았는지 알려줄래?`,
+    '컨디션': `오늘 컨디션과 관련해서 어떤 일들이 있었어?`,
+    '급식': `어떤 메뉴가 특히 기억에 남아?`,
+    '실수': `괜찮아. 어떤 실수였어?`,
+    '여기 없어': `어떤 일이었는지 더 자세히 이야기해줄래?`,
+    'default': `더 자세한 이야기를 들려줘.`,
   };
 
   return (
-    <StepContainer title={<><span className="text-primary-500">{choice}</span>!</>} subtitle={detailPrompts[topic] || detailPrompts['default']}>
+    <StepContainer title={detailPrompts[topic] || detailPrompts['default']}>
       {!isWriting ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-xl mx-auto pt-4">
           <button onClick={() => setIsWriting(true)} className="p-10 rounded-2xl flex flex-col items-center justify-center gap-4 bg-white/60 backdrop-blur-sm transition-all transform hover:scale-105 hover:bg-white shadow-lg">
