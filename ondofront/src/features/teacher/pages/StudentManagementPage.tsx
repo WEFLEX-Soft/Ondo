@@ -434,7 +434,7 @@ export default function StudentManagementPage() {
             <PenTool size={14} /> 자소서 설정
           </Button>
           <Button
-            className="w-full justify-center gap-2 shadow-sm text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
+            className="w-full justify-center gap-2 !shadow-none text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
             onClick={() => setIsOcrModalOpen(true)}
           >
             <Camera size={14} /> OCR 등록
@@ -1589,7 +1589,7 @@ function ObservationWriteModal({
 
     try {
       const { createObservationLog, CATEGORY_TO_ENUM } = await import('@/api/obsLogApi');
-      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'NONE';
+      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'OCR';
 
       await createObservationLog(studentId, {
         content: content.trim(),
