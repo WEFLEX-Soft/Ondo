@@ -22,6 +22,8 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   MessageCircle,
   Eye,
   Phone,
