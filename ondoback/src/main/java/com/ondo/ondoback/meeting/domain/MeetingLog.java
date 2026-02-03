@@ -22,7 +22,7 @@ public class MeetingLog extends BaseTimeEntity {
     private Meeting meeting;
 
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
     // 생성자

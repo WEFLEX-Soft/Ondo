@@ -10,11 +10,13 @@ import com.ondo.ondoback.diary.dto.request.CreateDiaryRequest;
 import com.ondo.ondoback.diary.dto.response.DiaryResponse;
 import com.ondo.ondoback.diary.repository.DiaryRepository;
 import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.dto.response.StudentResponse;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -70,5 +72,16 @@ public class DiaryServiceImpl implements DiaryService {
         return diaryRepository.findDiariesByStudentId(target.getId()).stream()
                 .map(DiaryResponse::from)
                 .toList();
+    }
+
+    // 다이어리 작성하지 않은 학생들 반환
+    @Override
+    public List<StudentResponse> notWroteDiary(Long classroomId, Long teacherId) {
+        // teacher가 이 classroom 담당인지
+        classroomRepository.existsByIdAndTeacher_Id(classroomId, teacherId);
+
+        LocalDate today = LocalDate.now();
+        return diaryRepository.findStudentsNotWroteDiary(classroomId, today);
+
     }
 }

@@ -13,6 +13,7 @@ import com.ondo.ondoback.member.domain.Member;
 import com.ondo.ondoback.meeting.service.MeetingContentService;
 import com.ondo.ondoback.meeting.service.MeetingLogService;
 import com.ondo.ondoback.meeting.service.MeetingService;
+import com.ondo.ondoback.meeting.service.MeetingSummaryService;
 import com.ondo.ondoback.meeting.service.MeetingTranscriptService;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import io.livekit.server.WebhookReceiver;
@@ -44,6 +45,7 @@ public class MeetingController {
     private final MeetingLogService logService;
     private final MeetingTranscriptService transcriptService;
     private final MeetingContentService meetingContentService;
+    private final MeetingSummaryService meetingSummaryService;
 
     @Value("${livekit.api.key}")
     private String LIVEKIT_API_KEY;
@@ -188,11 +190,25 @@ public class MeetingController {
         return ResponseEntity.ok().build();
     }
 
-    // 상담일지 수정
+    // 상담일지 삭제
     @DeleteMapping("api/meeting/log/{meetingId}")
     public ResponseEntity<Void> delete(@PathVariable Long meetingId) {
         logService.deleteLog(meetingId);
         return ResponseEntity.ok().build();
+    }
+
+    // 상담일지 초안 생성 (LLM)
+    @PostMapping("api/meeting/log/{meetingId}/generate-draft")
+    public ResponseEntity<Map<String, String>> generateDraft(@PathVariable Long meetingId) {
+        String draft = meetingSummaryService.generateLogDraft(meetingId);
+        return ResponseEntity.ok(Map.of("draft", draft));
+    }
+
+    // AI 상담 포인트 추천 (관찰일지 + 이전상담 기반)
+    @GetMapping("/api/meeting/consultation-points/{studentId}")
+    public ResponseEntity<Map<String, Object>> getConsultationPoints(@PathVariable Long studentId) {
+        List<String> points = meetingSummaryService.generateConsultationPoints(studentId);
+        return ResponseEntity.ok(Map.of("points", points));
     }
 
 

@@ -1,6 +1,6 @@
 import { LocalVideoTrack, RemoteTrackPublication, Room } from "livekit-client";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, User, Calendar, MessageCircle, FileText, Sparkles, Check } from "lucide-react";
+import { ChevronDown, ChevronUp, User, Calendar, MessageCircle, FileText, Sparkles, Check, ClipboardList } from "lucide-react";
 import VideoComponent from "../components/VideoComponent";
 import AudioComponent from "../components/AudioComponent";
 
@@ -29,6 +29,24 @@ interface StudentInfo {
     allergy?: string;
 }
 
+// 관찰일지 타입
+interface ObservationLog {
+    obsLogId: number;
+    content: string;
+    observationDate: string;
+    category: string;
+}
+
+// 카테고리 한글 변환
+const CATEGORY_LABELS: Record<string, string> = {
+    STUDY: '학습태도',
+    LIFE: '생활습관',
+    RELATIONSHIP: '교우관계',
+    HEALTH: '건강상태',
+    INCIDENT: '사건사고',
+    NONE: '기타',
+};
+
 interface MeetingRoomProps {
     room: Room;
     localTrack: LocalVideoTrack | undefined;
@@ -49,6 +67,7 @@ interface MeetingRoomProps {
     previousMeetings?: PreviousMeeting[];
     introItems?: IntroItem[];
     aiRecommendations?: string[];
+    observationLogs?: ObservationLog[];
     onIntroItemCheck?: (id: number, checked: boolean) => void;
 }
 
@@ -70,6 +89,7 @@ export const MeetingRoom = ({
     previousMeetings = [],
     introItems = [],
     aiRecommendations = [],
+    observationLogs = [],
     onIntroItemCheck
 }: MeetingRoomProps) => {
 
@@ -82,6 +102,7 @@ export const MeetingRoom = ({
     // 아코디언 상태
     const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
         meetings: false,
+        observation: true,
         intro: false,
         ai: true
     });
@@ -297,6 +318,39 @@ export const MeetingRoom = ({
                                                 <span className="text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">{meeting.category}</span>
                                             </div>
                                             <p className="text-xs text-gray-700 line-clamp-2">{meeting.summary}</p>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 관찰일지 (아코디언) */}
+                    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                        <button
+                            onClick={() => toggleSection('observation')}
+                            className="w-full p-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
+                        >
+                            <span className="font-bold text-gray-900 flex items-center gap-2 text-sm">
+                                <ClipboardList size={16} className="text-teal-500" /> 관찰일지
+                                <span className="text-xs text-gray-400 font-normal">({observationLogs.length})</span>
+                            </span>
+                            {openSections.observation ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                        </button>
+                        {openSections.observation && (
+                            <div className="px-4 pb-4 space-y-2 max-h-48 overflow-y-auto">
+                                {observationLogs.length === 0 ? (
+                                    <p className="text-xs text-gray-400 text-center py-2">관찰일지가 없습니다.</p>
+                                ) : (
+                                    observationLogs.map((log) => (
+                                        <div key={log.obsLogId} className="bg-teal-50 rounded-lg p-3 border border-teal-100">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <span className="text-[10px] text-gray-500">{log.observationDate}</span>
+                                                <span className="text-[10px] font-medium text-teal-600 bg-teal-100 px-1.5 py-0.5 rounded">
+                                                    {CATEGORY_LABELS[log.category] || log.category}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-gray-700 line-clamp-3">{log.content}</p>
                                         </div>
                                     ))
                                 )}

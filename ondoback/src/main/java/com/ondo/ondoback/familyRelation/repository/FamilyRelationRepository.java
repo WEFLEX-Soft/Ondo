@@ -24,4 +24,6 @@ public interface FamilyRelationRepository extends JpaRepository<FamilyRelation, 
     List<FamilyRelation> findByParent_Id(Long parentId);
 
     Optional<FamilyRelation> findByChild_Id(Long childId);
+    
+    Optional<FamilyRelation> findByChildIdAndParentId(Long childId, Long parentId);
 }

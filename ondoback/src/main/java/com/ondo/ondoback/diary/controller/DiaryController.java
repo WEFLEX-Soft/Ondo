@@ -6,6 +6,8 @@ import com.ondo.ondoback.auth.dto.CustomUserDetails;
 import com.ondo.ondoback.diary.dto.request.CreateDiaryRequest;
 import com.ondo.ondoback.diary.dto.response.DiaryResponse;
 import com.ondo.ondoback.diary.service.DiaryService;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.dto.response.StudentResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +47,14 @@ public class DiaryController {
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long myId = customUserDetails.getMemberId();
         List<DiaryResponse> data = diaryService.getStudentDiaries(myId, studentId);
+        return ApiResponse.ok(data);
+    }
+
+    @GetMapping("/teacher/today/{classroomId}")
+    public ApiResponse<List<StudentResponse>> notWroteDiary(@PathVariable Long classroomId, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long teacherId = customUserDetails.getMemberId();
+        List<StudentResponse> data = diaryService.notWroteDiary(classroomId, teacherId);
         return ApiResponse.ok(data);
     }
 }

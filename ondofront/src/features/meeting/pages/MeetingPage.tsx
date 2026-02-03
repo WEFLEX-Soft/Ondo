@@ -184,11 +184,34 @@ const MeetingPage = () => {
                     { id: 4, question: '선생님께 한마디', answer: '재미있는 체육 시간 많이 만들어주세요.', checked: false },
                 ]);
 
-                // AI 추천 (TODO: 실제 AI 분석 연동)
-                setAiRecommendations([
-                    '최근 일기에서 친구관계 고민이 감지되었습니다.',
-                    '지난 상담 이후 학습 습관 변화를 확인해보세요.',
-                ]);
+                // 관찰일지 조회
+                try {
+                    const obsRes = await apiClient.get(`/obsLog/${selectedStudentId}`);
+                    const obsData = obsRes.data?.data || [];
+                    // 최근 5개만 표시
+                    setObservationLogs(obsData.slice(0, 5).map((log: any) => ({
+                        obsLogId: log.obsLogId,
+                        content: log.content,
+                        observationDate: log.observationDate,
+                        category: log.category
+                    })));
+                } catch (error) {
+                    console.error("관찰일지 조회 실패:", error);
+                    setObservationLogs([]);
+                }
+
+                // AI 상담 포인트 추천 (관찰일지 + 이전상담 기반)
+                try {
+                    setAiRecommendations(['AI 상담 포인트 분석 중...']);
+                    const aiRes = await apiClient.get(`/meeting/consultation-points/${selectedStudentId}`, {
+                        baseURL: '/api'
+                    });
+                    const points = aiRes.data?.points || [];
+                    setAiRecommendations(points.length > 0 ? points : ['상담 포인트를 생성할 데이터가 부족합니다.']);
+                } catch (error) {
+                    console.error("AI 상담 포인트 조회 실패:", error);
+                    setAiRecommendations(['상담 포인트 조회에 실패했습니다.']);
+                }
 
             } catch (error) {
                 console.error("학생 정보 조회 실패:", error);
@@ -245,6 +268,12 @@ const MeetingPage = () => {
         checked: boolean;
     }>>([]);
     const [aiRecommendations, setAiRecommendations] = useState<string[]>([]);
+    const [observationLogs, setObservationLogs] = useState<Array<{
+        obsLogId: number;
+        content: string;
+        observationDate: string;
+        category: string;
+    }>>([]);
     
     // [상태] 상담 종료 안내 화면 표시 여부
     const [showTerminationScreen, setShowTerminationScreen] = useState(false);
@@ -536,91 +565,135 @@ const MeetingPage = () => {
 
     // 입장 전 대기 화면
     if (!room) {
-        // 학부모용 간소화된 UI
+        // 학부모용 UI
         if (isParentRoute) {
             return (
                 <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
-                    <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100 text-center">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-4">화상 상담실</h2>
-                        <p className="text-gray-600 mb-2">참여자: {participantName}</p>
+                    <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl ring-1 ring-orange-100 text-center">
+
+                        {/* 타이틀 */}
+                        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
+                        상담실 입장하기
+                        </h2>
+                        <p className="text-sm text-gray-500 mb-6">
+                        상담 시작 전 대기 화면입니다.
+                        </p>
+
+                        {/* 참여자 */}
+                        <div className="bg-orange-50 rounded-xl p-4 mb-4">
+                        <p className="text-sm text-gray-600">참여자</p>
+                        <p className="font-bold text-gray-800 mt-1">
+                            {participantName}
+                        </p>
+                        </div>
+
+                        {/* 자녀 */}
                         {selectedStudentId && students.length > 0 && (
-                            <p className="text-gray-600 mb-6">
-                                자녀: {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
+                        <div className="bg-amber-50 rounded-xl p-4 mb-6">
+                            <p className="text-sm text-gray-600">자녀</p>
+                            <p className="font-bold text-gray-800 mt-1">
+                            {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
                             </p>
+                        </div>
                         )}
+
+                        {/* 버튼 */}
                         <button
-                            onClick={joinRoom}
-                            disabled={!selectedStudentId}
-                            className="w-full py-3 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        onClick={joinRoom}
+                        disabled={!selectedStudentId}
+                        className="
+                            w-full py-3 rounded-xl
+                            bg-orange-500 text-white font-bold
+                            hover:bg-orange-600 transition
+                            disabled:bg-gray-300 disabled:cursor-not-allowed
+                        "
                         >
-                            {selectedStudentId ? '상담실 입장하기' : '상담 정보를 불러오는 중...'}
+                        {selectedStudentId ? '상담실 입장하기' : '상담 정보를 불러오는 중...'}
                         </button>
                     </div>
-                </div>
-            );
+                    </div>
+                );
         }
 
-        // 선생님용 UI (기존)
+        // 선생님용 UI
         return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
-                <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg border border-gray-100">
-                    <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">상담실 입장</h2>
-                    <div className="space-y-4">
-                        {/* 참여자 이름 (로그인한 선생님 이름, 고정) */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">참여자 이름</label>
-                            <input
-                                className="w-full p-3 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
-                                value={participantName}
-                                readOnly
-                            />
-                        </div>
+        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
+            <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-lg border border-gray-100 text-center">
 
-                        {/* 학생 선택 (1명이면 고정, 2명 이상이면 드랍다운, 0명이어도 드랍다운 표시) */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">상담 학생</label>
-                            {students.length === 1 ? (
-                                // 학생이 1명이면 자동 선택되어 고정 표시
-                                <input
-                                    className="w-full p-3 border border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
-                                    value={students[0].name}
-                                    readOnly
-                                />
-                            ) : (
-                                // 학생이 0명 또는 2명 이상이면 드랍다운
-                                <select
-                                    className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
-                                    value={selectedStudentId}
-                                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                                >
-                                    {students.length === 0 ? (
-                                        <option value="">등록된 학생이 없습니다</option>
-                                    ) : (
-                                        <>
-                                            <option value="">학생을 선택하세요</option>
-                                            {students.map((student) => (
-                                                <option key={student.studentId} value={student.studentId}>
-                                                    {student.name}
-                                                </option>
-                                            ))}
-                                        </>
-                                    )}
-                                </select>
-                            )}
-                        </div>
+            {/* 타이틀 */}
+            <h2 className="text-2xl font-extrabold text-gray-800 mb-2">
+                상담실 입장하기
+            </h2>
+            <p className="text-sm text-gray-500 mb-6">
+                상담을 시작할 학생을 선택해주세요.
+            </p>
 
-                        {/* 상담 시작 버튼 */}
-                        <button
-                            onClick={joinRoom}
-                            disabled={!selectedStudentId}
-                            className="w-full py-3 bg-primary-600 text-white rounded-lg font-bold hover:bg-primary-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                            상담 시작하기
-                        </button>
-                    </div>
+            {/* 참여자 */}
+            <div className="bg-orange-50 rounded-xl p-4 mb-4">
+                <p className="text-sm text-gray-600">참여자</p>
+                <p className="font-bold text-gray-800 mt-1">
+                    {participantName}
+                </p>
                 </div>
+
+            {/* 학생 선택 */}
+            <div className="bg-amber-50 rounded-xl p-4 mb-6">
+                <p className="text-sm text-gray-500 mb-2">상담할 학생</p>
+
+                {students.length === 1 ? (
+                <input
+                    className="w-full p-3 rounded-lg bg-white border border-gray-200 text-gray-800"
+                    value={students[0].name}
+                    readOnly
+                />
+                ) : (
+                <select
+                    className="
+                    w-full p-3 rounded-lg
+                    bg-white border border-gray-200
+                    focus:ring-2 focus:ring-orange-400
+                    outline-none
+                    "
+                    value={selectedStudentId}
+                    onChange={(e) => setSelectedStudentId(e.target.value)}
+                >
+                    {students.length === 0 ? (
+                    <option value="">등록된 학생이 없습니다</option>
+                    ) : (
+                    <>
+                        <option value="">학생을 선택하세요</option>
+                        {students.map((student) => (
+                        <option
+                            key={student.studentId}
+                            value={student.studentId}
+                        >
+                            {student.name}
+                        </option>
+                        ))}
+                    </>
+                    )}
+                </select>
+                )}
             </div>
+
+            {/* 버튼 */}
+            <button
+                onClick={joinRoom}
+                disabled={!selectedStudentId}
+                className="
+                w-full py-3 rounded-xl
+                bg-orange-500 text-white font-bold
+                hover:bg-orange-600 transition
+                disabled:bg-gray-300 disabled:cursor-not-allowed
+                "
+            >
+                상담 시작하기
+            </button>
+            </div>
+        </div>
         );
+
+
     }
 
     // 상담 진행 화면
@@ -645,6 +718,7 @@ const MeetingPage = () => {
             previousMeetings={previousMeetings}
             introItems={introItems}
             aiRecommendations={aiRecommendations}
+            observationLogs={observationLogs}
             onIntroItemCheck={(id, checked) => {
                 setIntroItems(prev => prev.map(item =>
                     item.id === id ? { ...item, checked } : item
