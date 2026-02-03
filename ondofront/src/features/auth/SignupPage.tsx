@@ -83,8 +83,8 @@ export default function SignupPage() {
     try {
       const response = await authApi.confirmVerificationCode({ email, code });
 
-      if (response && response.token) {
-        setVerificationToken(response.token);
+      if (response?.data?.token) {
+        setVerificationToken(response.data.token);
         setIsVerified(true);
         alert('이메일 인증이 완료되었습니다!');
       } else {
