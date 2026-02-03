@@ -1458,7 +1458,7 @@ function ObservationWriteModal({
 
     try {
       const { createObservationLog, CATEGORY_TO_ENUM } = await import('@/api/obsLogApi');
-      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'OCR';
+      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'NONE';
 
       await createObservationLog(studentId, {
         content: content.trim(),
@@ -1516,14 +1516,15 @@ function ObservationWriteModal({
         </div>
         <div className="flex justify-end pt-2">
           <Button
-            onClick={() => {
-              alert('저장되었습니다');
-              onClose();
-            }}
+            onClick={handleSave}
+            disabled={isSaving}
           >
-            저장하기
+            {isSaving ? '저장 중...' : '저장하기'}
           </Button>
         </div>
+        {error && (
+          <p className="text-red-500 text-xs text-center">{error}</p>
+        )}
       </div>
     </Modal>
   );
