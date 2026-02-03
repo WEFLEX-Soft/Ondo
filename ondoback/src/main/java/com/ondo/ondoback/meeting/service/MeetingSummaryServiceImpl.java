@@ -6,6 +6,9 @@ import com.ondo.ondoback.meeting.domain.MeetingUtterance;
 import com.ondo.ondoback.meeting.domain.enums.MeetingCategory;
 import com.ondo.ondoback.meeting.dto.response.AiSummaryResponse;
 import com.ondo.ondoback.meeting.repository.MeetingContentRepository;
+import com.ondo.ondoback.meeting.repository.MeetingRepository;
+import com.ondo.ondoback.meeting.repository.MeetingUtteranceRepository;
+import com.ondo.ondoback.meeting.domain.Meeting;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,9 +27,10 @@ import java.util.Map;
 public class MeetingSummaryServiceImpl implements MeetingSummaryService {
 
     private static final String GMS_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions";
-    //    private final MeetingTranscriptService meetingTranscriptService;
     private final RestTemplate restTemplate;
     private final MeetingContentRepository meetingContentRepository;
+    private final MeetingRepository meetingRepository;
+    private final MeetingUtteranceRepository meetingUtteranceRepository;
 
     @Value("${gms.api.key}")
     private String gmsApiKey;
@@ -111,6 +115,118 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
         }
     }
 
+
+    /**
+     * 상담일지 초안 생성 (LLM 활용)
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public String generateLogDraft(Long meetingId) {
+        log.info("############# 상담일지 초안 생성 시작 (meetingId={})", meetingId);
+
+        // 1. Meeting 조회
+        Meeting meeting = meetingRepository.findById(meetingId)
+                .orElseThrow(() -> new RuntimeException("Meeting not found: " + meetingId));
+
+        // 2. MeetingContent (AI 분석 결과) 조회
+        MeetingContent meetingContent = meetingContentRepository.findByMeeting_Id(meetingId)
+                .orElse(null);
+
+        // 3. MeetingUtterance (STT 대화 내용) 조회
+        List<MeetingUtterance> utterances = meetingUtteranceRepository
+                .findByMeetingIdOrderByAbsoluteStartAsc(meetingId);
+
+        // 4. 프롬프트 구성
+        String prompt = buildLogDraftPrompt(meeting, meetingContent, utterances);
+
+        // 5. LLM API 호출
+        String draft = callGmsApiForDraft(prompt);
+
+        log.info("############# 상담일지 초안 생성 완료 (meetingId={})", meetingId);
+        return draft;
+    }
+
+    private String buildLogDraftPrompt(Meeting meeting, MeetingContent content, List<MeetingUtterance> utterances) {
+        StringBuilder sb = new StringBuilder();
+
+        // 기본 정보
+        String studentName = meeting.getStudent() != null ? meeting.getStudent().getUsername() : "(학생명 없음)";
+        String meetingDate = meeting.getCreatedAt() != null
+                ? meeting.getCreatedAt().toLocalDate().toString()
+                : "(날짜 없음)";
+
+        sb.append("당신은 초등학교 교사가 작성하는 상담일지 초안을 작성하는 전문가입니다.\n");
+        sb.append("아래 정보를 바탕으로 공식적인 상담일지 형식으로 작성해주세요.\n\n");
+
+        sb.append("## 기본 정보\n");
+        sb.append("- 학생: ").append(studentName).append("\n");
+        sb.append("- 상담일: ").append(meetingDate).append("\n");
+        sb.append("- 상담유형: 학부모 화상상담\n\n");
+
+        // AI 분석 결과
+        if (content != null) {
+            sb.append("## AI 분석 결과\n");
+            if (content.getFirstCategory() != null) {
+                sb.append("- 주요주제: ").append(content.getFirstCategory()).append("\n");
+                sb.append("- 주요내용: ").append(content.getFirstSummary()).append("\n");
+            }
+            if (content.getSecondCategory() != null) {
+                sb.append("- 부가주제: ").append(content.getSecondCategory()).append("\n");
+                sb.append("- 부가내용: ").append(content.getSecondSummary()).append("\n");
+            }
+            sb.append("\n");
+        }
+
+        // 상담 메모
+        if (meeting.getMemo() != null && !meeting.getMemo().isBlank()) {
+            sb.append("## 교사 메모\n");
+            sb.append(meeting.getMemo()).append("\n\n");
+        }
+
+        // STT 대화 내용
+        if (utterances != null && !utterances.isEmpty()) {
+            sb.append("## 실제 대화 내용\n");
+            for (MeetingUtterance u : utterances) {
+                String role = "TEACHER".equals(u.getSpeakerRole()) ? "교사" : "학부모";
+                sb.append(role).append(": ").append(u.getContent()).append("\n");
+            }
+            sb.append("\n");
+        }
+
+        sb.append("## 작성 요청\n");
+        sb.append("위 내용을 바탕으로 다음 형식의 상담일지를 작성해주세요:\n\n");
+        sb.append("1. 상담 배경 (1~2문장으로 간결하게)\n");
+        sb.append("2. 주요 상담 내용 (핵심 논의사항을 bullet point로 정리)\n");
+        sb.append("3. 학부모 의견 (학부모가 말한 내용 요약)\n");
+        sb.append("4. 향후 계획 (후속 조치사항)\n\n");
+        sb.append("문체는 간결하고 객관적인 기록 형식으로 작성해주세요.\n");
+        sb.append("마크다운이나 특수 기호 없이 일반 텍스트로 작성해주세요.\n");
+
+        return sb.toString();
+    }
+
+    private String callGmsApiForDraft(String prompt) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(gmsApiKey);
+
+        Map<String, Object> body = Map.of(
+                "model", "gpt-4.1-mini",
+                "messages", List.of(
+                        Map.of("role", "system", "content", "당신은 초등학교 상담일지 작성을 돕는 전문 어시스턴트입니다. 공식적이고 객관적인 문체로 작성하세요."),
+                        Map.of("role", "user", "content", prompt)
+                ),
+                "temperature", 0.5
+        );
+
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<Map> response = restTemplate.exchange(GMS_URL, HttpMethod.POST, request, Map.class);
+
+        Map<String, Object> responseBody = response.getBody();
+        List<Map<String, Object>> choices = (List<Map<String, Object>>) responseBody.get("choices");
+        Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+        return (String) message.get("content");
+    }
 
     private String buildPrompt(String content) {
         return """
