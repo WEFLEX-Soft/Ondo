@@ -71,9 +71,9 @@ export const Navbar = () => {
     role = 'parent';
     roleLabel = 'Parents';
     menus = [
-      { name: '대시보드', path: '/parent', icon: House },
-      { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
-      { name: '화상 상담', path: '/parent/meeting', icon: Video },
+      // { name: '대시보드', path: '/parent', icon: House },
+      // // { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
+      // { name: '화상 상담', path: '/parent/meeting', icon: Video },
     ];
   } else {
     role = 'teacher';

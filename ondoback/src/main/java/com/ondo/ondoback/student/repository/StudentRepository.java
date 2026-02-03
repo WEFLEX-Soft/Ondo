@@ -85,4 +85,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByMemberIdDesc(@Param("memberId") Long memberId);
 
     List<Student> findByMemberIdInOrderByIdDesc(List<Long> memberIds);
+
+    Optional<Student> findByMember_Id(Long childId);
 }
