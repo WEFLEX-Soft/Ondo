@@ -4,6 +4,17 @@ import { Modal } from '@/components/ui/Modal';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  isSameMonth,
+  isSameDay,
+  addMonths,
+  subMonths,
+  getDay,
+} from 'date-fns';
+import {
   User,
   FileText,
   PenTool,
@@ -43,12 +54,17 @@ const ITEMS_PER_PAGE_DIARY = 1; // 일기 1개씩
 const ITEMS_PER_PAGE_OBS = 2; // 관찰 기록 2개씩
 const ITEMS_PER_PAGE_COUNSEL = 5; // 상담 일지 5개씩
 
+// 날짜 문자열 파싱 헬퍼
+const parseDateString = (dateStr: string) => {
+  return new Date(dateStr.replace(/\./g, '-'));
+};
+
 // 학생 목록은 API에서 가져옴
 
 const DUMMY_DETAILS: any = {
   info: {
     birth: '2014.05.05 (만 11세)',
-    address: '서울시 강남구 역삼동 개나리 아파트 101동 202호',
+    address: '서울시 강남구 역삼동 개나리 아파트 101동 (06213)',
     phone: '010-1234-5678 (부)',
     emergency: '010-9876-5432 (모)',
     allergy: '복숭아, 고등어',
@@ -107,17 +123,15 @@ const DUMMY_DETAILS: any = {
 const PROFILE_FIELDS = [
   { key: 'birth', label: '생년월일', icon: Calendar },
   { key: 'phone', label: '보호자 연락처', icon: Phone, highlight: true },
-  { key: 'emergency', label: '비상 연락처', icon: Phone },
   { key: 'address', label: '주소', icon: Home, span: 2 },
   { key: 'physique', label: '신체 정보', icon: Activity },
-  { key: 'blood', label: '혈액형', icon: Heart },
   {
     key: 'allergy',
     label: '알레르기',
     icon: AlertCircle,
     color: 'text-red-500',
-    span: 2,
   },
+  { key: 'blood', label: '혈액형', icon: Heart },
   { key: 'family', label: '가족 관계', icon: Users },
   { key: 'dream', label: '장래희망', icon: Star },
   { key: 'hobby', label: '취미', icon: Star },
@@ -159,6 +173,23 @@ export default function StudentManagementPage() {
   const [diaries, setDiaries] = useState<any[]>([]);
   const [diariesLoading, setDiariesLoading] = useState(false);
 
+  // 날짜 선택 팝업 상태
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const datePickerRef = useRef<HTMLDivElement>(null);
+
+  // 외부 클릭 감지하여 달력 닫기
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
+        setIsDatePickerOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   // 관찰일지 데이터 상태
   const [observations, setObservations] = useState<any[]>([]);
   const [observationsLoading, setObservationsLoading] = useState(false);
@@ -179,6 +210,9 @@ export default function StudentManagementPage() {
         aiEmotion: d.aiEmotion,
         aiAnalysis: d.aiAnalysis,
       }));
+      // 날짜 내림차순 정렬 (최신순)
+      formattedDiaries.sort((a, b) => parseDateString(b.date).getTime() - parseDateString(a.date).getTime());
+      
       setDiaries(formattedDiaries);
     } catch (err) {
       console.error('일기 조회 실패:', err);
@@ -388,6 +422,21 @@ export default function StudentManagementPage() {
     </div>
   );
 
+  // 날짜 선택 핸들러
+  const handleDateSelect = (dateStr: string) => {
+    // 해당 날짜의 일기 인덱스 찾기
+    const index = diaries.findIndex((d) => {
+      const d1 = parseDateString(d.date);
+      const d2 = parseDateString(dateStr);
+      return isSameDay(d1, d2);
+    });
+
+    if (index !== -1) {
+      setDiaryPage(index + 1); // 1-based page index
+      setIsDatePickerOpen(false);
+    }
+  };
+
   return (
     <div className="h-[calc(100vh-100px)] m-6 flex gap-5 animate-in fade-in font-sans text-gray-800">
       {/* 사이드바 */}
@@ -496,7 +545,7 @@ export default function StudentManagementPage() {
                 {/* 좌측 고정 */}
                 <div className="w-48 bg-gray-50 border-r border-gray-100 flex flex-col items-center justify-center p-6 shrink-0">
                   {/* 증명사진 비율 */}
-                  <div className="w-28 h-36 bg-white rounded-md flex items-center justify-center text-gray-300 border border-gray-200 shadow-sm mb-3 overflow-hidden relative">
+                  <div className="w-full aspect-[3/4] bg-white rounded-md flex items-center justify-center text-gray-300 border border-gray-200 shadow-sm overflow-hidden relative">
                     {selectedStudent?.profileImageUrl ? (
                       <img
                         src={selectedStudent.profileImageUrl}
@@ -505,94 +554,32 @@ export default function StudentManagementPage() {
                       />
                     ) : (
                       <User
-                        size={60}
+                        size={80}
                         className="absolute bottom-0 text-gray-200"
                       />
                     )}
                   </div>
-                  <h2 className="text-lg font-bold text-gray-900">
-                    {selectedStudent?.studentName}
-                  </h2>
-                  <div className="mt-1 flex gap-1">
-                    <span className="px-2 py-0.5 bg-white border border-gray-200 text-gray-500 text-[10px] font-bold rounded">
-                      {selectedStudent?.studentNumber}번
-                    </span>
-                    <span className="px-2 py-0.5 bg-white border border-gray-200 text-gray-500 text-[10px] font-bold rounded">
-                      {selectedStudent?.gender === 'MALE' ? '남' : '여'}
-                    </span>
-                  </div>
                 </div>
 
-                {/* 우측 정보 슬라이더 */}
-                <div className="flex-1 flex flex-col p-5 min-w-0 relative">
-                  {/* 정보 그리드 */}
-                  <div className="flex-1 grid grid-cols-3 gap-4 content-center">
-                    {getPaginatedData(
-                      PROFILE_FIELDS,
-                      infoPage,
-                      ITEMS_PER_PAGE_INFO,
-                    ).map((field, idx) => (
+                {/* 우측 정보 리스트 */}
+                <div className="flex-1 flex flex-col p-6 min-w-0 overflow-y-auto custom-scrollbar">
+                  <div className="grid grid-cols-2 gap-x-8 gap-y-6">
+                    {PROFILE_FIELDS.map((field, idx) => (
                       <div
                         key={idx}
-                        className={`${field.span === 2 ? 'col-span-2' : ''} flex items-center gap-3 p-3 rounded-xl bg-white border border-gray-100 hover:border-orange-200 transition-colors h-[72px] shadow-sm`}
+                        className={`${field.span === 2 ? 'col-span-2' : ''} flex flex-col gap-1.5`}
                       >
-                        <div
-                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${field.highlight ? 'bg-orange-50 text-orange-600' : 'bg-gray-50 text-gray-400'}`}
+                        <div className="flex items-center gap-2 text-gray-400">
+                          <field.icon size={14} />
+                          <span className="text-xs font-bold">{field.label}</span>
+                        </div>
+                        <p
+                          className={`text-sm font-medium pl-6 ${field.color || 'text-gray-800'}`}
                         >
-                          <field.icon size={16} />
-                        </div>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-bold text-gray-400 mb-0.5 uppercase">
-                            {field.label}
-                          </span>
-                          <p
-                            className={`text-sm font-bold truncate ${field.color || 'text-gray-700'}`}
-                          >
-                            {DUMMY_DETAILS.info[field.key]}
-                          </p>
-                        </div>
+                          {DUMMY_DETAILS.info[field.key] || '-'}
+                        </p>
                       </div>
                     ))}
-                  </div>
-
-                  {/* 좌우 화살표 네비게이션 */}
-                  <div className="absolute top-1/2 left-4 -translate-y-1/2 z-10 hidden">
-                    {' '}
-                    {/* 좌측 버튼은 필요시 활성화 */}{' '}
-                  </div>
-                  <div className="absolute top-5 right-5">
-                    <ArrowNavigation
-                      onPrev={() =>
-                        handlePageChange(
-                          setInfoPage,
-                          infoPage,
-                          getTotalPages(
-                            PROFILE_FIELDS.length,
-                            ITEMS_PER_PAGE_INFO,
-                          ),
-                          'prev',
-                        )
-                      }
-                      onNext={() =>
-                        handlePageChange(
-                          setInfoPage,
-                          infoPage,
-                          getTotalPages(
-                            PROFILE_FIELDS.length,
-                            ITEMS_PER_PAGE_INFO,
-                          ),
-                          'next',
-                        )
-                      }
-                      canPrev={infoPage > 1}
-                      canNext={
-                        infoPage <
-                        getTotalPages(
-                          PROFILE_FIELDS.length,
-                          ITEMS_PER_PAGE_INFO,
-                        )
-                      }
-                    />
                   </div>
                 </div>
               </section>
@@ -600,7 +587,7 @@ export default function StudentManagementPage() {
               {/* 일기/자소서 + 관찰일지) */}
               <div className="flex-[2] flex gap-5 min-h-0">
                 {/* 하루 일기 & 자기소개서 */}
-                <section className="flex-1 bg-white rounded-xl border border-gray-200 flex flex-col shadow-sm overflow-hidden">
+                <section className="flex-1 bg-white rounded-xl border border-gray-200 flex flex-col shadow-sm">
                   <div className="flex border-b border-gray-100 p-2 gap-2 bg-white shrink-0">
                     <button
                       onClick={() => setBasicSubTab('DIARY')}
@@ -619,7 +606,7 @@ export default function StudentManagementPage() {
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
                     {basicSubTab === 'DIARY' ? (
                       <>
-                        <div className="flex-1 flex flex-col overflow-hidden">
+                        <div className="flex-1 flex flex-col min-h-0 relative">
                           {diariesLoading ? (
                             <div className="flex-1 flex items-center justify-center">
                               <div className="text-gray-400 text-sm">일기 불러오는 중...</div>
@@ -638,11 +625,26 @@ export default function StudentManagementPage() {
                                 key={diary.id}
                                 className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0"
                               >
-                                <div className="flex justify-between items-center mb-4 shrink-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded text-xs">
+                                <div className="flex justify-between items-center mb-4 shrink-0 relative">
+                                  <div className="flex items-center gap-2" ref={datePickerRef}>
+                                    <button
+                                      onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
+                                      className="font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-orange-200 transition-colors"
+                                    >
                                       {diary.date}
-                                    </span>
+                                      <ChevronDown size={12} className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} />
+                                    </button>
+                                    
+                                    {isDatePickerOpen && (
+                                      <div className="absolute top-full left-0 mt-2 z-[100]">
+                                        <MiniCalendar
+                                          diaries={diaries}
+                                          currentDateStr={diary.date}
+                                          onSelectDate={handleDateSelect}
+                                          onClose={() => setIsDatePickerOpen(false)}
+                                        />
+                                      </div>
+                                    )}
                                   </div>
                                   <span
                                     className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${diary.mood === 'HAPPY' ? 'text-amber-600 bg-amber-50' : diary.mood === 'SAD' ? 'text-blue-600 bg-blue-50' : 'text-gray-600 bg-gray-100'}`}
@@ -656,7 +658,7 @@ export default function StudentManagementPage() {
                                   </span>
                                 </div>
                                 <div className="flex-1 overflow-y-auto mb-4 custom-scrollbar">
-                                  <p className="text-gray-700 text-sm leading-7 whitespace-pre-wrap">
+                                  <p className="text-gray-800 text-base leading-relaxed whitespace-pre-wrap">
                                     {diary.content}
                                   </p>
                                 </div>
@@ -666,10 +668,10 @@ export default function StudentManagementPage() {
                                       <Star size={14} />
                                     </div>
                                     <div>
-                                      <span className="text-[10px] font-bold text-purple-700 block mb-0.5">
+                                      <span className="text-xs font-bold text-purple-700 block mb-0.5">
                                         AI 감정 분석 ({diary.aiEmotion || '분석중'})
                                       </span>
-                                      <span className="text-xs text-purple-900 leading-relaxed">
+                                      <span className="text-sm text-purple-900 leading-relaxed">
                                         {diary.aiAnalysis}
                                       </span>
                                     </div>
@@ -2027,6 +2029,91 @@ function CounselingDetailView({
             )}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniCalendar({
+  diaries,
+  currentDateStr,
+  onSelectDate,
+  onClose,
+}: {
+  diaries: any[];
+  currentDateStr: string;
+  onSelectDate: (date: string) => void;
+  onClose: () => void;
+}) {
+  const currentDate = parseDateString(currentDateStr);
+  const [currentMonth, setCurrentMonth] = useState(startOfMonth(currentDate));
+
+  const days = eachDayOfInterval({
+    start: startOfMonth(currentMonth),
+    end: endOfMonth(currentMonth),
+  });
+
+  const availableDateSet = new Set(
+    diaries.map((d) => format(parseDateString(d.date), 'yyyy-MM-dd'))
+  );
+
+  const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
+  const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+
+  const startDay = getDay(startOfMonth(currentMonth));
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-3 w-64">
+      <div className="flex items-center justify-between mb-2">
+        <button onClick={prevMonth} className="p-1 hover:bg-gray-100 rounded">
+          <ChevronLeft size={16} />
+        </button>
+        <span className="text-sm font-bold">
+          {format(currentMonth, 'yyyy년 M월')}
+        </span>
+        <button onClick={nextMonth} className="p-1 hover:bg-gray-100 rounded">
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs mb-1">
+        {['일', '월', '화', '수', '목', '금', '토'].map((d, i) => (
+          <div key={i} className="text-gray-400 font-bold">
+            {d}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-sm">
+        {Array.from({ length: startDay }).map((_, i) => (
+          <div key={`empty-${i}`} />
+        ))}
+        {days.map((day) => {
+          const dateStr = format(day, 'yyyy-MM-dd');
+          const isAvailable = availableDateSet.has(dateStr);
+          const isSelected = isSameDay(day, currentDate);
+          
+          // Find original format date string to return
+          const originalDateStr = diaries.find(d => format(parseDateString(d.date), 'yyyy-MM-dd') === dateStr)?.date;
+
+          return (
+            <button
+              key={dateStr}
+              onClick={() => isAvailable && originalDateStr && onSelectDate(originalDateStr)}
+              disabled={!isAvailable}
+              className={`
+                h-8 w-8 flex items-center justify-center rounded-full transition-colors
+                ${isSelected ? 'bg-orange-500 text-white font-bold' : ''}
+                ${
+                  !isSelected && isAvailable
+                    ? 'hover:bg-orange-100 text-gray-800 font-bold cursor-pointer'
+                    : ''
+                }
+                ${!isAvailable && !isSelected ? 'text-gray-300 cursor-default' : ''}
+              `}
+            >
+              {format(day, 'd')}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
