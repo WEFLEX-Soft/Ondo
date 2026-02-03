@@ -14,6 +14,7 @@ import {
   subMonths,
   getDay,
 } from 'date-fns';
+
 import {
   User,
   FileText,
@@ -44,6 +45,9 @@ import {
   Smile,
   Frown,
   RefreshCw,
+  Sparkles,
+  Save,
+  Copy,
 } from 'lucide-react';
 
 const ITEMS_PER_PAGE_STUDENTS = 5; // 학생 명단 5명씩
@@ -113,43 +117,6 @@ const DUMMY_DETAILS: any = {
     { q: '나의 장점은?', a: '달리기를 잘하고 친구 이야기를 잘 들어줍니다.' },
     { q: '올해 목표는?', a: '줄넘기 2단 뛰기 10개 성공하기!' },
     { q: '선생님께 한마디', a: '재미있는 체육 시간 많이 만들어주세요.' },
-  ],
-  observations: [
-    {
-      id: 1,
-      date: '2026.03.15',
-      category: '교우관계',
-      content: '넘어진 친구를 일으켜 세워줌. 친구가 고맙다고 하자 쑥스러워함.',
-      tag: '배려',
-    },
-    {
-      id: 2,
-      date: '2026.03.10',
-      category: '학습태도',
-      content: '수학 문제 풀이 시 집중력이 높음. 모르는 문제는 끝까지 질문함.',
-      tag: '집중',
-    },
-    {
-      id: 3,
-      date: '2026.03.05',
-      category: '생활습관',
-      content: '급식 시간에 편식하지 않고 골고루 먹음. 정리정돈을 잘함.',
-      tag: '식습관',
-    },
-    {
-      id: 4,
-      date: '2026.02.28',
-      category: '건강상태',
-      content: '감기 기운이 있어 보건실에 다녀옴.',
-      tag: '건강',
-    },
-    {
-      id: 5,
-      date: '2026.02.20',
-      category: '발표태도',
-      content: '자신감 있게 손을 들고 발표함.',
-      tag: '적극성',
-    },
   ],
 };
 
@@ -247,13 +214,35 @@ export default function StudentManagementPage() {
       }));
       // 날짜 내림차순 정렬 (최신순)
       formattedDiaries.sort((a, b) => parseDateString(b.date).getTime() - parseDateString(a.date).getTime());
-      
+
       setDiaries(formattedDiaries);
     } catch (err) {
       console.error('일기 조회 실패:', err);
       setDiaries([]);
     } finally {
       setDiariesLoading(false);
+    }
+  };
+
+  // 관찰일지 조회 함수
+  const fetchObservations = async (studentId: number) => {
+    setObservationsLoading(true);
+    try {
+      const { getObservationLogs, CATEGORY_LABELS } = await import('@/api/obsLogApi');
+      const result = await getObservationLogs(studentId);
+      // API 응답을 UI 형식으로 변환
+      const formattedObs = result.map((o) => ({
+        id: o.obsLogId,
+        date: o.observationDate,
+        category: CATEGORY_LABELS[o.category] || o.category,
+        content: o.content,
+      }));
+      setObservations(formattedObs);
+    } catch (err) {
+      console.error('관찰일지 조회 실패:', err);
+      setObservations([]);
+    } finally {
+      setObservationsLoading(false);
     }
   };
 
@@ -332,10 +321,11 @@ export default function StudentManagementPage() {
     setObsPage(1);
     setCounselPage(1);
 
-    // 일기 조회
+    // 데이터 조회
     if (selectedStudentId) {
       fetchDiaries(selectedStudentId);
       fetchMeetings(selectedStudentId);
+      fetchObservations(selectedStudentId);
     }
   }, [selectedStudentId]);
 
@@ -670,7 +660,7 @@ export default function StudentManagementPage() {
                                       {diary.date}
                                       <ChevronDown size={12} className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} />
                                     </button>
-                                    
+
                                     {isDatePickerOpen && (
                                       <div className="absolute top-full left-0 mt-2 z-[100]">
                                         <MiniCalendar
@@ -830,61 +820,73 @@ export default function StudentManagementPage() {
 
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
                     <div className="flex-1 flex flex-col gap-3 overflow-hidden">
-                      {getPaginatedData(
-                        DUMMY_DETAILS.observations,
-                        obsPage,
-                        ITEMS_PER_PAGE_OBS,
-                      ).map((obs: any) => (
-                        <div
-                          key={obs.id}
-                          className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:border-orange-200 transition-colors shrink-0"
-                        >
-                          <div className="flex justify-between mb-1.5">
-                            <span className="text-[10px] font-bold text-gray-400">
-                              {obs.date}
-                            </span>
-                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">
-                              {obs.category}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-700 line-clamp-2 leading-relaxed">
-                            {obs.content}
-                          </p>
+                      {observationsLoading ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">관찰일지 불러오는 중...</div>
                         </div>
-                      ))}
+                      ) : observations.length === 0 ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">등록된 관찰일지가 없습니다.</div>
+                        </div>
+                      ) : (
+                        getPaginatedData(
+                          observations,
+                          obsPage,
+                          ITEMS_PER_PAGE_OBS,
+                        ).map((obs: any) => (
+                          <div
+                            key={obs.id}
+                            className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:border-orange-200 transition-colors shrink-0"
+                          >
+                            <div className="flex justify-between mb-1.5">
+                              <span className="text-[10px] font-bold text-gray-400">
+                                {obs.date}
+                              </span>
+                              <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">
+                                {obs.category}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-700 line-clamp-2 leading-relaxed">
+                              {obs.content}
+                            </p>
+                          </div>
+                        ))
+                      )}
                     </div>
 
-                    <div className="pt-3 shrink-0 flex justify-center mt-auto">
-                      <PaginationControl
-                        current={obsPage}
-                        total={getTotalPages(
-                          DUMMY_DETAILS.observations.length,
-                          ITEMS_PER_PAGE_OBS,
-                        )}
-                        onPrev={() =>
-                          handlePageChange(
-                            setObsPage,
-                            obsPage,
-                            getTotalPages(
-                              DUMMY_DETAILS.observations.length,
-                              ITEMS_PER_PAGE_OBS,
-                            ),
-                            'prev',
-                          )
-                        }
-                        onNext={() =>
-                          handlePageChange(
-                            setObsPage,
-                            obsPage,
-                            getTotalPages(
-                              DUMMY_DETAILS.observations.length,
-                              ITEMS_PER_PAGE_OBS,
-                            ),
-                            'next',
-                          )
-                        }
-                      />
-                    </div>
+                    {observations.length > 0 && (
+                      <div className="pt-3 shrink-0 flex justify-center mt-auto">
+                        <PaginationControl
+                          current={obsPage}
+                          total={getTotalPages(
+                            observations.length,
+                            ITEMS_PER_PAGE_OBS,
+                          )}
+                          onPrev={() =>
+                            handlePageChange(
+                              setObsPage,
+                              obsPage,
+                              getTotalPages(
+                                observations.length,
+                                ITEMS_PER_PAGE_OBS,
+                              ),
+                              'prev',
+                            )
+                          }
+                          onNext={() =>
+                            handlePageChange(
+                              setObsPage,
+                              obsPage,
+                              getTotalPages(
+                                observations.length,
+                                ITEMS_PER_PAGE_OBS,
+                              ),
+                              'next',
+                            )
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
@@ -1038,17 +1040,14 @@ export default function StudentManagementPage() {
                       <span className="text-[10px] text-orange-500 font-normal">(분석 중인 기록 있음)</span>
                     )}
                   </h2>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
-                      disabled={meetingsLoading}
-                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                      title="새로고침"
-                    >
-                      <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
-                    </button>
-                    <Button size="sm">기록 추가</Button>
-                  </div>
+                  <button
+                    onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
+                    disabled={meetingsLoading}
+                    className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                    title="새로고침"
+                  >
+                    <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
+                  </button>
                 </div>
                 <div className="flex-1 flex flex-col gap-3 overflow-hidden">
                   {meetingsLoading ? (
@@ -1162,6 +1161,12 @@ export default function StudentManagementPage() {
       <ObservationWriteModal
         isOpen={isObsModalOpen}
         onClose={() => setIsObsModalOpen(false)}
+        studentId={selectedStudentId}
+        onSaved={() => {
+          if (selectedStudentId) {
+            fetchObservations(selectedStudentId);
+          }
+        }}
       />
     </div>
   );
@@ -1560,10 +1565,69 @@ function OcrUploadModal({
 function ObservationWriteModal({
   isOpen,
   onClose,
+  studentId,
+  onSaved,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  studentId: number | null;
+  onSaved?: () => void;
 }) {
+  const [selectedCategory, setSelectedCategory] = useState<string>('교우관계');
+  const [content, setContent] = useState('');
+  const [observationDate, setObservationDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const CATEGORIES = ['학습태도', '교우관계', '생활습관', '건강상태', '사건사고', '기타'];
+
+  const resetForm = () => {
+    setSelectedCategory('교우관계');
+    setContent('');
+    setObservationDate(new Date().toISOString().split('T')[0]);
+    setError(null);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  const handleSave = async () => {
+    if (!studentId) {
+      setError('학생을 선택해주세요.');
+      return;
+    }
+    if (!content.trim()) {
+      setError('관찰 내용을 입력해주세요.');
+      return;
+    }
+
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      const { createObservationLog, CATEGORY_TO_ENUM } = await import('@/api/obsLogApi');
+      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'OCR';
+
+      await createObservationLog(studentId, {
+        content: content.trim(),
+        observationDate,
+        category: categoryEnum,
+      });
+
+      onSaved?.();
+      handleClose();
+    } catch (err: any) {
+      console.error('관찰일지 저장 실패:', err);
+      setError(err.response?.data?.message || '저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (!isOpen) return null;
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="관찰 기록 작성">
@@ -1572,17 +1636,20 @@ function ObservationWriteModal({
           <label className="block text-xs font-bold text-gray-600 mb-1.5">
             카테고리 선택
           </label>
-          <div className="flex gap-2">
-            {['학습태도', '교우관계', '생활습관', '건강상태', '기타'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600 transition-colors"
-                >
-                  {cat}
-                </button>
-              ),
-            )}
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
+                  selectedCategory === cat
+                    ? 'bg-orange-50 border-orange-200 text-orange-600 font-bold'
+                    : 'border-gray-200 text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
         </div>
         <div>
@@ -1590,9 +1657,14 @@ function ObservationWriteModal({
             관찰 내용
           </label>
           <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
             className="w-full h-32 p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-500 resize-none"
             placeholder="학생의 행동 특성을 구체적으로 기록해주세요."
           />
+          <div className="text-right text-xs text-gray-400 mt-1">
+            {content.length}자
+          </div>
         </div>
         <div className="flex justify-end pt-2">
           <Button
@@ -1638,6 +1710,7 @@ function CounselingDetailView({
   const [draftContent, setDraftContent] = useState('');
   const [savedLog, setSavedLog] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   // 기존 저장된 일지 불러오기
@@ -1662,35 +1735,21 @@ function CounselingDetailView({
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  // 초안 생성
-  const generateDraft = () => {
-    const date = currentMeeting?.date || new Date().toLocaleDateString('ko-KR');
-    const studentName = selectedStudent?.studentName || '(학생명)';
-
-    let draft = `[상담 일자] ${date}\n`;
-    draft += `[상담 유형] 학부모 화상 상담\n`;
-    draft += `[학생] ${studentName}\n\n`;
-
-    if (currentMeeting?.category && currentMeeting?.summary) {
-      draft += `▶ 주요 상담 내용 (${currentMeeting.category})\n`;
-      draft += `${currentMeeting.summary}\n\n`;
-    }
-
-    if (currentMeeting?.secondCategory && currentMeeting?.secondSummary) {
-      draft += `▶ 추가 논의 사항 (${currentMeeting.secondCategory})\n`;
-      draft += `${currentMeeting.secondSummary}\n\n`;
-    }
-
-    if (currentMeeting?.memo) {
-      draft += `▶ 상담 중 메모\n`;
-      draft += `${currentMeeting.memo}\n\n`;
-    }
-
-    draft += `▶ 향후 계획\n`;
-    draft += `(작성해주세요)\n`;
-
-    setDraftContent(draft);
+  // 초안 생성 (LLM API 호출)
+  const generateDraft = async () => {
+    setIsGenerating(true);
     setSaveMessage(null);
+
+    try {
+      const { generateMeetingLogDraft } = await import('@/api/diaryApi');
+      const draft = await generateMeetingLogDraft(viewingCounselingId);
+      setDraftContent(draft);
+    } catch (err) {
+      console.error('초안 생성 실패:', err);
+      setSaveMessage('초안 생성 실패. 다시 시도해주세요.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // 저장 (DB 저장 + PDF 다운로드)
@@ -2017,10 +2076,20 @@ function CounselingDetailView({
                     </h4>
                     <button
                       onClick={generateDraft}
-                      className="text-xs text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1"
+                      disabled={isGenerating}
+                      className="text-xs text-amber-600 hover:text-amber-700 disabled:opacity-50 font-medium flex items-center gap-1"
                     >
-                      <Sparkles size={12} />
-                      {draftContent ? '재생성' : '초안 생성'}
+                      {isGenerating ? (
+                        <>
+                          <RefreshCw size={12} className="animate-spin" />
+                          생성 중...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={12} />
+                          {draftContent ? 'AI 재생성' : 'AI 초안 생성'}
+                        </>
+                      )}
                     </button>
                   </div>
 
@@ -2135,7 +2204,7 @@ function MiniCalendar({
           const dateStr = format(day, 'yyyy-MM-dd');
           const isAvailable = availableDateSet.has(dateStr);
           const isSelected = isSameDay(day, currentDate);
-          
+
           // Find original format date string to return
           const originalDateStr = diaries.find(d => format(parseDateString(d.date), 'yyyy-MM-dd') === dateStr)?.date;
 
