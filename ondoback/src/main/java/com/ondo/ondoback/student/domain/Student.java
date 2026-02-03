@@ -70,12 +70,16 @@ public class Student extends BaseTimeEntity {
 
     private String hobby; // 취미
 
+    @Column(nullable = false)
+    private Double ondo;
+
     // 생성자
     private Student(Classroom classroom, Member member, String name, Integer studentNumber) {
         this.classroom = classroom;
         this.member = member;
         this.name = name;
         this.studentNumber = studentNumber;
+        this.ondo = 50.0;
     }
 
     // 팩토리 메소드
@@ -102,5 +106,9 @@ public class Student extends BaseTimeEntity {
         s.gender = gender;
         s.memo = memo;
         return s;
+    }
+
+    public double updateOndoAverage(Double current, Long count) {
+        return ((this.ondo * (count - 1)) + current) / count;
     }
 }

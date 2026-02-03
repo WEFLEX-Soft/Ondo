@@ -5,6 +5,7 @@ import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.diary.domain.Diary;
 import com.ondo.ondoback.diary.domain.Mood;
 import com.ondo.ondoback.diary.repository.DiaryRepository;
+import com.ondo.ondoback.diary.service.AiEmotionService;
 import com.ondo.ondoback.ocr.domain.DiaryDraft;
 import com.ondo.ondoback.ocr.dto.DiaryDraftResponse;
 import com.ondo.ondoback.ocr.dto.InferenceResult;
@@ -18,8 +19,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
-import com.ondo.ondoback.diary.service.AiEmotionService;
 
 import java.time.LocalDate;
 
@@ -119,10 +118,11 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
 //        Mood aiEmotion = mapSentimentToMood(draft.getSentiment());
 
         // Diary 생성 (mood = AI 분석 결과)
-        Diary diary = Diary.of(draft.getStudent(), draft.getClassroom(), contentToSave, writtenDate, Mood.NONE);
+        Student student = draft.getStudent();
+        Diary diary = Diary.of(student, draft.getClassroom(), contentToSave, writtenDate, Mood.NONE);
 
-
-        aiEmotionService.analyzeDiaryEmotion(diary);
+        Long studentId = student.getId();
+        aiEmotionService.analyzeDiaryEmotion(diary, studentId);
 
         diaryRepository.save(diary);
 
