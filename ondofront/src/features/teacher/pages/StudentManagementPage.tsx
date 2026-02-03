@@ -1591,6 +1591,7 @@ function CounselingDetailView({
   const [draftContent, setDraftContent] = useState('');
   const [savedLog, setSavedLog] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   // 기존 저장된 일지 불러오기
@@ -1615,35 +1616,21 @@ function CounselingDetailView({
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  // 초안 생성
-  const generateDraft = () => {
-    const date = currentMeeting?.date || new Date().toLocaleDateString('ko-KR');
-    const studentName = selectedStudent?.studentName || '(학생명)';
-
-    let draft = `[상담 일자] ${date}\n`;
-    draft += `[상담 유형] 학부모 화상 상담\n`;
-    draft += `[학생] ${studentName}\n\n`;
-
-    if (currentMeeting?.category && currentMeeting?.summary) {
-      draft += `▶ 주요 상담 내용 (${currentMeeting.category})\n`;
-      draft += `${currentMeeting.summary}\n\n`;
-    }
-
-    if (currentMeeting?.secondCategory && currentMeeting?.secondSummary) {
-      draft += `▶ 추가 논의 사항 (${currentMeeting.secondCategory})\n`;
-      draft += `${currentMeeting.secondSummary}\n\n`;
-    }
-
-    if (currentMeeting?.memo) {
-      draft += `▶ 상담 중 메모\n`;
-      draft += `${currentMeeting.memo}\n\n`;
-    }
-
-    draft += `▶ 향후 계획\n`;
-    draft += `(작성해주세요)\n`;
-
-    setDraftContent(draft);
+  // 초안 생성 (LLM API 호출)
+  const generateDraft = async () => {
+    setIsGenerating(true);
     setSaveMessage(null);
+
+    try {
+      const { generateMeetingLogDraft } = await import('@/api/diaryApi');
+      const draft = await generateMeetingLogDraft(viewingCounselingId);
+      setDraftContent(draft);
+    } catch (err) {
+      console.error('초안 생성 실패:', err);
+      setSaveMessage('초안 생성 실패. 다시 시도해주세요.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // 저장 (DB 저장 + PDF 다운로드)
@@ -1970,10 +1957,20 @@ function CounselingDetailView({
                     </h4>
                     <button
                       onClick={generateDraft}
-                      className="text-xs text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1"
+                      disabled={isGenerating}
+                      className="text-xs text-amber-600 hover:text-amber-700 disabled:opacity-50 font-medium flex items-center gap-1"
                     >
-                      <Sparkles size={12} />
-                      {draftContent ? '재생성' : '초안 생성'}
+                      {isGenerating ? (
+                        <>
+                          <RefreshCw size={12} className="animate-spin" />
+                          생성 중...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={12} />
+                          {draftContent ? 'AI 재생성' : 'AI 초안 생성'}
+                        </>
+                      )}
                     </button>
                   </div>
 

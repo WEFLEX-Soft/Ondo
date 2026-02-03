@@ -184,3 +184,11 @@ export const updateMeetingLog = async (meetingId: number, content: string): Prom
     baseURL: '/api',
   });
 };
+
+// 상담일지 초안 생성 (LLM)
+export const generateMeetingLogDraft = async (meetingId: number): Promise<string> => {
+  const response = await apiClient.post(`/meeting/log/${meetingId}/generate-draft`, {}, {
+    baseURL: '/api',
+  });
+  return response.data.draft;
+};
