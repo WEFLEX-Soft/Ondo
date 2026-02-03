@@ -49,6 +49,27 @@ public class Student extends BaseTimeEntity {
     @Column(length = 500)
     private String memo;
 
+    private String address; // 주소
+
+    private Double height; // 키 (cm, 소수점 고려)
+
+    private Double weight; // 몸무게 (kg, 소수점 고려)
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 5)
+    private BloodType bloodType;
+
+    @Column(length = 500)
+    private String allergy; // 알레르기 (정보가 길 수 있으므로 500자)
+
+    @Column(length = 500)
+    private String familyInfo; // 가족관계 (단순 텍스트 서술형으로 가정)
+
+    @Column(length = 100)
+    private String dream; // 장래희망
+
+    private String hobby; // 취미
+
     // 생성자
     private Student(Classroom classroom, Member member, String name, Integer studentNumber) {
         this.classroom = classroom;
