@@ -204,6 +204,13 @@ public class MeetingController {
         return ResponseEntity.ok(Map.of("draft", draft));
     }
 
+    // AI 상담 포인트 추천 (관찰일지 + 이전상담 기반)
+    @GetMapping("/api/meeting/consultation-points/{studentId}")
+    public ResponseEntity<Map<String, Object>> getConsultationPoints(@PathVariable Long studentId) {
+        List<String> points = meetingSummaryService.generateConsultationPoints(studentId);
+        return ResponseEntity.ok(Map.of("points", points));
+    }
+
 
     /**
      * 상담기록 삭제
