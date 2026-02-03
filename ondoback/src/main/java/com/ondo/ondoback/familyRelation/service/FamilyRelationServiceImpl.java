@@ -4,6 +4,7 @@ import com.ondo.ondoback._global.exception.ForbiddenException;
 import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback._global.exception.UnauthorizedException;
 import com.ondo.ondoback.auth.dto.CustomUserDetails;
+import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.familyRelation.domain.FamilyRelation;
 import com.ondo.ondoback.familyRelation.dto.request.FamilyRelationRequest;
 import com.ondo.ondoback.familyRelation.dto.response.ChildrenResponse;
@@ -13,6 +14,8 @@ import com.ondo.ondoback.member.domain.Member;
 import com.ondo.ondoback.member.domain.MemberRole;
 import com.ondo.ondoback.member.domain.MemberStatus;
 import com.ondo.ondoback.member.repository.MemberRepository;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +29,7 @@ public class FamilyRelationServiceImpl implements FamilyRelationService {
 
     private final MemberRepository memberRepository;
     private final FamilyRelationRepository familyRelationRepository;
+    private final StudentRepository studentRepository;
 
     @Override
     public FamilyRelationResponse createFamilyRelation(CustomUserDetails userDetails, FamilyRelationRequest request) {
@@ -59,9 +63,27 @@ public class FamilyRelationServiceImpl implements FamilyRelationService {
     public List<ChildrenResponse> getChildren(CustomUserDetails userDetails) {
         Long parentId = userDetails.getMemberId();
 
-        List<Long> childIds = familyRelationRepository.findChildIdsByParentId(parentId);
+        List<Long> childIds =
+                familyRelationRepository.findChildIdsByParentId(parentId);
+
         return childIds.stream()
-                .map(childId -> ChildrenResponse.of(childId, parentId))
+                .map(childId -> {
+                    Student student = studentRepository.findByMember_Id(childId)
+                            .orElseThrow(() -> new IllegalArgumentException("학생 정보 없음"));
+
+                    Classroom classroom = student.getClassroom();
+
+                    return ChildrenResponse.of(
+                            childId,                          // childId (memberId)
+                            student.getName(),                // childName
+                            classroom.getGrade(),             // grade
+                            classroom.getName(),             // roomName
+                            student.getStudentNumber(),      // studentNumber
+                            classroom.getTeacher().getUsername(),// teacherName
+                            parentId
+                    );
+                })
                 .toList();
     }
+
 }
