@@ -35,10 +35,15 @@ public class StudentDetailResponse {
     private String dream;
     private String hobby;
 
+    private String parentPhoneNumber;
+
+    private Double ondo;
+    private Double recentOndo;
+
     private Long memberId;
     private String email;
 
-    public static StudentDetailResponse from(Student s) {
+    public static StudentDetailResponse of(Student s, Member parent, Double recentOndo) {
         Member m = s.getMember();
         return new StudentDetailResponse(
                 s.getId(),
@@ -58,6 +63,9 @@ public class StudentDetailResponse {
                 s.getFamilyInfo(),
                 s.getDream(),
                 s.getHobby(),
+                parent.getPhoneNumber(),
+                s.getOndo(),
+                recentOndo,
 
                 (m == null ? null : m.getId()),
                 (m == null ? null : m.getEmail())

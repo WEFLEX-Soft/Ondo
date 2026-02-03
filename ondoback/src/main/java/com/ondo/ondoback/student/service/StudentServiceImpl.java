@@ -7,6 +7,8 @@ import com.ondo.ondoback._global.exception.ForbiddenException;
 import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.familyRelation.domain.FamilyRelation;
+import com.ondo.ondoback.familyRelation.repository.FamilyRelationRepository;
 import com.ondo.ondoback.member.domain.Member;
 import com.ondo.ondoback.member.domain.MemberRole;
 import com.ondo.ondoback.member.domain.MemberStatus;
@@ -17,6 +19,7 @@ import com.ondo.ondoback.student.dto.request.CreateStudentRequest;
 import com.ondo.ondoback.student.dto.request.UpdateStudentRequest;
 import com.ondo.ondoback.student.dto.response.CreateStudentResponse;
 import com.ondo.ondoback.student.dto.response.StudentDetailResponse;
+import com.ondo.ondoback.student.repository.OndoRepository;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +45,9 @@ public class StudentServiceImpl implements StudentService {
     private final StudentRepository studentRepository;
     private final ClassroomRepository classroomRepository;
     private final S3Uploader s3Uploader;
+
+    private final FamilyRelationRepository familyRelationRepository;
+    private final OndoRepository ondoRepository;
 
     @Override
     public CreateStudentResponse registerStudent(CreateStudentRequest request, Long myId) {
@@ -88,8 +94,15 @@ public class StudentServiceImpl implements StudentService {
     public StudentDetailResponse getStudentDetailAsTeacher(Long teacherId, Long studentId) {
 
         Student student = getStudent(teacherId, studentId);
+        FamilyRelation familyRelation = familyRelationRepository.findByChild_Id(student.getMember().getId())
+                .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
+        Member parent = familyRelation.getParent();
 
-        return StudentDetailResponse.from(student);
+        Double recentOndo = ondoRepository.findRecentOndo(studentId)
+                .map(Double::parseDouble)
+                .orElseGet(() -> null);
+
+        return StudentDetailResponse.of(student, parent, recentOndo);
     }
 
     private @NonNull Student getStudent(Long teacherId, Long studentId) {
@@ -114,7 +127,15 @@ public class StudentServiceImpl implements StudentService {
         if (req.getGender() != null) student.setGender(req.getGender());
         if (req.getMemo() != null) student.setMemo(req.getMemo());
 
-        return StudentDetailResponse.from(student);
+        FamilyRelation familyRelation = familyRelationRepository.findByChild_Id(student.getMember().getId())
+                .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
+        Member parent = familyRelation.getParent();
+
+        Double recentOndo = ondoRepository.findRecentOndo(studentId)
+                .map(Double::parseDouble)
+                .orElseGet(() -> null);
+
+        return StudentDetailResponse.of(student, parent, recentOndo);
     }
 
     @Override
@@ -190,7 +211,16 @@ public class StudentServiceImpl implements StudentService {
     public StudentDetailResponse myInfo(Long classroomId, Long myId) {
         Student student = studentRepository.findByMemberIdAndClassroomId(myId, classroomId)
                 .orElseThrow(() -> new NotFoundException("요청하신 반에 내 학생 정보가 없습니다."));
-        return StudentDetailResponse.from(student);
+
+        FamilyRelation familyRelation = familyRelationRepository.findByChild_Id(student.getMember().getId())
+                .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
+        Member parent = familyRelation.getParent();
+
+        Double recentOndo = ondoRepository.findRecentOndo(student.getId())
+                .map(Double::parseDouble)
+                .orElseGet(() -> null);
+
+        return StudentDetailResponse.of(student, parent, recentOndo);
     }
 
     @Override

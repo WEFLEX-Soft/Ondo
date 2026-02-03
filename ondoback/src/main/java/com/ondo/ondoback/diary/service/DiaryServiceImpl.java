@@ -54,7 +54,7 @@ public class DiaryServiceImpl implements DiaryService {
         Diary saved = diaryRepository.save(diary);
 
         // AI 감정분석 비동기 호출
-        aiEmotionService.analyzeDiaryEmotion(saved);
+        aiEmotionService.analyzeDiaryEmotion(saved, me.getId());
 
         return DiaryResponse.from(saved);
     }
