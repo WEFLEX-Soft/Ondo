@@ -62,7 +62,8 @@ public class OpenApiConfig {
                         ApiPath.PATH + "/students/**",
                         ApiPath.PATH + "/diaries/**",
                         ApiPath.PATH + "/dashboard/teacher/**",
-                        ApiPath.PATH + "/obsLog/**"
+                        ApiPath.PATH + "/obsLog/**",
+                        ApiPath.PATH + "/class-schedules/**"
                 )
                 .pathsToExclude(
                         ApiPath.PATH + "/students/me/**",
