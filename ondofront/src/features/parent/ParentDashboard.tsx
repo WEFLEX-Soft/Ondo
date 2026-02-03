@@ -21,33 +21,6 @@ const TIME_TABLE = [
   { period: 5, mon: '체육', tue: '영어', wed: '-', thu: '동아리', fri: '사회' },
 ];
 
-/* ===============================
-   상담 더미
-================================ */
-const DUMMY_COUNSELS = [
-  {
-    id: 1,
-    date: '2026.01.12',
-    type: '생활',
-    method: '대면',
-    category: '교우관계',
-  },
-  {
-    id: 2,
-    date: '2026.01.05',
-    type: '학업',
-    method: '화상',
-    category: '학습태도',
-  },
-  {
-    id: 3,
-    date: '2025.12.20',
-    type: '생활',
-    method: '전화',
-    category: '학교적응',
-  },
-];
-
 export default function ParentDashboard() {
   const navigate = useNavigate();
 
@@ -228,7 +201,7 @@ useEffect(() => {
                   {todaySchedule.scheduledAt}
                 </div>
               ) : (
-                <div className="text-sm text-gray-400">오늘 상담 없음</div>
+                <div className="text-sm text-gray-400">예정된 상담이 없습니다.</div>
               )}
             </div>
             {todaySchedule && (
@@ -250,53 +223,65 @@ useEffect(() => {
         <div className="flex flex-col gap-8">
 
           {/* ===== 알림장 (스와이프 정상) ===== */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm">
-            <h2 className="font-bold flex items-center gap-2 mb-4">
-              <Bell size={18} className="text-orange-500" />
-              알림장
-            </h2>
+<div className="bg-white rounded-3xl p-6 shadow-sm">
+  <h2 className="font-bold flex items-center gap-2 mb-4">
+    <Bell size={18} className="text-orange-500" />
+    알림장
+  </h2>
 
-            <div
-              className="overflow-hidden select-none"
-              style={{ touchAction: 'pan-y' }}
-              onTouchStart={(e) => handleStart(e.touches[0].clientX)}
-              onTouchEnd={(e) => handleEnd(e.changedTouches[0].clientX)}
-              onMouseDown={(e) => handleStart(e.clientX)}
-              onMouseUp={(e) => handleEnd(e.clientX)}
-            >
-              <div
-                className="flex transition-transform duration-300"
-                style={{ transform: `translateX(${-noticeIdx * 100}%)` }}
-              >
-                {notices.map((n) => (
-                  <div key={n.noticeId} className="min-w-full px-1">
-                    <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5">
-                      <p className="font-bold text-sm text-orange-700 mb-2">
-                        {n.noticeDate}
-                      </p>
-                      <p className="text-sm whitespace-pre-line text-gray-700">
-                        {n.text}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+  {notices.length === 0 ? (
+    /* 🔸 알림장 없음 */
+    <div className="py-12 text-center text-sm text-gray-400">
+      등록된 알림장이 없습니다.
+    </div>
+  ) : (
+    <>
+      {/* 🔹 스와이프 영역 */}
+      <div
+        className="overflow-hidden select-none"
+        style={{ touchAction: 'pan-y' }}
+        onTouchStart={(e) => handleStart(e.touches[0].clientX)}
+        onTouchEnd={(e) => handleEnd(e.changedTouches[0].clientX)}
+        onMouseDown={(e) => handleStart(e.clientX)}
+        onMouseUp={(e) => handleEnd(e.clientX)}
+      >
+        <div
+          className="flex transition-transform duration-300"
+          style={{ transform: `translateX(${-noticeIdx * 100}%)` }}
+        >
+          {notices.map((n) => (
+            <div key={n.noticeId} className="min-w-full px-1">
+              <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5">
+                <p className="font-bold text-sm text-orange-700 mb-2">
+                  {n.noticeDate}
+                </p>
+                <p className="text-sm whitespace-pre-line text-gray-700">
+                  {n.text}
+                </p>
               </div>
             </div>
+          ))}
+        </div>
+      </div>
 
-            {notices.length > 1 && (
-              <div className="flex justify-center gap-2 mt-4">
-                {notices.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setNoticeIdx(idx)}
-                    className={`w-2.5 h-2.5 rounded-full ${
-                      idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+      {/* 🔹 페이지 인디케이터 */}
+      {notices.length > 1 && (
+        <div className="flex justify-center gap-2 mt-4">
+          {notices.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => setNoticeIdx(idx)}
+              className={`w-2.5 h-2.5 rounded-full ${
+                idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  )}
+</div>
+
 
           {/* ===== 시간표 ===== */}
           <div className="bg-white rounded-3xl p-6 shadow-sm">
