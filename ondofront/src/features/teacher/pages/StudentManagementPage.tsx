@@ -31,7 +31,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
-const ITEMS_PER_PAGE_STUDENTS = 5; // 학생 명단 5명씩
+const ITEMS_PER_PAGE_STUDENTS = 10; // 학생 명단 10명씩
 const ITEMS_PER_PAGE_INFO = 6; // 기본 정보 (2줄 x 3칸 = 6개)
 const ITEMS_PER_PAGE_DIARY = 1; // 일기 1개씩
 const ITEMS_PER_PAGE_OBS = 2; // 관찰 기록 2개씩
@@ -94,43 +94,6 @@ const DUMMY_DETAILS: any = {
     { q: '올해 목표는?', a: '줄넘기 2단 뛰기 10개 성공하기!' },
     { q: '선생님께 한마디', a: '재미있는 체육 시간 많이 만들어주세요.' },
   ],
-  observations: [
-    {
-      id: 1,
-      date: '2026.03.15',
-      category: '교우관계',
-      content: '넘어진 친구를 일으켜 세워줌. 친구가 고맙다고 하자 쑥스러워함.',
-      tag: '배려',
-    },
-    {
-      id: 2,
-      date: '2026.03.10',
-      category: '학습태도',
-      content: '수학 문제 풀이 시 집중력이 높음. 모르는 문제는 끝까지 질문함.',
-      tag: '집중',
-    },
-    {
-      id: 3,
-      date: '2026.03.05',
-      category: '생활습관',
-      content: '급식 시간에 편식하지 않고 골고루 먹음. 정리정돈을 잘함.',
-      tag: '식습관',
-    },
-    {
-      id: 4,
-      date: '2026.02.28',
-      category: '건강상태',
-      content: '감기 기운이 있어 보건실에 다녀옴.',
-      tag: '건강',
-    },
-    {
-      id: 5,
-      date: '2026.02.20',
-      category: '발표태도',
-      content: '자신감 있게 손을 들고 발표함.',
-      tag: '적극성',
-    },
-  ],
 };
 
 // 상담 기록은 API에서 가져옴
@@ -190,6 +153,10 @@ export default function StudentManagementPage() {
   const [diaries, setDiaries] = useState<any[]>([]);
   const [diariesLoading, setDiariesLoading] = useState(false);
 
+  // 관찰일지 데이터 상태
+  const [observations, setObservations] = useState<any[]>([]);
+  const [observationsLoading, setObservationsLoading] = useState(false);
+
   // 일기 조회 함수
   const fetchDiaries = async (studentId: number) => {
     setDiariesLoading(true);
@@ -212,6 +179,28 @@ export default function StudentManagementPage() {
       setDiaries([]);
     } finally {
       setDiariesLoading(false);
+    }
+  };
+
+  // 관찰일지 조회 함수
+  const fetchObservations = async (studentId: number) => {
+    setObservationsLoading(true);
+    try {
+      const { getObservationLogs, CATEGORY_LABELS } = await import('@/api/obsLogApi');
+      const result = await getObservationLogs(studentId);
+      // API 응답을 UI 형식으로 변환
+      const formattedObs = result.map((o) => ({
+        id: o.obsLogId,
+        date: o.observationDate,
+        category: CATEGORY_LABELS[o.category] || o.category,
+        content: o.content,
+      }));
+      setObservations(formattedObs);
+    } catch (err) {
+      console.error('관찰일지 조회 실패:', err);
+      setObservations([]);
+    } finally {
+      setObservationsLoading(false);
     }
   };
 
@@ -270,6 +259,7 @@ export default function StudentManagementPage() {
             category: content?.firstCategory || m.category,
             secondCategory: content?.secondCategory || null,
             status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
+            memo: m.memo || null,
           };
         })
       );
@@ -290,10 +280,11 @@ export default function StudentManagementPage() {
     setObsPage(1);
     setCounselPage(1);
 
-    // 일기 조회
+    // 데이터 조회
     if (selectedStudentId) {
       fetchDiaries(selectedStudentId);
       fetchMeetings(selectedStudentId);
+      fetchObservations(selectedStudentId);
     }
   }, [selectedStudentId]);
 
@@ -820,61 +811,73 @@ export default function StudentManagementPage() {
 
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
                     <div className="flex-1 flex flex-col gap-3 overflow-hidden">
-                      {getPaginatedData(
-                        DUMMY_DETAILS.observations,
-                        obsPage,
-                        ITEMS_PER_PAGE_OBS,
-                      ).map((obs: any) => (
-                        <div
-                          key={obs.id}
-                          className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:border-orange-200 transition-colors shrink-0"
-                        >
-                          <div className="flex justify-between mb-1.5">
-                            <span className="text-[10px] font-bold text-gray-400">
-                              {obs.date}
-                            </span>
-                            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">
-                              {obs.category}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-700 line-clamp-2 leading-relaxed">
-                            {obs.content}
-                          </p>
+                      {observationsLoading ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">관찰일지 불러오는 중...</div>
                         </div>
-                      ))}
+                      ) : observations.length === 0 ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">등록된 관찰일지가 없습니다.</div>
+                        </div>
+                      ) : (
+                        getPaginatedData(
+                          observations,
+                          obsPage,
+                          ITEMS_PER_PAGE_OBS,
+                        ).map((obs: any) => (
+                          <div
+                            key={obs.id}
+                            className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:border-orange-200 transition-colors shrink-0"
+                          >
+                            <div className="flex justify-between mb-1.5">
+                              <span className="text-[10px] font-bold text-gray-400">
+                                {obs.date}
+                              </span>
+                              <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">
+                                {obs.category}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-700 line-clamp-2 leading-relaxed">
+                              {obs.content}
+                            </p>
+                          </div>
+                        ))
+                      )}
                     </div>
 
-                    <div className="pt-3 shrink-0 flex justify-center mt-auto">
-                      <PaginationControl
-                        current={obsPage}
-                        total={getTotalPages(
-                          DUMMY_DETAILS.observations.length,
-                          ITEMS_PER_PAGE_OBS,
-                        )}
-                        onPrev={() =>
-                          handlePageChange(
-                            setObsPage,
-                            obsPage,
-                            getTotalPages(
-                              DUMMY_DETAILS.observations.length,
-                              ITEMS_PER_PAGE_OBS,
-                            ),
-                            'prev',
-                          )
-                        }
-                        onNext={() =>
-                          handlePageChange(
-                            setObsPage,
-                            obsPage,
-                            getTotalPages(
-                              DUMMY_DETAILS.observations.length,
-                              ITEMS_PER_PAGE_OBS,
-                            ),
-                            'next',
-                          )
-                        }
-                      />
-                    </div>
+                    {observations.length > 0 && (
+                      <div className="pt-3 shrink-0 flex justify-center mt-auto">
+                        <PaginationControl
+                          current={obsPage}
+                          total={getTotalPages(
+                            observations.length,
+                            ITEMS_PER_PAGE_OBS,
+                          )}
+                          onPrev={() =>
+                            handlePageChange(
+                              setObsPage,
+                              obsPage,
+                              getTotalPages(
+                                observations.length,
+                                ITEMS_PER_PAGE_OBS,
+                              ),
+                              'prev',
+                            )
+                          }
+                          onNext={() =>
+                            handlePageChange(
+                              setObsPage,
+                              obsPage,
+                              getTotalPages(
+                                observations.length,
+                                ITEMS_PER_PAGE_OBS,
+                              ),
+                              'next',
+                            )
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
@@ -1004,6 +1007,20 @@ export default function StudentManagementPage() {
                                   )}
                                 </div>
                               )}
+
+                              {/* 상담 메모 */}
+                              {currentMeeting?.memo && (
+                                <div className="bg-orange-50 rounded-xl p-4 border border-orange-100">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-[10px] font-bold text-orange-600 bg-orange-100 px-2 py-0.5 rounded">
+                                      상담 메모
+                                    </span>
+                                  </div>
+                                  <p className="text-sm text-orange-900 leading-relaxed whitespace-pre-wrap">
+                                    {currentMeeting.memo}
+                                  </p>
+                                </div>
+                              )}
                             </div>
                           ) : (
                             <div className="h-full flex flex-col items-center justify-center text-gray-400">
@@ -1028,17 +1045,14 @@ export default function StudentManagementPage() {
                       <span className="text-[10px] text-orange-500 font-normal">(분석 중인 기록 있음)</span>
                     )}
                   </h2>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
-                      disabled={meetingsLoading}
-                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
-                      title="새로고침"
-                    >
-                      <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
-                    </button>
-                    <Button size="sm">기록 추가</Button>
-                  </div>
+                  <button
+                    onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
+                    disabled={meetingsLoading}
+                    className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                    title="새로고침"
+                  >
+                    <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
+                  </button>
                 </div>
                 <div className="flex-1 flex flex-col gap-3 overflow-hidden">
                   {meetingsLoading ? (
@@ -1152,6 +1166,12 @@ export default function StudentManagementPage() {
       <ObservationWriteModal
         isOpen={isObsModalOpen}
         onClose={() => setIsObsModalOpen(false)}
+        studentId={selectedStudentId}
+        onSaved={() => {
+          if (selectedStudentId) {
+            fetchObservations(selectedStudentId);
+          }
+        }}
       />
     </div>
   );
@@ -1550,48 +1570,150 @@ function OcrUploadModal({
 function ObservationWriteModal({
   isOpen,
   onClose,
+  studentId,
+  onSaved,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  studentId: number | null;
+  onSaved?: () => void;
 }) {
+  const [selectedCategory, setSelectedCategory] = useState<string>('교우관계');
+  const [content, setContent] = useState('');
+  const [observationDate, setObservationDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const CATEGORIES = ['학습태도', '교우관계', '생활습관', '건강상태', '사건사고', '기타'];
+
+  const resetForm = () => {
+    setSelectedCategory('교우관계');
+    setContent('');
+    setObservationDate(new Date().toISOString().split('T')[0]);
+    setError(null);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  const handleSave = async () => {
+    if (!studentId) {
+      setError('학생을 선택해주세요.');
+      return;
+    }
+    if (!content.trim()) {
+      setError('관찰 내용을 입력해주세요.');
+      return;
+    }
+
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      const { createObservationLog, CATEGORY_TO_ENUM } = await import('@/api/obsLogApi');
+      const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'NONE';
+
+      await createObservationLog(studentId, {
+        content: content.trim(),
+        observationDate,
+        category: categoryEnum,
+      });
+
+      onSaved?.();
+      handleClose();
+    } catch (err: any) {
+      console.error('관찰일지 저장 실패:', err);
+      setError(err.response?.data?.message || '저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (!isOpen) return null;
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="관찰 기록 작성">
+    <Modal isOpen={isOpen} onClose={handleClose} title="관찰 기록 작성">
       <div className="space-y-4 pt-2">
+        {/* 학생 미선택 경고 */}
+        {!studentId && (
+          <div className="bg-yellow-50 text-yellow-700 p-3 rounded-lg text-sm flex items-center gap-2">
+            <AlertCircle size={16} />
+            먼저 학생을 선택해주세요.
+          </div>
+        )}
+
+        {/* 날짜 선택 */}
+        <div>
+          <label className="block text-xs font-bold text-gray-600 mb-1.5">
+            관찰 날짜
+          </label>
+          <input
+            type="date"
+            value={observationDate}
+            onChange={(e) => setObservationDate(e.target.value)}
+            className="w-full p-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-orange-500"
+          />
+        </div>
+
+        {/* 카테고리 선택 */}
         <div>
           <label className="block text-xs font-bold text-gray-600 mb-1.5">
             카테고리 선택
           </label>
-          <div className="flex gap-2">
-            {['학습태도', '교우관계', '생활습관', '건강상태', '기타'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600 transition-colors"
-                >
-                  {cat}
-                </button>
-              ),
-            )}
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
+                  selectedCategory === cat
+                    ? 'bg-orange-50 border-orange-200 text-orange-600 font-bold'
+                    : 'border-gray-200 text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
         </div>
+
+        {/* 관찰 내용 */}
         <div>
           <label className="block text-xs font-bold text-gray-600 mb-1.5">
             관찰 내용
           </label>
           <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
             className="w-full h-32 p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-orange-500 resize-none"
             placeholder="학생의 행동 특성을 구체적으로 기록해주세요."
           />
+          <div className="text-right text-xs text-gray-400 mt-1">
+            {content.length}자
+          </div>
         </div>
-        <div className="flex justify-end pt-2">
+
+        {/* 에러 메시지 */}
+        {error && (
+          <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
+        {/* 버튼 */}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={handleClose} disabled={isSaving}>
+            취소
+          </Button>
           <Button
-            onClick={() => {
-              alert('저장되었습니다');
-              onClose();
-            }}
+            onClick={handleSave}
+            disabled={!studentId || !content.trim() || isSaving}
           >
-            저장하기
+            {isSaving ? '저장 중...' : '저장하기'}
           </Button>
         </div>
       </div>
