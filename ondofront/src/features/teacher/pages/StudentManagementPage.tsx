@@ -50,7 +50,6 @@ import {
   Copy,
 } from 'lucide-react';
 
-const ITEMS_PER_PAGE_STUDENTS = 5; // 학생 명단 5명씩
 const ITEMS_PER_PAGE_INFO = 6; // 기본 정보 (2줄 x 3칸 = 6개)
 const ITEMS_PER_PAGE_DIARY = 1; // 일기 1개씩
 const ITEMS_PER_PAGE_OBS = 2; // 관찰 기록 2개씩
@@ -451,9 +450,8 @@ export default function StudentManagementPage() {
           </span>
         </div>
 
-        <div className="flex-1 p-3 flex flex-col gap-1 overflow-hidden">
-          {getPaginatedData(students, studentPage, ITEMS_PER_PAGE_STUDENTS).map(
-            (student) => (
+        <div className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto custom-scrollbar">
+          {students.map((student) => (
               <button
                 key={student.studentId}
                 onClick={() => {
@@ -483,30 +481,6 @@ export default function StudentManagementPage() {
           )}
         </div>
 
-        <div className="p-2 border-t border-gray-100 flex justify-center shrink-0">
-          <PaginationControl
-            current={studentPage}
-            total={getTotalPages(students.length, ITEMS_PER_PAGE_STUDENTS)}
-            onPrev={() =>
-              handlePageChange(
-                setStudentPage,
-                studentPage,
-                getTotalPages(students.length, ITEMS_PER_PAGE_STUDENTS),
-                'prev',
-              )
-            }
-            onNext={() =>
-              handlePageChange(
-                setStudentPage,
-                studentPage,
-                getTotalPages(students.length, ITEMS_PER_PAGE_STUDENTS),
-                'next',
-              )
-            }
-            small
-          />
-        </div>
-
         <div className="p-3 bg-gray-50 border-t border-gray-200 space-y-2 shrink-0">
           <Button
             variant="outline"
@@ -516,7 +490,7 @@ export default function StudentManagementPage() {
             <PenTool size={14} /> 자소서 설정
           </Button>
           <Button
-            className="w-full justify-center gap-2 shadow-sm text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
+            className="w-full justify-center gap-2 !shadow-none text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
             onClick={() => setIsOcrModalOpen(true)}
           >
             <Camera size={14} /> OCR 등록
