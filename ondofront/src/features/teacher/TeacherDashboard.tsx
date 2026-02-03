@@ -1,27 +1,30 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '@/api/apiClient';
+// scheduleApi에서 함수와 타입을 가져옵니다.
+import {
+  getSchedules,
+  createSchedule,
+  updateSchedule,
+  deleteSchedule,
+  type ClassSchedule,
+  type ScheduleCategory,
+} from '@/api/scheduleApi';
+
 import {
   X,
-  Bell,
-  List,
-  ChevronRight,
-  ChevronLeft,
-  Video,
-  Clock,
-  Phone,
-  Plus,
   Calendar as CalendarIcon,
-  MoreHorizontal,
+  Clock,
+  Plus,
+  PenLine,
+  List,
+  ChevronLeft,
+  ChevronRight,
   AlertCircle,
   Brain,
-  MessageCircle,
-  PenLine,
   FileText,
-  Search,
 } from 'lucide-react';
 
-// --- 타입 정의 ---
+// --- 타입 정의 (API 파일에 정의된 것을 사용하므로 중복 제거 가능하지만, UI용 매핑은 유지) ---
 interface Student {
   studentId: number;
   name: string;
@@ -33,7 +36,22 @@ interface TeacherHomeData {
   students: Student[];
 }
 
-// 더미 데이터: AI 분석
+// 카테고리 매핑 (UI <-> API)
+const CATEGORY_MAP: Record<string, ScheduleCategory> = {
+  업무: 'WORK',
+  수업: 'CLASS',
+  행사: 'EVENT',
+  상담: 'COUNSELING',
+};
+
+const CATEGORY_REVERSE_MAP: Record<ScheduleCategory, string> = {
+  WORK: '업무',
+  CLASS: '수업',
+  EVENT: '행사',
+  COUNSELING: '상담',
+};
+
+// --- 더미 데이터 (AI 분석 및 기타) ---
 const HIGH_RISK_STUDENTS = [
   {
     id: 1,
@@ -64,57 +82,6 @@ const HIGH_RISK_STUDENTS = [
   },
 ];
 
-// 더미 데이터: 일정
-const MOCK_SCHEDULES: Record<string, any[]> = {
-  '2': [
-    {
-      id: 1,
-      time: '09:00',
-      title: '전체 교직원 회의',
-      type: '행사',
-      desc: '학사 일정 논의',
-    },
-    {
-      id: 2,
-      time: '13:30',
-      title: '공개 수업 (과학)',
-      type: '수업',
-      desc: '3단원 배추흰나비 관찰',
-    },
-    {
-      id: 4,
-      time: '14:00',
-      title: '김철수 학부모 상담',
-      type: '상담',
-      desc: '화상 상담',
-    },
-    {
-      id: 5,
-      time: '15:30',
-      title: '이영희 학부모 상담',
-      type: '상담',
-      desc: '방문 상담',
-    },
-    {
-      id: 6,
-      time: '16:00',
-      title: '박민수 학부모 상담',
-      type: '상담',
-      desc: '전화 상담',
-    },
-  ],
-  '3': [
-    {
-      id: 3,
-      time: '15:00',
-      title: '방과후 수업 참관',
-      type: '장학',
-      desc: '컴퓨터교실 참관',
-    },
-  ],
-};
-
-// 더미 데이터: 공지사항 목록
 const MOCK_NOTICES = [
   {
     id: 1,
@@ -126,7 +93,6 @@ const MOCK_NOTICES = [
   { id: 3, title: '3월 급식 식단표', date: '2026.01.30', views: 52 },
 ];
 
-// 더미 데이터: 일기 미작성 학생
 const UNWRITTEN_DIARY_STUDENTS = [
   { id: 1, name: '최우식', imgUrl: '' },
   { id: 2, name: '박서준', imgUrl: '' },
@@ -134,6 +100,32 @@ const UNWRITTEN_DIARY_STUDENTS = [
   { id: 4, name: '권나라', imgUrl: '' },
   { id: 5, name: '장기용', imgUrl: '' },
 ];
+
+// --- 날짜 헬퍼 함수 ---
+const getFormattedDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getWeekDates = (baseDate: Date) => {
+  const currentDay = baseDate.getDay(); // 0: 일요일, 1: 월요일...
+  const startOfWeek = new Date(baseDate);
+  startOfWeek.setDate(baseDate.getDate() - currentDay); // 이번 주 일요일로 이동
+
+  const week = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    week.push({
+      day: ['일', '월', '화', '수', '목', '금', '토'][i],
+      dateNum: String(d.getDate()),
+      fullDate: getFormattedDate(d),
+    });
+  }
+  return week;
+};
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
@@ -146,23 +138,61 @@ export default function TeacherDashboard() {
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // 일정 관련 상태
-  const [selectedDate, setSelectedDate] = useState<string>('2');
+  const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
+  const [selectedDate, setSelectedDate] = useState<string>(
+    getFormattedDate(new Date()),
+  );
+  const [weekDates, setWeekDates] = useState(getWeekDates(new Date()));
+
   const [isAddScheduleOpen, setIsAddScheduleOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+
+  // 입력 폼 상태
   const [newSchedule, setNewSchedule] = useState({
     title: '',
-    time: '',
+    startTime: '',
+    endTime: '',
     type: '업무',
     desc: '',
   });
-  // 강제 리렌더링을 위한 상태 (객체 내부 변경 감지용)
-  const [, setTick] = useState(0);
 
-  // 카드 뒤집기 상태 (여러 장 가능하도록 Set 사용)
   const [flippedCardIds, setFlippedCardIds] = useState<Set<number>>(new Set());
-
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [isWriteNoticeOpen, setIsWriteNoticeOpen] = useState(false);
+  const [isNoticeListOpen, setIsNoticeListOpen] = useState(false);
+
+  // --- 시계 ---
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // --- 데이터 패칭 (초기 로드 및 일정 조회) ---
+  useEffect(() => {
+    // 1. 대시보드 기본 데이터 로드 (시뮬레이션)
+    setTimeout(() => {
+      setDashboardData({ students: [], classTemperature: 36.5 });
+      setIsLoading(false);
+    }, 500);
+
+    // 2. 일정 데이터 로드 (이번 주 전체)
+    fetchScheduleList();
+  }, []);
+
+  // API 호출 함수
+  const fetchScheduleList = async () => {
+    try {
+      const from = weekDates[0].fullDate;
+      const to = weekDates[6].fullDate;
+
+      // scheduleApi 사용
+      const data = await getSchedules({ from, to });
+      setSchedules(data);
+    } catch (error) {
+      console.error('일정 불러오기 실패:', error);
+    }
+  };
 
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
@@ -176,97 +206,79 @@ export default function TeacherDashboard() {
     }
   };
 
-  // --- 모달 상태 관리 ---
-  // 1. 공지사항 작성 모달
-  const [isWriteNoticeOpen, setIsWriteNoticeOpen] = useState(false);
-  // 2. 공지사항 목록 모달
-  const [isNoticeListOpen, setIsNoticeListOpen] = useState(false);
-
-  // --- 시계 ---
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // --- 데이터 패칭 ---
-  useEffect(() => {
-    setTimeout(() => {
-      setDashboardData({ students: [], classTemperature: 36.5 });
-      setIsLoading(false);
-    }, 500);
-  }, []);
-
   const handleDateClick = (dateStr: string) => setSelectedDate(dateStr);
 
   const openAddModal = () => {
     setIsEditMode(false);
-    setNewSchedule({ title: '', time: '', type: '업무', desc: '' });
-    setIsAddScheduleOpen(true);
-  };
-
-  const openEditModal = (schedule: any) => {
-    setIsEditMode(true);
-    setEditingId(schedule.id);
     setNewSchedule({
-      title: schedule.title,
-      time: schedule.time,
-      type: schedule.type,
-      desc: schedule.desc || '',
+      title: '',
+      startTime: '09:00',
+      endTime: '10:00',
+      type: '업무',
+      desc: '',
     });
     setIsAddScheduleOpen(true);
   };
 
-  const handleSaveSchedule = () => {
-    if (!MOCK_SCHEDULES[selectedDate]) MOCK_SCHEDULES[selectedDate] = [];
-
-    if (isEditMode && editingId) {
-      // 수정
-      const list = MOCK_SCHEDULES[selectedDate];
-      const idx = list.findIndex((item) => item.id === editingId);
-      if (idx !== -1) {
-        list[idx] = {
-          ...list[idx],
-          title: newSchedule.title,
-          time: newSchedule.time || '12:00',
-          type: newSchedule.type,
-          desc: newSchedule.desc,
-        };
-      }
-    } else {
-      // 추가
-      MOCK_SCHEDULES[selectedDate].push({
-        id: Date.now(),
-        time: newSchedule.time || '12:00',
-        title: newSchedule.title,
-        type: newSchedule.type,
-        desc: newSchedule.desc,
-      });
-    }
-    
-    // 시간순 정렬
-    MOCK_SCHEDULES[selectedDate].sort((a, b) => a.time.localeCompare(b.time));
-
-    setIsAddScheduleOpen(false);
-    setTick((prev) => prev + 1); // 강제 리렌더링
+  const openEditModal = (schedule: ClassSchedule) => {
+    setIsEditMode(true);
+    setEditingId(schedule.id);
+    setNewSchedule({
+      title: schedule.title,
+      startTime: schedule.startTime,
+      endTime: schedule.endTime,
+      type: CATEGORY_REVERSE_MAP[schedule.category] || '업무',
+      desc: schedule.content || '',
+    });
+    setIsAddScheduleOpen(true);
   };
 
-  const handleDeleteSchedule = (id: number) => {
+  const handleSaveSchedule = async () => {
+    const payload = {
+      category: CATEGORY_MAP[newSchedule.type],
+      date: selectedDate,
+      startTime: newSchedule.startTime,
+      endTime: newSchedule.endTime,
+      title: newSchedule.title,
+      content: newSchedule.desc,
+    };
+
+    try {
+      if (isEditMode && editingId) {
+        // 수정 (PUT) - scheduleApi 사용
+        await updateSchedule(editingId, payload);
+      } else {
+        // 추가 (POST) - scheduleApi 사용
+        await createSchedule(payload);
+      }
+
+      // 저장 후 목록 갱신 및 모달 닫기
+      await fetchScheduleList();
+      setIsAddScheduleOpen(false);
+    } catch (error) {
+      console.error('일정 저장 실패:', error);
+      alert('일정 저장 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleDeleteSchedule = async (id: number) => {
     if (confirm('이 일정을 삭제하시겠습니까?')) {
-      MOCK_SCHEDULES[selectedDate] = MOCK_SCHEDULES[selectedDate].filter(
-        (item) => item.id !== id,
-      );
-      setTick((prev) => prev + 1);
+      try {
+        // 삭제 (DELETE) - scheduleApi 사용
+        await deleteSchedule(id);
+        await fetchScheduleList();
+      } catch (error) {
+        console.error('일정 삭제 실패:', error);
+        alert('일정 삭제 중 오류가 발생했습니다.');
+      }
     }
   };
 
   const toggleFlip = (id: number) => {
     setFlippedCardIds((prev) => {
       const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
       return newSet;
     });
   };
@@ -279,17 +291,10 @@ export default function TeacherDashboard() {
     );
   if (!dashboardData) return null;
 
-  const weekDates = [
-    { day: '일', date: '1' },
-    { day: '월', date: '2' },
-    { day: '화', date: '3' },
-    { day: '수', date: '4' },
-    { day: '목', date: '5' },
-    { day: '금', date: '6' },
-    { day: '토', date: '7' },
-  ];
-
-  const currentScheduleList = MOCK_SCHEDULES[selectedDate] || [];
+  // 선택된 날짜에 해당하는 일정 필터링 및 시간순 정렬
+  const currentScheduleList = schedules
+    .filter((s) => s.date === selectedDate)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-6 bg-gray-50 min-h-screen font-sans">
@@ -335,7 +340,9 @@ export default function TeacherDashboard() {
                 <div className="bg-orange-100 p-2 rounded-lg text-orange-600">
                   <CalendarIcon size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-gray-800">이번 주 일정</h3>
+                <h3 className="text-lg font-bold text-gray-800">
+                  이번 주 일정
+                </h3>
               </div>
               <button
                 onClick={openAddModal}
@@ -347,12 +354,16 @@ export default function TeacherDashboard() {
 
             <div className="flex justify-between items-start border-b border-gray-100 pb-3 mb-4">
               {weekDates.map((item) => {
-                const isActive = selectedDate === item.date;
-                const hasEvent = MOCK_SCHEDULES[item.date]?.length > 0;
+                const isActive = selectedDate === item.fullDate;
+                // 해당 날짜에 일정이 있는지 확인
+                const hasEvent = schedules.some(
+                  (s) => s.date === item.fullDate,
+                );
+
                 return (
                   <div
-                    key={item.date}
-                    onClick={() => handleDateClick(item.date)}
+                    key={item.fullDate}
+                    onClick={() => handleDateClick(item.fullDate)}
                     className="flex flex-col items-center gap-1 cursor-pointer group flex-1"
                   >
                     <span
@@ -363,7 +374,7 @@ export default function TeacherDashboard() {
                     <div
                       className={`w-8 h-8 flex items-center justify-center rounded-full text-sm font-bold transition-all ${isActive ? 'bg-orange-500 text-white shadow-md shadow-orange-200 transform -translate-y-0.5' : 'bg-gray-50 text-gray-700 group-hover:bg-gray-100'}`}
                     >
-                      {item.date}
+                      {item.dateNum}
                     </div>
                     <div
                       className={`w-1 h-1 rounded-full transition-all ${hasEvent ? 'bg-blue-400' : 'bg-transparent'}`}
@@ -380,61 +391,66 @@ export default function TeacherDashboard() {
                   <p className="text-sm">등록된 일정이 없습니다.</p>
                 </div>
               ) : (
-                currentScheduleList.map((schedule, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 hover:border-blue-200 transition-colors group relative"
-                  >
-                    <div className="flex-shrink-0 text-center w-16 border-r border-gray-200 pr-4">
-                      <span className="block text-[10px] text-gray-500 font-medium">
-                        {parseInt(schedule.time.split(':')[0]) < 12
-                          ? 'AM'
-                          : 'PM'}
-                      </span>
-                      <span className="block text-sm font-bold text-gray-800">
-                        {schedule.time}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0 pl-2">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span
-                          className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                            schedule.type === '행사'
-                              ? 'bg-blue-100 text-blue-600'
-                              : schedule.type === '수업'
-                                ? 'bg-green-100 text-green-600'
-                                : schedule.type === '상담'
-                                  ? 'bg-purple-100 text-purple-600'
-                                  : 'bg-gray-200 text-gray-600'
-                          }`}
-                        >
-                          {schedule.type}
+                currentScheduleList.map((schedule) => {
+                  const displayType = CATEGORY_REVERSE_MAP[schedule.category];
+                  return (
+                    <div
+                      key={schedule.id}
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 border border-gray-100 hover:border-blue-200 transition-colors group relative"
+                    >
+                      <div className="flex-shrink-0 text-center w-20 border-r border-gray-200 pr-4">
+                        <span className="block text-[10px] text-gray-500 font-medium">
+                          {parseInt(schedule.startTime.split(':')[0]) < 12
+                            ? 'AM'
+                            : 'PM'}
                         </span>
-                        <h4 className="font-bold text-gray-800 text-sm truncate group-hover:text-blue-600 transition-colors">
-                          {schedule.title}
-                        </h4>
+                        <span className="block text-sm font-bold text-gray-800">
+                          {schedule.startTime}
+                        </span>
+                        <span className="block text-[10px] text-gray-400">
+                          ~ {schedule.endTime}
+                        </span>
                       </div>
-                      <p className="text-[11px] text-gray-500 truncate">
-                        {schedule.desc}
-                      </p>
-                    </div>
+                      <div className="flex-1 min-w-0 pl-2">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span
+                            className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              schedule.category === 'EVENT'
+                                ? 'bg-blue-100 text-blue-600'
+                                : schedule.category === 'CLASS'
+                                  ? 'bg-green-100 text-green-600'
+                                  : schedule.category === 'COUNSELING'
+                                    ? 'bg-purple-100 text-purple-600'
+                                    : 'bg-gray-200 text-gray-600'
+                            }`}
+                          >
+                            {displayType}
+                          </span>
+                          <h4 className="font-bold text-gray-800 text-sm truncate group-hover:text-blue-600 transition-colors">
+                            {schedule.title}
+                          </h4>
+                        </div>
+                        <p className="text-[11px] text-gray-500 truncate">
+                          {schedule.content}
+                        </p>
+                      </div>
 
-                    {/* 액션 버튼들 */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {schedule.type === '상담' && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate('/teacher/meeting');
-                          }}
-                          className="px-2 py-1 bg-white border border-purple-200 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-50 transition-colors shadow-sm"
-                        >
-                          상담 입장
-                        </button>
-                      )}
-                      
-                      <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                         <button
+                      {/* 액션 버튼들 */}
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {schedule.category === 'COUNSELING' && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate('/teacher/meeting');
+                            }}
+                            className="px-2 py-1 bg-white border border-purple-200 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-50 transition-colors shadow-sm"
+                          >
+                            상담 입장
+                          </button>
+                        )}
+
+                        <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                          <button
                             onClick={(e) => {
                               e.stopPropagation();
                               openEditModal(schedule);
@@ -454,10 +470,11 @@ export default function TeacherDashboard() {
                           >
                             <X size={14} />
                           </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -512,12 +529,12 @@ export default function TeacherDashboard() {
                 </h3>
               </div>
               <p className="text-[10px] text-gray-400 mt-1 pl-0.5">
-                온도는 학생들의 일기 내용을 바탕으로 AI가 분석한 감정 온도입니다.
+                온도는 학생들의 일기 내용을 바탕으로 AI가 분석한 감정
+                온도입니다.
               </p>
             </div>
 
             <div className="relative group">
-              {/* 왼쪽 스크롤 버튼 */}
               <button
                 onClick={scrollLeft}
                 className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-600 hover:bg-white hover:text-gray-900 transition-all opacity-0 group-hover:opacity-100 disabled:opacity-0"
@@ -540,7 +557,8 @@ export default function TeacherDashboard() {
                       모두 안전해요!
                     </h4>
                     <p className="text-xs text-gray-500 mt-1 leading-tight">
-                      특이 사항이 발견된<br />
+                      특이 사항이 발견된
+                      <br />
                       학생이 없습니다.
                     </p>
                   </div>
@@ -572,7 +590,7 @@ export default function TeacherDashboard() {
                               : 'rotateY(0deg)',
                           }}
                         >
-                          {/* 앞면: 3:4 증명사진 스타일 */}
+                          {/* 앞면 */}
                           <div
                             className={`absolute inset-0 w-full h-full backface-hidden rounded-[20px] p-4 text-white shadow-2xl ${shadowClass} ${bgClass} flex flex-col justify-between`}
                             style={{ backfaceVisibility: 'hidden' }}
@@ -587,7 +605,6 @@ export default function TeacherDashboard() {
                             </div>
                             <div className="text-center">
                               <div className="w-24 h-24 mx-auto bg-gray-200/50 rounded-xl flex items-center justify-center mb-2 overflow-hidden border border-white/30">
-                                {/* 나중에 학생 이미지가 들어갈 공간 */}
                                 <span className="text-2xl opacity-50">👤</span>
                               </div>
                               <h4 className="text-base font-bold">
@@ -642,7 +659,6 @@ export default function TeacherDashboard() {
                 )}
               </div>
 
-              {/* 오른쪽 스크롤 버튼 */}
               <button
                 onClick={scrollRight}
                 className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-600 hover:bg-white hover:text-gray-900 transition-all opacity-0 group-hover:opacity-100 disabled:opacity-0"
@@ -704,7 +720,10 @@ export default function TeacherDashboard() {
           <div className="bg-white w-full max-w-md p-6 rounded-[24px] shadow-2xl">
             <div className="flex justify-between items-center mb-5 border-b pb-3">
               <h3 className="text-xl font-bold">
-                {isEditMode ? '일정 수정' : '새 일정 추가'} ({selectedDate}일)
+                {isEditMode ? '일정 수정' : '새 일정 추가'}
+                <span className="text-sm font-normal text-gray-500 ml-2">
+                  ({selectedDate})
+                </span>
               </h3>
               <button onClick={() => setIsAddScheduleOpen(false)}>
                 <X size={20} />
@@ -728,34 +747,53 @@ export default function TeacherDashboard() {
               <div className="flex gap-4">
                 <div className="flex-1">
                   <label className="block text-sm font-bold text-gray-700 mb-1">
-                    시간
+                    시작 시간
                   </label>
                   <input
                     type="time"
                     className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                    value={newSchedule.time}
+                    value={newSchedule.startTime}
                     onChange={(e) =>
-                      setNewSchedule({ ...newSchedule, time: e.target.value })
+                      setNewSchedule({
+                        ...newSchedule,
+                        startTime: e.target.value,
+                      })
                     }
                   />
                 </div>
                 <div className="flex-1">
                   <label className="block text-sm font-bold text-gray-700 mb-1">
-                    분류
+                    종료 시간
                   </label>
-                  <select
+                  <input
+                    type="time"
                     className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                    value={newSchedule.type}
+                    value={newSchedule.endTime}
                     onChange={(e) =>
-                      setNewSchedule({ ...newSchedule, type: e.target.value })
+                      setNewSchedule({
+                        ...newSchedule,
+                        endTime: e.target.value,
+                      })
                     }
-                  >
-                    <option value="업무">업무</option>
-                    <option value="수업">수업</option>
-                    <option value="행사">행사</option>
-                    <option value="상담">상담</option>
-                  </select>
+                  />
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">
+                  분류
+                </label>
+                <select
+                  className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                  value={newSchedule.type}
+                  onChange={(e) =>
+                    setNewSchedule({ ...newSchedule, type: e.target.value })
+                  }
+                >
+                  <option value="업무">업무</option>
+                  <option value="수업">수업</option>
+                  <option value="행사">행사</option>
+                  <option value="상담">상담</option>
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">
