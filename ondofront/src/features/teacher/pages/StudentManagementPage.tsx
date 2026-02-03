@@ -38,6 +38,7 @@ import {
   Copy,
 } from 'lucide-react';
 
+const ITEMS_PER_PAGE_STUDENTS = 10; // 학생 명단 10명씩
 const ITEMS_PER_PAGE_INFO = 6; // 기본 정보 (2줄 x 3칸 = 6개)
 const ITEMS_PER_PAGE_DIARY = 1; // 일기 1개씩
 const ITEMS_PER_PAGE_OBS = 2; // 관찰 기록 2개씩
