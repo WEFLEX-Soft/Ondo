@@ -166,11 +166,12 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
         if (!familyRelationRepository.existsByChild_IdAndParent_Id(childId, parentId))
             throw new ForbiddenException("가족이 아닙니다.");
 
-        Classroom classroom = studentRepository.findByMemberIdDesc(childId)
-                .map(Student::getClassroom)
-                .orElseThrow(() -> new NotFoundException("반을 찾을 수 없습니다."));
+        Student student = studentRepository.findByMemberIdDesc(childId)
+                .orElseThrow(() -> new NotFoundException("학생을 찾을 수 없습니다."));
 
-        return classScheduleRepository.findInRange(classroom.getId(), from, to, category)
+        Classroom classroom = student.getClassroom();
+
+        return classScheduleRepository.findInRangeStudent(classroom.getId(), student.getId(), from, to, category)
                 .stream()
                 .map(ClassScheduleResponse::from)
                 .toList();
