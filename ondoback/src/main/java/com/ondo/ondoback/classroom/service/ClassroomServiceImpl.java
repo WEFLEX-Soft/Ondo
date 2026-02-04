@@ -5,17 +5,23 @@ import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.classroom.dto.request.CreateClassRequest;
 import com.ondo.ondoback.classroom.dto.response.ClassroomResponse;
+import com.ondo.ondoback.classroom.dto.response.OndoStudentResponse;
 import com.ondo.ondoback.classroom.dto.response.SimpleStudentResponse;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.diary.domain.Diary;
+import com.ondo.ondoback.diary.repository.DiaryRepository;
 import com.ondo.ondoback.member.domain.Member;
 import com.ondo.ondoback.member.repository.MemberRepository;
 import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.OndoRepository;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +31,8 @@ public class ClassroomServiceImpl implements ClassroomService {
     private final MemberRepository memberRepository;
     private final ClassroomRepository classroomRepository;
     private final StudentRepository studentRepository;
+    private final OndoRepository ondoRepository;
+    private final DiaryRepository diaryRepository;
 
     @Override
     public List<ClassroomResponse> getClassrooms(Long teacherId) {
@@ -63,4 +71,58 @@ public class ClassroomServiceImpl implements ClassroomService {
                 .map(SimpleStudentResponse::from)
                 .toList();
     }
+
+    @Override
+    public List<OndoStudentResponse> todayOndo(Long classroomId, Long myId) {
+
+        List<Student> students =
+                studentRepository.findByClassroomIdWithMember(classroomId);
+
+        return students.stream()
+                .map(student -> {
+
+                    Long studentId = student.getId();
+                    Double ondo = student.getOndo();
+                    Double recentOndo = ondoRepository.findRecentOndo(studentId)
+                            .map(Double::parseDouble)
+                            .orElse(null);
+                    Optional<Diary> diary = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId);
+                    String aiAnalysis = diary
+                            .map(Diary::getAiAnalysis)
+                            .orElse(null);
+
+                    return new OndoStudentResponse(
+                            studentId,
+                            student.getStudentNumber(),
+                            student.getName(),
+                            student.getMember() != null
+                                    ? student.getProfileImageUrl()
+                                    : null,
+                            ondo,
+                            recentOndo,
+                            aiAnalysis
+                    );
+                })
+                .sorted(ondoStudentComparator())
+                .toList();
+    }
+
+    private Comparator<OndoStudentResponse> ondoStudentComparator() {
+        return Comparator
+                .comparing((OndoStudentResponse r) -> {
+                    if (r.getRecentOndo() == null) return 1;
+                    return r.getRecentOndo() < 30 ? 0 : 1;
+                })
+                .thenComparing(
+                        OndoStudentResponse::getRecentOndo,
+                        Comparator.nullsLast(Double::compareTo)
+                )
+                .thenComparing(
+                        OndoStudentResponse::getOndo,
+                        Comparator.nullsLast(Double::compareTo)
+                );
+    }
+
+
+
 }

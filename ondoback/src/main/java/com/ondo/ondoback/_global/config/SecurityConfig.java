@@ -104,7 +104,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 ApiPath.PATH + "/familyRelation",
                                 ApiPath.PATH + "/dashboard/parent/**",
-                                ApiPath.PATH + "/notices/parent/**"
+                                ApiPath.PATH + "/notices/parent/**",
+                                ApiPath.PATH + "/class-schedules/parent/**"
                         ).hasAuthority(MemberRole.ROLE_PARENT.name())
                         .requestMatchers(
                                 ApiPath.PATH + "/classrooms/**",
@@ -112,7 +113,8 @@ public class SecurityConfig {
                                 ApiPath.PATH + "/diaries/**",
                                 ApiPath.PATH + "/dashboard/teacher/**",
                                 ApiPath.PATH + "/obsLog/**",
-                                ApiPath.PATH + "/notices/**"
+                                ApiPath.PATH + "/notices/**",
+                                ApiPath.PATH + "/class-schedules/**"
                         ).hasAuthority(MemberRole.ROLE_TEACHER.name())
                         .anyRequest().authenticated());
 

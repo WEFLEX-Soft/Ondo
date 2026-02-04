@@ -106,6 +106,19 @@ export const getPendingDraftsByClassroom = async (classroomId: number): Promise<
   }
 };
 
+// 일기 미작성 학생 타입
+export interface UnwrittenStudent {
+  id: number;
+  studentNumber: number;
+  name: string;
+}
+
+// 오늘 일기 미작성 학생 조회
+export const getUnwrittenDiaryStudents = async (classroomId: number): Promise<UnwrittenStudent[]> => {
+  const response = await apiClient.get(`/diaries/teacher/today/${classroomId}`);
+  return response.data.data;
+};
+
 // ========== 상담(Meeting) 관련 API ==========
 
 // 상담 기록 타입

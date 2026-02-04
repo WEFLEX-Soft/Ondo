@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DiaryRepository extends JpaRepository<Diary, Long> {
@@ -35,5 +36,7 @@ public interface DiaryRepository extends JpaRepository<Diary, Long> {
             @Param("classroomId") Long classroomId,
             @Param("writtenDate") LocalDate writtenDate
     );
+
+    Optional<Diary> findTopByStudent_IdOrderByCreatedAtDesc(Long studentId);
 
 }

@@ -58,8 +58,9 @@ public class Diary extends BaseTimeEntity {
     }
 
     // AI 감정분석 결과 업데이트
-    public void updateAiAnalysis(Mood aiEmotion, String aiAnalysis) {
+    public void updateAiAnalysis(Mood aiEmotion, String aiAnalysis, String content) {
         this.aiEmotion = aiEmotion;
         this.aiAnalysis = aiAnalysis;
+        this.content = content;
     }
 }

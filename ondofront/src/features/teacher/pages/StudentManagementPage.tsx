@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { jsPDF } from 'jspdf';
@@ -142,6 +143,7 @@ const PROFILE_FIELDS = [
 ];
 
 export default function StudentManagementPage() {
+  const location = useLocation();
   const [students, setStudents] = useState<any[]>([]);
   const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(
@@ -344,7 +346,13 @@ export default function StudentManagementPage() {
       const result = await getStudentsInClass(classroomId);
       setStudents(result);
       if (result.length > 0) {
-        setSelectedStudentId(result[0].studentId);
+        const targetId = location.state?.studentId;
+        const targetStudent = result.find((s: any) => s.studentId === targetId);
+        if (targetStudent) {
+            setSelectedStudentId(targetStudent.studentId);
+        } else {
+            setSelectedStudentId(result[0].studentId);
+        }
       }
     } catch (err) {
       console.error('학생 목록 조회 실패:', err);
