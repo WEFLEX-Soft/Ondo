@@ -96,7 +96,7 @@ public class ClassroomServiceImpl implements ClassroomService {
                             student.getStudentNumber(),
                             student.getName(),
                             student.getMember() != null
-                                    ? student.getMember().getProfileImageUrl()
+                                    ? student.getProfileImageUrl()
                                     : null,
                             ondo,
                             recentOndo,
