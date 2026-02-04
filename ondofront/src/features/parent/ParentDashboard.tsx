@@ -8,6 +8,7 @@ import {
   Star,
 } from 'lucide-react';
 import { apiClient } from '@/api/apiClient';
+import { noticeApi } from '@/api/noticeApi';
 import studentImg from '@/assets/images/student/남자학생1.png';
 
 /* ===============================
@@ -29,6 +30,7 @@ export default function ParentDashboard() {
   ================================ */
   const [parentId, setParentId] = useState<number | null>(null);
   const [childId, setChildId] = useState<number | null>(null);
+  const [classroomId, setClassroomId] = useState<number | null>(null);
 
   const [childName, setChildName] = useState<string | null>(null);
   const [grade, setGrade] = useState<number | null>(null);
@@ -70,6 +72,7 @@ export default function ParentDashboard() {
       const d = res.data.data[0];
       setParentId(d.parentId);
       setChildId(d.childId);
+      setClassroomId(d.classroomId); // classroomId가 있다고 가정
       setChildName(d.childName);
       setGrade(d.grade);
       setRoomName(d.roomName);
@@ -87,8 +90,13 @@ export default function ParentDashboard() {
 
   useEffect(() => {
     if (!childId) return;
-    apiClient.get(`/notices/parent/${childId}`).then((res) => {
-      setNotices(res.data.slice(0, 5));
+    noticeApi.getParentNotices(childId).then((data) => {
+      const today = new Date().toISOString().split('T')[0]; // "2026-02-04" 형식
+      
+      // 오늘의 알림장만 필터링
+      const todayNotices = data.filter((n: any) => n.noticeDate === today);
+      
+      setNotices(todayNotices);
       setNoticeIdx(0);
     });
   }, [childId]);
