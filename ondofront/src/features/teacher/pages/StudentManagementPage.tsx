@@ -425,22 +425,7 @@ export default function StudentManagementPage() {
             });
           }
         });
-
-        // pending 중에서 이제 completed로 매칭된 것들 처리
-        const currentStatuses = useOcrStore.getState().statuses;
-        Array.from(currentStatuses.values())
-          .filter((s) => s.status === 'pending')
-          .forEach((pending) => {
-            // 같은 학생의 completed가 있고 시간이 비슷하면 pending 제거
-            const matchingCompleted = drafts.find(
-              (d) => d.studentId === pending.studentId &&
-                     d.createdAt &&
-                     new Date(d.createdAt).getTime() >= pending.createdAt
-            );
-            if (matchingCompleted) {
-              removeOcrStatus(pending.id);
-            }
-          });
+        // pending 제거는 updateStatus에서 개별적으로 처리
       } catch (err) {
         console.error('폴링 중 오류:', err);
       }
