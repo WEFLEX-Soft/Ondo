@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/ocr/diaries")
@@ -48,5 +50,27 @@ public class DiaryDraftController {
     ) {
         Long diaryId = diaryDraftService.saveDiaryFromDraft(draftId, finalContent);
         return ResponseEntity.ok(diaryId);
+    }
+
+    /**
+     * 학생별 미완료 Draft 조회
+     */
+    @GetMapping("/drafts/pending")
+    public ResponseEntity<DiaryDraftResponse> getPendingDraft(
+            @RequestParam Long studentId
+    ) {
+        DiaryDraftResponse response = diaryDraftService.getPendingDraft(studentId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 학급 전체 미완료 Draft 목록 조회
+     */
+    @GetMapping("/drafts/pending/classroom")
+    public ResponseEntity<List<DiaryDraftResponse>> getPendingDraftsByClassroom(
+            @RequestParam Long classroomId
+    ) {
+        List<DiaryDraftResponse> responses = diaryDraftService.getPendingDraftsByClassroom(classroomId);
+        return ResponseEntity.ok(responses);
     }
 }
