@@ -12,9 +12,11 @@ import {
 
 import {
   getUnwrittenDiaryStudents,
+  getStudentDiaries,
   type UnwrittenStudent,
 } from '@/api/diaryApi';
 import { getTeacherDashboard } from '@/api/dashboardApi';
+import { getStudentOndo, type StudentOndo } from '@/api/teacherApi';
 
 import {
   X,
@@ -29,6 +31,7 @@ import {
   Brain,
   FileText,
   Eye,
+  User,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -45,6 +48,18 @@ interface TeacherHomeData {
   students: Student[];
 }
 
+const getOndoColor = (temp: number) => {
+  if (temp >= 38) return 'border-red-500 shadow-red-200/50';
+  if (temp >= 36) return 'border-green-500 shadow-green-200/50';
+  return 'border-blue-500 shadow-blue-200/50';
+};
+
+const getOndoBadgeColor = (temp: number) => {
+  if (temp >= 38) return 'bg-red-500';
+  if (temp >= 36) return 'bg-green-500';
+  return 'bg-blue-500';
+};
+
 // 카테고리 매핑 (UI <-> API)
 const CATEGORY_MAP: Record<string, ScheduleCategory> = {
   업무: 'WORK',
@@ -59,37 +74,6 @@ const CATEGORY_REVERSE_MAP: Record<ScheduleCategory, string> = {
   EVENT: '행사',
   COUNSELING: '상담',
 };
-
-// --- 더미 데이터 (AI 분석 및 기타) ---
-const HIGH_RISK_STUDENTS = [
-  {
-    id: 1,
-    name: '김민수',
-    temp: 39.5,
-    status: 'danger',
-    summary:
-      '최근 일기에서 "싸움", "짜증" 단어 빈도 30% 증가. 친구 관계 고민이 감지됩니다.',
-    keywords: ['교우관계', '공격성', '스트레스'],
-  },
-  {
-    id: 2,
-    name: '이서연',
-    temp: 37.8,
-    status: 'warning',
-    summary:
-      '수업 시간에 멍하니 있는 시간이 늘었고, 일기에 "피곤", "잠" 언급이 많습니다.',
-    keywords: ['건강', '수면부족', '무기력'],
-  },
-  {
-    id: 3,
-    name: '최지호',
-    temp: 38.2,
-    status: 'danger',
-    summary:
-      '최근 등교 시간이 늦어지고 있으며, 일기 내용이 매우 짧아지고 감정 표현이 줄어들었습니다.',
-    keywords: ['우울', '무기력', '생활습관'],
-  },
-];
 
 const MOCK_NOTICES = [
   {
@@ -140,20 +124,46 @@ export default function TeacherDashboard() {
   const [unwrittenStudents, setUnwrittenStudents] = useState<
     UnwrittenStudent[]
   >([]);
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  // 일기 미작성 학생 조회
-  useEffect(() => {
-    if (currentClassId) {
-      getUnwrittenDiaryStudents(currentClassId)
-        .then((data) => {
-          setUnwrittenStudents(data);
-        })
-        .catch((error) => {
-          console.error('일기 미작성 학생 조회 실패:', error);
-        });
-    }
-  }, [currentClassId]);
+    const [ondoStudents, setOndoStudents] = useState<(StudentOndo & { recentDiaryContent?: string })[]>([]);
+    const [currentTime, setCurrentTime] = useState(new Date());
+  
+    // 일기 미작성 학생 조회 & 온도별 학생 조회
+    useEffect(() => {
+      if (currentClassId) {
+        getUnwrittenDiaryStudents(currentClassId)
+          .then((data) => {
+            setUnwrittenStudents(data);
+          })
+          .catch((error) => {
+            console.error('일기 미작성 학생 조회 실패:', error);
+          });
+        
+        getStudentOndo(currentClassId)
+          .then(async (data) => {
+              // 각 학생의 최근 일기 조회
+              const studentsWithDiary = await Promise.all(data.map(async (student) => {
+                  try {
+                      const diaries = await getStudentDiaries(student.studentId);
+                      // 최신순 정렬 (혹은 API가 이미 정렬되어 있다면 첫 번째)
+                      // DiaryItem interface: writtenDate string
+                      const sortedDiaries = diaries.sort((a, b) => new Date(b.writtenDate).getTime() - new Date(a.writtenDate).getTime());
+                      const recentContent = sortedDiaries.length > 0 ? sortedDiaries[0].content : undefined;
+                      return { ...student, recentDiaryContent: recentContent };
+                  } catch (e) {
+                      console.error(`학생 ${student.studentId} 일기 조회 실패`, e);
+                      return student;
+                  }
+              }));
+  
+              // 온도가 높은 순서대로 정렬
+              const sortedData = studentsWithDiary.sort((a, b) => b.ondo - a.ondo);
+              setOndoStudents(sortedData);
+          })
+          .catch((error) => {
+              console.error('학생 온도 조회 실패:', error);
+          });
+      }
+    }, [currentClassId]);
 
   // 일정 관련 상태
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
@@ -578,115 +588,123 @@ export default function TeacherDashboard() {
                 className="flex gap-6 overflow-x-auto pb-10 pt-4 px-6 -mx-6 snap-x snap-mandatory scroll-smooth"
                 style={{ scrollbarWidth: 'none' }}
               >
-                {HIGH_RISK_STUDENTS.length === 0 ? (
-                  <div className="w-[180px] h-[240px] shrink-0 bg-white rounded-[20px] p-4 shadow-xl border border-gray-100 flex flex-col items-center justify-center text-center snap-center">
-                    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-3">
-                      <span className="text-2xl">😊</span>
-                    </div>
-                    <h4 className="text-sm font-bold text-gray-800">
-                      모두 안전해요!
-                    </h4>
-                    <p className="text-xs text-gray-500 mt-1 leading-tight">
-                      특이 사항이 발견된
-                      <br />
-                      학생이 없습니다.
-                    </p>
-                  </div>
-                ) : (
-                  HIGH_RISK_STUDENTS.map((student) => {
-                    const isFlipped = flippedCardIds.has(student.id);
-                    const bgClass =
-                      student.status === 'danger'
-                        ? 'bg-red-500'
-                        : 'bg-orange-400';
-                    const shadowClass =
-                      student.status === 'danger'
-                        ? 'shadow-red-200/50'
-                        : 'shadow-orange-200/50';
+                {ondoStudents.map((student) => {
+                  const isFlipped = flippedCardIds.has(student.studentId);
+                  const borderClass = getOndoColor(student.ondo);
+                  const badgeClass = getOndoBadgeColor(student.ondo);
 
-                    return (
+                  return (
+                    <div
+                      key={student.studentId}
+                      onClick={() => toggleFlip(student.studentId)}
+                      className="relative w-[180px] h-[240px] shrink-0 cursor-pointer group/card perspective-1000 snap-center"
+                      style={{ perspective: '1000px' }}
+                    >
                       <div
-                        key={student.id}
-                        onClick={() => toggleFlip(student.id)}
-                        className="relative w-[180px] h-[240px] shrink-0 cursor-pointer group/card perspective-1000 snap-center"
-                        style={{ perspective: '1000px' }}
+                        className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
+                        style={{
+                          transformStyle: 'preserve-3d',
+                          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                        }}
                       >
+                        {/* 앞면 */}
                         <div
-                          className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
+                          className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] overflow-hidden bg-white shadow-xl border-[6px] ${borderClass} flex flex-col transition-all duration-300`}
                           style={{
-                            transformStyle: 'preserve-3d',
-                            transform: isFlipped
-                              ? 'rotateY(180deg)'
-                              : 'rotateY(0deg)',
+                            backfaceVisibility: 'hidden',
+                            zIndex: isFlipped ? 0 : 1, // 뒤집히면 z-index 낮춤
                           }}
                         >
-                          {/* 앞면 */}
-                          <div
-                            className={`absolute inset-0 w-full h-full backface-hidden rounded-[20px] p-4 text-white shadow-2xl ${shadowClass} ${bgClass} flex flex-col justify-between`}
-                            style={{ backfaceVisibility: 'hidden' }}
-                          >
-                            <div className="flex justify-between items-start">
-                              <div className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1">
-                                <Brain size={10} /> AI
-                              </div>
-                              <div className="text-lg font-bold">
-                                {student.temp}°C
-                              </div>
+                          {/* 배경 이미지 */}
+                          {student.profileImageUrl ? (
+                            <img
+                              src={student.profileImageUrl}
+                              alt={student.studentName}
+                              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-110"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                              <User size={80} className="text-gray-300" />
                             </div>
-                            <div className="text-center">
-                              <div className="w-24 h-24 mx-auto bg-gray-200/50 rounded-xl flex items-center justify-center mb-2 overflow-hidden border border-white/30">
-                                <span className="text-2xl opacity-50">👤</span>
+                          )}
+
+                          {/* 하단 정보 (이름 및 온도) - 디자인 개선 및 온도 위치 이동 */}
+                          <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
+                            <div className="flex items-end justify-between">
+                              <div className="text-left">
+                                <h4 className="text-white text-xl font-bold tracking-tight drop-shadow-lg">
+                                  {student.studentName}
+                                </h4>
                               </div>
-                              <h4 className="text-base font-bold">
-                                {student.name}
-                              </h4>
-                              <p className="text-[10px] opacity-80 mt-0.5">
-                                상세 분석 보기
-                              </p>
+                              {/* 온도를 하단 우측으로 이동 및 디자인 고도화 */}
+                              <div
+                                className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
+                              >
+                                <span className="text-white font-black text-sm">
+                                  {student.ondo.toFixed(1)}
+                                </span>
+                                <span className="text-white text-[10px] font-bold">°C</span>
+                              </div>
                             </div>
                           </div>
-                          {/* 뒷면 */}
-                          <div
-                            className="absolute inset-0 w-full h-full backface-hidden rounded-[20px] bg-white p-4 shadow-xl border border-gray-100 flex flex-col justify-between"
-                            style={{
-                              backfaceVisibility: 'hidden',
-                              transform: 'rotateY(180deg)',
-                            }}
-                          >
-                            <div>
-                              <div className="flex items-center justify-between mb-2">
-                                <h4 className="text-sm font-bold text-gray-800 truncate">
-                                  {student.name}
-                                </h4>
-                                <span
-                                  className={`text-[10px] font-bold ${student.status === 'danger' ? 'text-red-500' : 'text-orange-500'}`}
-                                >
-                                  {student.temp}°C
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap gap-1 mb-2">
-                                {student.keywords.map((k) => (
-                                  <span
-                                    key={k}
-                                    className="px-1.5 py-0.5 bg-gray-100 rounded text-[9px] text-gray-600"
-                                  >
-                                    #{k}
-                                  </span>
-                                ))}
-                              </div>
-                              <p className="text-[11px] text-gray-600 leading-tight bg-gray-50 p-2 rounded-lg border border-gray-100 line-clamp-4">
-                                "{student.summary}"
-                              </p>
+                        </div>
+
+                        {/* 뒷면 */}
+                        <div
+                          className="absolute inset-0 w-full h-full backface-hidden rounded-[24px] bg-white p-5 shadow-xl border-2 border-gray-100 flex flex-col justify-between"
+                          style={{
+                            backfaceVisibility: 'hidden',
+                            transform: 'rotateY(180deg)',
+                            zIndex: isFlipped ? 1 : 0, // 뒤집히면 z-index 높임
+                          }}
+                        >
+                          <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                            <div className="flex items-center justify-between mb-3 shrink-0">
+                              <h4 className="text-base font-bold text-gray-800 truncate">
+                                {student.studentName}
+                              </h4>
+                              <span
+                                className={`text-xs font-bold text-white px-2.5 py-1 rounded-full shadow-sm ${badgeClass}`}
+                              >
+                                {student.ondo.toFixed(1)}°C
+                              </span>
                             </div>
-                            <button className="w-full py-1.5 bg-gray-900 text-white rounded-lg text-[10px] font-bold hover:bg-black transition-colors">
-                              학생 정보
+
+                            <div className="flex-1 bg-gray-50 p-3 rounded-xl border border-gray-100 overflow-y-auto custom-scrollbar relative">
+                              {student.recentDiaryContent ? (
+                                <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-wrap font-medium">
+                                  {student.recentDiaryContent}
+                                </p>
+                              ) : (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
+                                  <FileText size={24} className="opacity-20" />
+                                  <span className="text-[10px]">작성된 일기가 없습니다</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* 버튼 클릭 문제 해결: onClick 핸들러 강화 및 명확한 영역 확보 */}
+                          <div className="mt-3 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation(); // 카드 뒤집힘 방지
+                                navigate('/teacher/students', {
+                                  state: { studentId: student.studentId },
+                                });
+                              }}
+                              className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-black active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <span>학생 정보 상세</span>
+                              <ChevronRight size={14} />
                             </button>
                           </div>
                         </div>
                       </div>
-                    );
-                  })
-                )}
+                    </div>
+                  );
+                })}
               </div>
 
               <button
