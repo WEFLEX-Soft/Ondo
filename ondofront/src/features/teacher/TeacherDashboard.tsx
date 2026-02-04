@@ -156,9 +156,7 @@ export default function TeacherDashboard() {
             }),
           );
 
-          // 온도가 높은 순서대로 정렬
-          const sortedData = studentsWithDiary.sort((a, b) => b.ondo - a.ondo);
-          setOndoStudents(sortedData);
+          setOndoStudents(studentsWithDiary);
         })
         .catch((error) => {
           console.error('학생 온도 조회 실패:', error);
