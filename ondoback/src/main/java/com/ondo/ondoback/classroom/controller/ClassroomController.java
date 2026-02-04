@@ -5,8 +5,10 @@ import com.ondo.ondoback._global.common.constant.ApiPath;
 import com.ondo.ondoback.auth.dto.CustomUserDetails;
 import com.ondo.ondoback.classroom.dto.request.CreateClassRequest;
 import com.ondo.ondoback.classroom.dto.response.ClassroomResponse;
+import com.ondo.ondoback.classroom.dto.response.OndoStudentResponse;
 import com.ondo.ondoback.classroom.dto.response.SimpleStudentResponse;
 import com.ondo.ondoback.classroom.service.ClassroomService;
+import com.ondo.ondoback.student.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +52,19 @@ public class ClassroomController {
         Long myId = customUserDetails.getMemberId();
         List<SimpleStudentResponse> data = classroomService.getStudentsInTargetClassroom(myId, classroomId);
         return ApiResponse.ok(data);
+    }
+
+    /*
+     집중 케어 학생 명단 리턴
+     - 온도가 낮은 학생 순
+     - 가장 최근의 diary의 ai_emotion을 담아서
+     */
+    @GetMapping("/{classroomId}/ondo")
+    public ApiResponse<List<OndoStudentResponse>> todayOndo (@PathVariable Long classroomId, Authentication authentication) {
+        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        Long myId = customUserDetails.getMemberId();
+        List<OndoStudentResponse> res = classroomService.todayOndo(classroomId, myId);
+        return ApiResponse.ok(res);
     }
 
 }
