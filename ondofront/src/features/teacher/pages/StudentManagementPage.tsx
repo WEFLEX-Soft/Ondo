@@ -15,6 +15,7 @@ import {
   getDay,
 } from 'date-fns';
 import { getStudentDetail, type StudentDetail } from '@/api/teacherApi';
+import { toast } from '@/stores/toastStore';
 
 import {
   User,
@@ -153,7 +154,18 @@ export default function StudentManagementPage() {
   // 모달 상태
   const [isIntroModalOpen, setIsIntroModalOpen] = useState(false);
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
+  const [isOcrResultModalOpen, setIsOcrResultModalOpen] = useState(false);
   const [isObsModalOpen, setIsObsModalOpen] = useState(false); // 관찰일지 작성 모달
+
+  // OCR 백그라운드 처리 상태
+  const [ocrResult, setOcrResult] = useState<{
+    draftId: number;
+    draftContent: string;
+    llmConfidence: number;
+    needsReview: boolean;
+    sentiment: string;
+    preview: string;
+  } | null>(null);
 
   // 상담 상세 보기 상태
   const [viewingCounselingId, setViewingCounselingId] = useState<number | null>(
@@ -233,6 +245,38 @@ export default function StudentManagementPage() {
       setDiaries([]);
     } finally {
       setDiariesLoading(false);
+    }
+  };
+
+  // OCR 백그라운드 처리 함수
+  const handleOcrUpload = async (file: File, studentId: number, preview: string) => {
+    const toastId = toast.loading('OCR 분석 중...');
+
+    try {
+      const { createDiaryDraft } = await import('@/api/diaryApi');
+      const result = await createDiaryDraft(studentId, file);
+
+      setOcrResult({
+        draftId: result.draftId,
+        draftContent: result.draftContent,
+        llmConfidence: result.llmConfidence,
+        needsReview: result.needsReview,
+        sentiment: result.sentiment,
+        preview,
+      });
+
+      toast.update(toastId, {
+        type: 'success',
+        message: 'OCR 분석 완료! 결과를 확인해주세요.',
+      });
+
+      setIsOcrResultModalOpen(true);
+    } catch (err: any) {
+      console.error('OCR 분석 실패:', err);
+      toast.update(toastId, {
+        type: 'error',
+        message: err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
+      });
     }
   };
 
@@ -703,12 +747,12 @@ export default function StudentManagementPage() {
                                   </p>
                                 </div>
                                 {diary.aiAnalysis && (
-                                  <div className="bg-purple-50 rounded-lg p-3 border border-purple-100 shrink-0 flex items-start gap-3">
-                                    <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 mt-0.5">
+                                  <div className="bg-purple-50 rounded-lg p-3 border border-purple-100 shrink-0 flex items-start gap-3 h-32">
+                                    <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
                                       <Star size={14} />
                                     </div>
-                                    <div>
-                                      <span className="text-xs font-bold text-purple-700 block mb-0.5">
+                                    <div className="overflow-y-auto h-full">
+                                      <span className="text-sm font-bold text-purple-700 block mb-0.5">
                                         AI 감정 분석 ({diary.aiEmotion || '분석중'})
                                       </span>
                                       <span className="text-sm text-purple-900 leading-relaxed">
@@ -1040,10 +1084,26 @@ export default function StudentManagementPage() {
         isOpen={isOcrModalOpen}
         onClose={() => setIsOcrModalOpen(false)}
         studentId={selectedStudentId}
+        onStartUpload={(file, preview) => {
+          if (selectedStudentId) {
+            setIsOcrModalOpen(false);
+            handleOcrUpload(file, selectedStudentId, preview);
+          }
+        }}
+      />
+      <OcrResultModal
+        isOpen={isOcrResultModalOpen}
+        onClose={() => {
+          setIsOcrResultModalOpen(false);
+          setOcrResult(null);
+        }}
+        result={ocrResult}
         onDiarySaved={() => {
           if (selectedStudentId) {
             fetchDiaries(selectedStudentId);
           }
+          setIsOcrResultModalOpen(false);
+          setOcrResult(null);
         }}
       />
       <ObservationWriteModal
@@ -1143,26 +1203,15 @@ function OcrUploadModal({
   isOpen,
   onClose,
   studentId,
-  onDiarySaved,
+  onStartUpload,
 }: {
   isOpen: boolean;
   onClose: () => void;
   studentId: number | null;
-  onDiarySaved?: () => void;
+  onStartUpload: (file: File, preview: string) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [draftResult, setDraftResult] = useState<{
-    draftId: number;
-    draftContent: string;
-    llmConfidence: number;
-    needsReview: boolean;
-    sentiment: string;
-  } | null>(null);
-  const [editedContent, setEditedContent] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1170,7 +1219,6 @@ function OcrUploadModal({
     if (selectedFile) {
       setFile(selectedFile);
       setPreview(URL.createObjectURL(selectedFile));
-      setError(null);
     }
   };
 
@@ -1180,182 +1228,31 @@ function OcrUploadModal({
     if (droppedFile && droppedFile.type.startsWith('image/')) {
       setFile(droppedFile);
       setPreview(URL.createObjectURL(droppedFile));
-      setError(null);
     }
   };
 
   const clearFile = () => {
     setFile(null);
     setPreview('');
-    setError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const resetModal = () => {
-    clearFile();
-    setDraftResult(null);
-    setEditedContent('');
-    setIsLoading(false);
-    setIsSaving(false);
-    setError(null);
-  };
-
   const handleClose = () => {
-    resetModal();
+    clearFile();
     onClose();
   };
 
-  // OCR 분석 요청
-  const handleUpload = async () => {
+  const handleUpload = () => {
     if (!file || !studentId) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const { createDiaryDraft } = await import('@/api/diaryApi');
-      const result = await createDiaryDraft(studentId, file);
-
-      setDraftResult({
-        draftId: result.draftId,
-        draftContent: result.draftContent,
-        llmConfidence: result.llmConfidence,
-        needsReview: result.needsReview,
-        sentiment: result.sentiment,
-      });
-      setEditedContent(result.draftContent);
-    } catch (err: any) {
-      console.error('OCR 분석 실패:', err);
-      setError(err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // 일기 저장
-  const handleSave = async () => {
-    if (!draftResult) return;
-
-    setIsSaving(true);
-    setError(null);
-
-    try {
-      const { saveDiaryFromDraft } = await import('@/api/diaryApi');
-      // needsReview=true일 때는 항상 finalContent 전송 필요
-      const finalContent = draftResult.needsReview
-        ? editedContent
-        : (editedContent !== draftResult.draftContent ? editedContent : undefined);
-      await saveDiaryFromDraft(draftResult.draftId, finalContent);
-
-      alert('일기가 성공적으로 저장되었습니다!');
-      onDiarySaved?.(); // 일기 목록 새로고침
-      handleClose();
-    } catch (err: any) {
-      console.error('일기 저장 실패:', err);
-      setError(err.response?.data?.message || '일기 저장 중 오류가 발생했습니다.');
-    } finally {
-      setIsSaving(false);
-    }
+    onStartUpload(file, preview);
+    clearFile();
   };
 
   if (!isOpen) return null;
 
-  // 결과 화면
-  if (draftResult) {
-    const confidencePercent = Math.round(draftResult.llmConfidence * 100);
-    const sentimentLabel =
-      draftResult.sentiment === 'POSITIVE' ? '긍정' :
-      draftResult.sentiment === 'NEGATIVE' ? '부정' : '중립';
-    const sentimentColor =
-      draftResult.sentiment === 'POSITIVE' ? 'text-green-600' :
-      draftResult.sentiment === 'NEGATIVE' ? 'text-red-600' : 'text-gray-600';
-
-    return (
-      <Modal isOpen={isOpen} onClose={handleClose} title="OCR 분석 결과" size="lg">
-        <div className="space-y-4 py-2">
-          {/* 신뢰도 & 감정 정보 */}
-          <div className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
-            <div className="flex items-center gap-4">
-              <div className="text-sm">
-                <span className="text-gray-500">신뢰도: </span>
-                <span className={`font-bold ${confidencePercent >= 80 ? 'text-green-600' : 'text-orange-500'}`}>
-                  {confidencePercent}%
-                </span>
-              </div>
-              <div className="text-sm">
-                <span className="text-gray-500">감정: </span>
-                <span className={`font-bold ${sentimentColor}`}>{sentimentLabel}</span>
-              </div>
-            </div>
-            {draftResult.needsReview && (
-              <div className="flex items-center gap-1 text-orange-500 text-xs font-medium">
-                <AlertCircle size={14} />
-                수정 권장
-              </div>
-            )}
-          </div>
-
-          {/* 이미지 + 편집 영역 (2열 레이아웃) */}
-          <div className="flex gap-4">
-            {/* 원본 이미지 */}
-            {preview && (
-              <div className="w-1/2 flex-shrink-0">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  원본 이미지
-                </label>
-                <div className="border border-gray-200 rounded-lg p-2 bg-gray-50 h-48 overflow-auto">
-                  <img
-                    src={preview}
-                    alt="원본 이미지"
-                    className="max-w-full h-auto"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* 내용 편집 영역 */}
-            <div className={preview ? 'w-1/2' : 'w-full'}>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {draftResult.needsReview ? '내용 확인 및 수정' : '인식된 내용'}
-              </label>
-              <textarea
-                value={editedContent}
-                onChange={(e) => setEditedContent(e.target.value)}
-                className="w-full h-48 p-3 border border-gray-300 rounded-lg text-sm resize-none focus:ring-2 focus:ring-orange-300 focus:border-orange-400 outline-none"
-                placeholder="인식된 내용이 여기에 표시됩니다..."
-              />
-            </div>
-          </div>
-
-          {/* 에러 메시지 */}
-          {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
-              {error}
-            </div>
-          )}
-
-          {/* 버튼 */}
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={handleClose}>
-              취소
-            </Button>
-            <Button variant="ghost" onClick={resetModal}>
-              다시 분석
-            </Button>
-            <Button onClick={handleSave} disabled={isSaving || !editedContent.trim()}>
-              {isSaving ? '저장 중...' : '일기 저장'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    );
-  }
-
-  // 업로드 화면
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="활동지 OCR 업로드" size="lg">
       <div className="space-y-6 text-center py-2">
-        {/* 학생 미선택 경고 */}
         {!studentId && (
           <div className="bg-yellow-50 text-yellow-700 p-3 rounded-lg text-sm flex items-center justify-center gap-2">
             <AlertCircle size={16} />
@@ -1364,22 +1261,12 @@ function OcrUploadModal({
         )}
 
         <div
-          className={`relative border-2 border-dashed rounded-xl p-8 transition-colors ${
-            isLoading
-              ? 'border-orange-300 bg-orange-50'
-              : 'border-gray-300 hover:bg-gray-50 cursor-pointer group'
-          }`}
+          className="relative border-2 border-dashed rounded-xl p-8 transition-colors border-gray-300 hover:bg-gray-50 cursor-pointer group"
           onDragOver={(e) => e.preventDefault()}
-          onDrop={!isLoading ? handleDrop : undefined}
-          onClick={() => !file && !isLoading && fileInputRef.current?.click()}
+          onDrop={handleDrop}
+          onClick={() => !file && fileInputRef.current?.click()}
         >
-          {isLoading ? (
-            <div className="py-4">
-              <div className="w-12 h-12 border-4 border-orange-300 border-t-orange-500 rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-sm font-medium text-orange-600">OCR 분석 중...</p>
-              <p className="text-xs text-gray-400 mt-1">잠시만 기다려주세요</p>
-            </div>
-          ) : preview ? (
+          {preview ? (
             <div className="relative">
               <img
                 src={preview}
@@ -1424,7 +1311,140 @@ function OcrUploadModal({
           )}
         </div>
 
-        {/* 에러 메시지 */}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" onClick={handleClose}>
+            취소
+          </Button>
+          <Button
+            onClick={handleUpload}
+            disabled={!file || !studentId}
+            className={!file || !studentId ? 'opacity-50 cursor-not-allowed' : ''}
+          >
+            <ImageIcon size={16} className="mr-2" />
+            {file ? '업로드 및 분석' : '이미지 선택 필요'}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// OCR 결과 모달 (백그라운드 처리 완료 후 표시)
+function OcrResultModal({
+  isOpen,
+  onClose,
+  result,
+  onDiarySaved,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  result: {
+    draftId: number;
+    draftContent: string;
+    llmConfidence: number;
+    needsReview: boolean;
+    sentiment: string;
+    preview: string;
+  } | null;
+  onDiarySaved?: () => void;
+}) {
+  const [editedContent, setEditedContent] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // result가 변경되면 editedContent 초기화
+  useEffect(() => {
+    if (result) {
+      setEditedContent(result.draftContent);
+    }
+  }, [result]);
+
+  const handleSave = async () => {
+    if (!result) return;
+
+    setIsSaving(true);
+    setError(null);
+
+    try {
+      const { saveDiaryFromDraft } = await import('@/api/diaryApi');
+      const finalContent = result.needsReview
+        ? editedContent
+        : (editedContent !== result.draftContent ? editedContent : undefined);
+      await saveDiaryFromDraft(result.draftId, finalContent);
+
+      toast.success('일기가 성공적으로 저장되었습니다!');
+      onDiarySaved?.();
+    } catch (err: any) {
+      console.error('일기 저장 실패:', err);
+      setError(err.response?.data?.message || '일기 저장 중 오류가 발생했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (!isOpen || !result) return null;
+
+  const confidencePercent = Math.round(result.llmConfidence * 100);
+  const sentimentLabel =
+    result.sentiment === 'POSITIVE' ? '긍정' :
+    result.sentiment === 'NEGATIVE' ? '부정' : '중립';
+  const sentimentColor =
+    result.sentiment === 'POSITIVE' ? 'text-green-600' :
+    result.sentiment === 'NEGATIVE' ? 'text-red-600' : 'text-gray-600';
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="OCR 분석 결과" size="lg">
+      <div className="space-y-4 py-2">
+        <div className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+          <div className="flex items-center gap-4">
+            <div className="text-sm">
+              <span className="text-gray-500">신뢰도: </span>
+              <span className={`font-bold ${confidencePercent >= 80 ? 'text-green-600' : 'text-orange-500'}`}>
+                {confidencePercent}%
+              </span>
+            </div>
+            <div className="text-sm">
+              <span className="text-gray-500">감정: </span>
+              <span className={`font-bold ${sentimentColor}`}>{sentimentLabel}</span>
+            </div>
+          </div>
+          {result.needsReview && (
+            <div className="flex items-center gap-1 text-orange-500 text-xs font-medium">
+              <AlertCircle size={14} />
+              수정 권장
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-4">
+          {result.preview && (
+            <div className="w-1/2 flex-shrink-0">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                원본 이미지
+              </label>
+              <div className="border border-gray-200 rounded-lg p-2 bg-gray-50 h-48 overflow-auto">
+                <img
+                  src={result.preview}
+                  alt="원본 이미지"
+                  className="max-w-full h-auto"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className={result.preview ? 'w-1/2' : 'w-full'}>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {result.needsReview ? '내용 확인 및 수정' : '인식된 내용'}
+            </label>
+            <textarea
+              value={editedContent}
+              onChange={(e) => setEditedContent(e.target.value)}
+              className="w-full h-48 p-3 border border-gray-300 rounded-lg text-sm resize-none focus:ring-2 focus:ring-orange-300 focus:border-orange-400 outline-none"
+              placeholder="인식된 내용이 여기에 표시됩니다..."
+            />
+          </div>
+        </div>
+
         {error && (
           <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
             {error}
@@ -1432,16 +1452,11 @@ function OcrUploadModal({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={handleClose} disabled={isLoading}>
+          <Button variant="ghost" onClick={onClose}>
             취소
           </Button>
-          <Button
-            onClick={handleUpload}
-            disabled={!file || !studentId || isLoading}
-            className={!file || !studentId ? 'opacity-50 cursor-not-allowed' : ''}
-          >
-            <ImageIcon size={16} className="mr-2" />
-            {isLoading ? '분석 중...' : file ? '업로드 및 분석' : '이미지 선택 필요'}
+          <Button onClick={handleSave} disabled={isSaving || !editedContent.trim()}>
+            {isSaving ? '저장 중...' : '일기 저장'}
           </Button>
         </div>
       </div>

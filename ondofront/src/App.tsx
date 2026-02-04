@@ -10,11 +10,13 @@ import StudentManagementPage from '@/features/teacher/pages/StudentManagementPag
 import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPage';
 import ClassSettingsPage from '@/features/teacher/pages/ClassSettingsPage';
 import MainPage from '@/pages/MainPage';
-import ProtectedRoute from './components/auth/ProtectedRoute'; // 1. ProtectedRoute 임포트
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import { ToastContainer } from '@/components/common/Toast';
 
 function App() {
   return (
-    // 2. 라우트 구조 변경
+    <>
+    <ToastContainer />
     <Routes>
       {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
@@ -50,6 +52,7 @@ function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }
 
