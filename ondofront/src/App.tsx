@@ -10,43 +10,84 @@ import StudentManagementPage from '@/features/teacher/pages/StudentManagementPag
 import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPage';
 import ClassSettingsPage from '@/features/teacher/pages/ClassSettingsPage';
 import MainPage from '@/pages/MainPage';
-import ProtectedRoute from './components/auth/ProtectedRoute'; // 1. ProtectedRoute 임포트
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import RoleProtectedRoute from './components/auth/RoleProtectedRoute'; // [추가]
+import { useAuthStore } from '@/stores/authStore';
 
 function App() {
+  const { isAuthenticated, user } = useAuthStore();
+
+  const getHomeRoute = () => {
+    if (!user) return '/login';
+    switch (user.role) {
+      case 'teacher':
+        return '/teacher';
+      case 'student':
+        return '/students';
+      case 'parent':
+        return '/parent';
+      default:
+        return '/main';
+    }
+  };
+
   return (
-    // 2. 라우트 구조 변경
     <Routes>
       {/* Public Routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? (
+            <Navigate to={getHomeRoute()} replace />
+          ) : (
+            <LoginPage />
+          )
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          isAuthenticated ? (
+            <Navigate to={getHomeRoute()} replace />
+          ) : (
+            <SignupPage />
+          )
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <Navigate to={isAuthenticated ? getHomeRoute() : '/login'} replace />
+        }
+      />
 
-      {/* Protected Routes */}
+      {/* Protected Routes (로그인 필요) */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/main" element={<MainPage />} />
-        
-        {/* 교사 */}
-        <Route path="/teacher" element={<DashboardLayout />}>
-          <Route index element={<TeacherDashboard />} />
-          <Route path="students" element={<StudentManagementPage />} />
-          <Route path="records" element={<ObservationRecordPage />} />
-          <Route path="counseling" element={<div>상담 관리 페이지</div>} />
-          <Route path="settings" element={<ClassSettingsPage />} />
-          <Route path="meeting" element={<MeetingPage />} />
+        {/* 공통 페이지 (필요 시) */}
+        {/* <Route path="/main" element={<MainPage />} /> */}
+
+        {/* 1. 교사 전용 라우트 (Teacher Only) */}
+        <Route element={<RoleProtectedRoute allowedRoles={['teacher']} />}>
+          <Route path="/teacher" element={<DashboardLayout />}>
+            <Route index element={<TeacherDashboard />} />
+            <Route path="students" element={<StudentManagementPage />} />
+            <Route path="meeting" element={<MeetingPage />} />
+          </Route>
         </Route>
 
-        {/* 학생 */}
-        <Route path="/students" element={<DashboardLayout />}>
-          <Route index element={<StudentDashboard />} />
+        {/* 2. 학생 전용 라우트 (Student Only) */}
+        <Route element={<RoleProtectedRoute allowedRoles={['student']} />}>
+          <Route path="/students" element={<DashboardLayout />}>
+            <Route index element={<StudentDashboard />} />
+          </Route>
         </Route>
 
-        {/* 학부모 */}
-        <Route path="/parent" element={<DashboardLayout />}>
-          <Route index element={<ParentDashboard />} />
-          <Route path="notices" element={<div>알림장 페이지</div>} />
-          <Route path="counseling" element={<div>상담 신청 페이지</div>} />
-          <Route path="schedule" element={<div>일정/식단 페이지</div>} />
-          <Route path="meeting" element={<MeetingPage />} />
+        {/* 3. 학부모 전용 라우트 (Parent Only) */}
+        <Route element={<RoleProtectedRoute allowedRoles={['parent']} />}>
+          <Route path="/parent" element={<DashboardLayout />}>
+            <Route index element={<ParentDashboard />} />
+            <Route path="meeting" element={<MeetingPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
