@@ -1,7 +1,7 @@
-package com.ondo.ondoback.schedule.dto;
+package com.ondo.ondoback.classSchedule.dto.response;
 
-import com.ondo.ondoback.schedule.domain.ClassSchedule;
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.classSchedule.domain.ClassSchedule;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
 import lombok.Getter;
 
 import java.time.LocalDate;
@@ -19,9 +19,12 @@ public class ClassScheduleResponse {
     private final String title;
     private final String content;
 
+    private final String studentName;
+
+
     private ClassScheduleResponse(Long id, Long classroomId, ScheduleCategory category,
                                   LocalDate date, LocalTime startTime, LocalTime endTime,
-                                  String title, String content) {
+                                  String title, String content, String studentName) {
         this.id = id;
         this.classroomId = classroomId;
         this.category = category;
@@ -30,9 +33,11 @@ public class ClassScheduleResponse {
         this.endTime = endTime;
         this.title = title;
         this.content = content;
+        this.studentName = studentName;
     }
 
     public static ClassScheduleResponse from(ClassSchedule s) {
+        String studentName = s.getStudent().getName();
         return new ClassScheduleResponse(
                 s.getId(),
                 s.getClassroom().getId(),
@@ -41,7 +46,8 @@ public class ClassScheduleResponse {
                 s.getStartTime(),
                 s.getEndTime(),
                 s.getTitle(),
-                s.getContent()
+                s.getContent(),
+                studentName
         );
     }
 }

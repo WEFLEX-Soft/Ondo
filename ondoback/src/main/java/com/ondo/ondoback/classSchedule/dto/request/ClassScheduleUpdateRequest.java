@@ -1,6 +1,6 @@
-package com.ondo.ondoback.schedule.dto;
+package com.ondo.ondoback.classSchedule.dto.request;
 
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -16,6 +16,8 @@ public class ClassScheduleUpdateRequest {
 
     @NotNull
     private ScheduleCategory category;
+
+    private Long studentId;
 
     @NotNull
     private LocalDate date;

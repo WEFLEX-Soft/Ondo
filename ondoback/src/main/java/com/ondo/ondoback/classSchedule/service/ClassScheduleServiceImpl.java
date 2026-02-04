@@ -1,15 +1,20 @@
-package com.ondo.ondoback.schedule.service;
+package com.ondo.ondoback.classSchedule.service;
 
+import com.ondo.ondoback._global.exception.ForbiddenException;
+import com.ondo.ondoback._global.exception.NotFoundException;
+import com.ondo.ondoback.classSchedule.domain.ClassSchedule;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.classSchedule.dto.request.ClassScheduleCreateRequest;
+import com.ondo.ondoback.classSchedule.dto.request.ClassScheduleUpdateRequest;
+import com.ondo.ondoback.classSchedule.dto.response.ClassScheduleResponse;
+import com.ondo.ondoback.classSchedule.repository.ClassScheduleRepository;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.familyRelation.repository.FamilyRelationRepository;
 import com.ondo.ondoback.member.domain.Member;
 import com.ondo.ondoback.member.repository.MemberRepository;
-import com.ondo.ondoback.schedule.domain.ClassSchedule;
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
-import com.ondo.ondoback.schedule.dto.ClassScheduleCreateRequest;
-import com.ondo.ondoback.schedule.dto.ClassScheduleResponse;
-import com.ondo.ondoback.schedule.dto.ClassScheduleUpdateRequest;
-import com.ondo.ondoback.schedule.repository.ClassScheduleRepository;
+import com.ondo.ondoback.student.domain.Student;
+import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,10 +32,12 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
     private final ClassScheduleRepository classScheduleRepository;
     private final ClassroomRepository classroomRepository;
     private final MemberRepository memberRepository;
+    private final FamilyRelationRepository familyRelationRepository;
+    private final StudentRepository studentRepository;
 
     private Classroom findMyClassroom(Long teacherId) {
         // 너가 올린 Repository에 존재하는 Optional 메서드 사용
-        return classroomRepository.findByTeacherIdFetchTeacher(teacherId)
+        return classroomRepository.findByTeacherIdFetchTeacherDesc(teacherId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "No classroom assigned"));
     }
 
@@ -135,6 +142,33 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
         }
 
         Classroom classroom = findMyClassroom(teacherId);
+
+        return classScheduleRepository.findInRange(classroom.getId(), from, to, category)
+                .stream()
+                .map(ClassScheduleResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ClassScheduleResponse> getRangeParent(Long parentId, Long childId, LocalDate from, LocalDate to, ScheduleCategory category) {
+
+        if (from == null || to == null || from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date range");
+        }
+
+        // 너가 2/01~2/27 조회했다가 걸렸던 부분: 기존엔 31일 제한이 있었음.
+        // 제품에서 월단위 조회는 필요하니까 62일로 완화(2달).
+        if (from.plusDays(62).isBefore(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Range too large (max 62 days)");
+        }
+
+        if (!familyRelationRepository.existsByChild_IdAndParent_Id(childId, parentId))
+            throw new ForbiddenException("가족이 아닙니다.");
+
+        Classroom classroom = studentRepository.findByMemberIdDesc(childId)
+                .map(Student::getClassroom)
+                .orElseThrow(() -> new NotFoundException("반을 찾을 수 없습니다."));
 
         return classScheduleRepository.findInRange(classroom.getId(), from, to, category)
                 .stream()
