@@ -400,18 +400,56 @@ export default function StudentManagementPage() {
   // pending 상태가 있으면 폴링으로 백엔드 완료 확인
   useEffect(() => {
     // pending 상태인 항목이 있는지 확인
-    const hasPending = Array.from(ocrStatuses.values()).some((s) => s.status === 'pending');
-    if (!hasPending) return;
+    const pendingItems = Array.from(ocrStatuses.values()).filter((s) => s.status === 'pending');
+    if (pendingItems.length === 0) return;
+
+    const PENDING_TIMEOUT_MS = 5 * 60 * 1000; // 5분 타임아웃
 
     // 5초마다 백엔드에서 완료된 draft 확인
     const pollInterval = setInterval(async () => {
+      const now = Date.now();
+
+      // 타임아웃된 pending 제거
+      pendingItems.forEach((item) => {
+        if (now - item.createdAt > PENDING_TIMEOUT_MS) {
+          console.warn(`[OCR] Pending timed out, removing: ${item.id}`);
+          removeOcrStatus(item.id);
+        }
+      });
+
       try {
         const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
         const classroomId = 1;
         const drafts = await getPendingDraftsByClassroom(classroomId);
 
+        // 현재 store에서 이미 완료된 draftId 목록
+        const existingCompletedDraftIds = new Set(
+          Array.from(ocrStatuses.values())
+            .filter((s) => s.status === 'completed' && s.result?.draftId)
+            .map((s) => s.result!.draftId)
+        );
+
+        // 이번 폴링에서 제거할 pending ID 추적 (중복 제거 방지)
+        const removedPendingIds = new Set<string>();
+
         drafts.forEach((draft) => {
           if (draft.studentId && draft.studentName) {
+            // 이미 처리된 draft면 스킵 (pending 제거 안 함)
+            if (existingCompletedDraftIds.has(draft.draftId)) {
+              return;
+            }
+
+            // 새로운 draft: pending 1개 제거하고 completed 추가
+            const matchingPending = pendingItems
+              .filter((p) => p.studentId === draft.studentId && !removedPendingIds.has(p.id))
+              .sort((a, b) => a.createdAt - b.createdAt)[0];
+
+            if (matchingPending) {
+              console.log(`[OCR] Removing pending ${matchingPending.id} - matched with draft ${draft.draftId}`);
+              removeOcrStatus(matchingPending.id);
+              removedPendingIds.add(matchingPending.id);
+            }
+
             addOcrCompleted({
               draftId: draft.draftId,
               studentId: draft.studentId,
@@ -425,7 +463,6 @@ export default function StudentManagementPage() {
             });
           }
         });
-        // pending 제거는 updateStatus에서 개별적으로 처리
       } catch (err) {
         console.error('폴링 중 오류:', err);
       }

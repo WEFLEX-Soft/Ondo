@@ -14,6 +14,7 @@ interface ToastStore {
   addToast: (toast: Omit<Toast, 'id'>) => string;
   removeToast: (id: string) => void;
   updateToast: (id: string, updates: Partial<Omit<Toast, 'id'>>) => void;
+  clear: () => void;
 }
 
 export const useToastStore = create<ToastStore>((set, get) => ({
@@ -52,6 +53,10 @@ export const useToastStore = create<ToastStore>((set, get) => ({
         get().removeToast(id);
       }, duration);
     }
+  },
+
+  clear: () => {
+    set({ toasts: [] });
   },
 }));
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 const PENDING_STORAGE_KEY = 'ocr_pending_requests';
+const PENDING_TIMEOUT_MS = 5 * 60 * 1000; // 5분 타임아웃
 
 // localStorage에 pending 요청 저장/복원
 type PendingRequest = {
@@ -98,6 +99,9 @@ interface OcrStore {
 
   // 전체 초기화
   clear: () => void;
+
+  // UI만 초기화 (로그아웃 시 - localStorage는 유지)
+  clearUIOnly: () => void;
 }
 
 export const useOcrStore = create<OcrStore>((set, get) => ({
@@ -205,9 +209,18 @@ export const useOcrStore = create<OcrStore>((set, get) => ({
     const pendingRequests = loadPendingFromStorage();
     if (pendingRequests.length === 0) return;
 
+    const now = Date.now();
+
     set((state) => {
       const next = new Map(state.statuses);
       pendingRequests.forEach((req) => {
+        // 타임아웃 체크: 5분 이상 지난 pending은 제거
+        if (now - req.startedAt > PENDING_TIMEOUT_MS) {
+          console.warn(`[OCR] Pending request timed out: ${req.id} (${req.studentName})`);
+          removePendingFromStorage(req.id);
+          return;
+        }
+
         // 이미 store에 있으면 스킵 (백엔드에서 completed로 로드된 경우)
         // 같은 studentId의 completed가 있고 시간이 비슷하면 스킵
         const existingCompleted = Array.from(next.values()).find(
@@ -241,5 +254,11 @@ export const useOcrStore = create<OcrStore>((set, get) => ({
     set({ statuses: new Map() });
     // localStorage도 초기화
     savePendingToStorage([]);
+  },
+
+  clearUIOnly: () => {
+    // UI(Zustand)만 초기화, localStorage는 유지
+    // 로그아웃 시 토스트 안 보이게 하되, 다시 로그인하면 복원 가능
+    set({ statuses: new Map() });
   },
 }));

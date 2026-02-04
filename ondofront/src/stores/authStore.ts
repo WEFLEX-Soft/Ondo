@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { authApi, type LoginRequest } from '../api/authApi';
+import { useOcrStore } from './ocrStore';
+import { useToastStore } from './toastStore';
 
 interface User {
   memberId: number;
@@ -107,6 +109,10 @@ export const useAuthStore = create<AuthState>()(
             currentClassId: null,
           });
           localStorage.removeItem('auth-storage');
+          // OCR UI 상태만 초기화 (localStorage는 유지 - 다시 로그인 시 복원)
+          useOcrStore.getState().clearUIOnly();
+          // 토스트 초기화 (분석 중 등 loading 토스트 제거)
+          useToastStore.getState().clear();
         }
       },
 
