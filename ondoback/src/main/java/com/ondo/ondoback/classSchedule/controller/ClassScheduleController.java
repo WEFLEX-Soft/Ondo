@@ -1,21 +1,21 @@
-package com.ondo.ondoback.schedule.controller;
+package com.ondo.ondoback.classSchedule.controller;
 
 import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback._global.common.constant.ApiPath;
 import com.ondo.ondoback.auth.dto.CustomUserDetails;
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
-import com.ondo.ondoback.schedule.dto.ClassScheduleCreateRequest;
-import com.ondo.ondoback.schedule.dto.ClassScheduleResponse;
-import com.ondo.ondoback.schedule.dto.ClassScheduleUpdateRequest;
-import com.ondo.ondoback.schedule.service.ClassScheduleService;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.classSchedule.dto.request.ClassScheduleCreateRequest;
+import com.ondo.ondoback.classSchedule.dto.request.ClassScheduleUpdateRequest;
+import com.ondo.ondoback.classSchedule.dto.response.ClassScheduleResponse;
+import com.ondo.ondoback.classSchedule.service.ClassScheduleService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -67,5 +67,17 @@ public class ClassScheduleController {
     ) {
         Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
         return ApiResponse.ok(classScheduleService.getRange(myId, from, to, category));
+    }
+
+    @GetMapping("/parent/{childId}")
+    public ApiResponse<List<ClassScheduleResponse>> getRangeParent(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) ScheduleCategory category,
+            @PathVariable Long childId,
+            Authentication authentication
+    ) {
+        Long myId = ((CustomUserDetails) authentication.getPrincipal()).getMemberId();
+        return ApiResponse.ok(classScheduleService.getRangeParent(myId, childId, from, to, category));
     }
 }

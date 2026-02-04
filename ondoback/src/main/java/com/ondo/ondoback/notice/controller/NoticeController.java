@@ -32,6 +32,9 @@ public class NoticeController {
         return ApiResponse.created(data);
     }
 
+    /**
+     * API 좀 별로임. class 컨트롤러에서 classroomId/notices 로 들어가야하는게 아닌가...
+     */
     @GetMapping("/{classroomId}")
     public ApiResponse<List<NoticeResponse>> getAllNotice(@PathVariable Long classroomId) {
         return ApiResponse.ok(noticeService.getAllNotices(classroomId));
@@ -59,6 +62,10 @@ public class NoticeController {
     }
 
 
+    /**
+     * 이 api도 좀 별로인게, 그냥 같은 경로로 받고, role을 비교해서 다른 서비스 로직을 부르는게 맞는거같음
+     * notices get 메서드와 마찬가지로 이것도 classroom Controller 로 가야하는 것이 아닌가... 아 모르겟다..
+     */
     @GetMapping("/parent/{childId}")
     public ResponseEntity<List<NoticeResponse>> getRecentNotice(
             @AuthenticationPrincipal CustomUserDetails userDetails,

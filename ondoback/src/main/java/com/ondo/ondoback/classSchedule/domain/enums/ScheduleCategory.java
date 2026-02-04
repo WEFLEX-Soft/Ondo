@@ -1,4 +1,4 @@
-package com.ondo.ondoback.schedule.domain.enums;
+package com.ondo.ondoback.classSchedule.domain.enums;
 
 public enum ScheduleCategory {
     WORK,
