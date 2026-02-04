@@ -20,7 +20,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { login, isAuthenticated, user } = useAuthStore();
   const [loginError, setLoginError] = useState<string | null>(null);
-  
+
   const [isFindIdOpen, setIsFindIdOpen] = useState(false);
   const [isFindPwOpen, setIsFindPwOpen] = useState(false);
 
@@ -46,24 +46,29 @@ export default function LoginPage() {
 
   // 인증 상태에 따른 리디렉션 처리
   useEffect(() => {
+    // 1. 로그인이 되었고(isAuthenticated), 유저 정보가 로드되었는지(user) 확인
     if (isAuthenticated && user) {
+      console.log(`User Logged In: ${user.name} (${user.role})`);
+
       switch (user.role) {
         case 'teacher':
-          navigate('/teacher');
+          navigate('/teacher', { replace: true });
           break;
         case 'parent':
-          navigate('/parent');
+          navigate('/parent', { replace: true });
           break;
         case 'student':
-          navigate('/students');
+          // App.tsx 라우트 설정이 '/students'로 되어있으므로 주의
+          navigate('/students', { replace: true });
           break;
         default:
-          navigate('/login'); // 예외 케이스 처리
+          // 역할이 없거나 불명확할 경우 메인 혹은 에러 페이지로
+          console.warn('Unknown role:', user.role);
+          navigate('/main', { replace: true });
           break;
       }
     }
   }, [isAuthenticated, user, navigate]);
-
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-100 px-4">
