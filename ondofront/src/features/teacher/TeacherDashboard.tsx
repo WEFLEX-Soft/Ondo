@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
-// scheduleApi에서 함수와 타입을 가져옵니다.
 import {
   getSchedules,
   createSchedule,
@@ -29,7 +28,10 @@ import {
   AlertCircle,
   Brain,
   FileText,
+  Eye,
 } from 'lucide-react';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
 // --- 타입 정의 (API 파일에 정의된 것을 사용하므로 중복 제거 가능하지만, UI용 매핑은 유지) ---
 interface Student {
@@ -742,232 +744,187 @@ export default function TeacherDashboard() {
 
       {/* -------------------- 모달 영역 -------------------- */}
 
-      {/* 일정 추가/수정 모달 */}
-      {isAddScheduleOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-md p-6 rounded-[24px] shadow-2xl">
-            <div className="flex justify-between items-center mb-5 border-b pb-3">
-              <h3 className="text-xl font-bold">
-                {isEditMode ? '일정 수정' : '새 일정 추가'}
-                <span className="text-sm font-normal text-gray-500 ml-2">
-                  ({selectedDate})
-                </span>
-              </h3>
-              <button onClick={() => setIsAddScheduleOpen(false)}>
-                <X size={20} />
-              </button>
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
-                  일정 제목
-                </label>
-                <input
-                  type="text"
-                  className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                  placeholder="예: 학부모 총회"
-                  value={newSchedule.title}
-                  onChange={(e) =>
-                    setNewSchedule({ ...newSchedule, title: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">
-                    시작 시간
-                  </label>
-                  <input
-                    type="time"
-                    className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                    value={newSchedule.startTime}
-                    onChange={(e) =>
-                      setNewSchedule({
-                        ...newSchedule,
-                        startTime: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">
-                    종료 시간
-                  </label>
-                  <input
-                    type="time"
-                    className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                    value={newSchedule.endTime}
-                    onChange={(e) =>
-                      setNewSchedule({
-                        ...newSchedule,
-                        endTime: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
-                  분류
-                </label>
-                <select
-                  className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
-                  value={newSchedule.type}
-                  onChange={(e) =>
-                    setNewSchedule({ ...newSchedule, type: e.target.value })
-                  }
-                >
-                  <option value="업무">업무</option>
-                  <option value="수업">수업</option>
-                  <option value="행사">행사</option>
-                  <option value="상담">상담</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
-                  세부 내용
-                </label>
-                <textarea
-                  className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none resize-none h-24"
-                  placeholder="일정 상세 내용을 입력하세요."
-                  value={newSchedule.desc}
-                  onChange={(e) =>
-                    setNewSchedule({ ...newSchedule, desc: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 mt-8">
-              <button
-                onClick={() => setIsAddScheduleOpen(false)}
-                className="px-5 py-2.5 rounded-xl bg-gray-100 font-bold text-gray-600"
-              >
-                취소
-              </button>
-              <button
-                onClick={handleSaveSchedule}
-                className="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-bold hover:bg-orange-600"
-              >
-                {isEditMode ? '수정하기' : '추가하기'}
-              </button>
-            </div>
+      {/* 1. 일정 추가/수정 모달 */}
+      <Modal
+        isOpen={isAddScheduleOpen}
+        onClose={() => setIsAddScheduleOpen(false)}
+        title={
+          isEditMode
+            ? `일정 수정 (${selectedDate})`
+            : `새 일정 추가 (${selectedDate})`
+        }
+        size="md"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">
+              일정 제목
+            </label>
+            <input
+              type="text"
+              className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+              placeholder="예: 학부모 총회"
+              value={newSchedule.title}
+              onChange={(e) =>
+                setNewSchedule({ ...newSchedule, title: e.target.value })
+              }
+            />
           </div>
-        </div>
-      )}
-
-      {/* 공지사항 작성 모달 */}
-      {isWriteNoticeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-xl p-8 rounded-[32px] shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center gap-2">
-                <PenLine className="text-blue-500" />
-                <h3 className="text-2xl font-bold text-gray-800">
-                  공지사항 작성
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsWriteNoticeOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-full"
-              >
-                <X />
-              </button>
-            </div>
-            <div className="space-y-4">
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <label className="block text-sm font-bold text-gray-700 mb-1">
+                시작 시간
+              </label>
               <input
-                type="text"
-                placeholder="제목을 입력하세요"
-                className="w-full p-4 bg-gray-50 rounded-xl border focus:ring-2 focus:ring-blue-200 outline-none font-bold text-lg"
+                type="time"
+                className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                value={newSchedule.startTime}
+                onChange={(e) =>
+                  setNewSchedule({
+                    ...newSchedule,
+                    startTime: e.target.value,
+                  })
+                }
               />
-              <textarea
-                className="w-full h-48 bg-gray-50 rounded-xl p-4 resize-none focus:outline-none focus:ring-2 focus:ring-blue-200"
-                placeholder="내용을 입력하세요..."
-              />
-              <div className="flex gap-2">
-                <label className="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
-                  <input type="checkbox" className="accent-blue-500 w-4 h-4" />{' '}
-                  중요 공지
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">
-                  <input
-                    type="checkbox"
-                    className="accent-blue-500 w-4 h-4"
-                    defaultChecked
-                  />{' '}
-                  앱 푸시 알림 전송
-                </label>
-              </div>
             </div>
-            <div className="flex justify-end gap-3 mt-8">
-              <button
-                onClick={() => setIsWriteNoticeOpen(false)}
-                className="px-6 py-3 rounded-xl bg-gray-100 font-medium hover:bg-gray-200"
-              >
-                취소
-              </button>
-              <button
-                onClick={() => setIsWriteNoticeOpen(false)}
-                className="px-6 py-3 rounded-xl bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-lg shadow-blue-200"
-              >
-                작성 완료
-              </button>
+            <div className="flex-1">
+              <label className="block text-sm font-bold text-gray-700 mb-1">
+                종료 시간
+              </label>
+              <input
+                type="time"
+                className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+                value={newSchedule.endTime}
+                onChange={(e) =>
+                  setNewSchedule({
+                    ...newSchedule,
+                    endTime: e.target.value,
+                  })
+                }
+              />
             </div>
           </div>
-        </div>
-      )}
-
-      {/* 이번주 공지사항 목록 모달 */}
-      {isNoticeListOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-lg p-8 rounded-[32px] shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center gap-2">
-                <List className="text-gray-800" />
-                <h3 className="text-2xl font-bold text-gray-800">
-                  이번 주 발송 내역
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsNoticeListOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-full"
-              >
-                <X />
-              </button>
-            </div>
-
-            <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
-              {MOCK_NOTICES.map((notice) => (
-                <div
-                  key={notice.id}
-                  className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
-                >
-                  <div className="flex justify-between items-start mb-1">
-                    <h4 className="font-bold text-gray-800">{notice.title}</h4>
-                    <span className="text-xs text-gray-400">{notice.date}</span>
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-gray-500">
-                    <span className="flex items-center gap-1">
-                      <FileText size={14} /> 가정통신문
-                    </span>
-                    <span className="flex items-center gap-1">
-                      👀 조회 {notice.views}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 pt-4 border-t flex justify-center">
-              <button
-                onClick={() => setIsNoticeListOpen(false)}
-                className="text-gray-500 hover:text-gray-800 font-medium"
-              >
-                닫기
-              </button>
-            </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">
+              분류
+            </label>
+            <select
+              className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none"
+              value={newSchedule.type}
+              onChange={(e) =>
+                setNewSchedule({ ...newSchedule, type: e.target.value })
+              }
+            >
+              <option value="업무">업무</option>
+              <option value="수업">수업</option>
+              <option value="행사">행사</option>
+              <option value="상담">상담</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-1">
+              세부 내용
+            </label>
+            <textarea
+              className="w-full p-3 bg-gray-50 rounded-xl border focus:border-orange-400 outline-none resize-none h-24"
+              placeholder="일정 상세 내용을 입력하세요."
+              value={newSchedule.desc}
+              onChange={(e) =>
+                setNewSchedule({ ...newSchedule, desc: e.target.value })
+              }
+            />
           </div>
         </div>
-      )}
+        {/* 모달 푸터 (버튼) */}
+        <div className="flex justify-end gap-2 mt-8">
+          <button
+            onClick={() => setIsAddScheduleOpen(false)}
+            className="px-5 py-2.5 rounded-xl bg-gray-100 font-bold text-gray-600"
+          >
+            취소
+          </button>
+          <button
+            onClick={handleSaveSchedule}
+            className="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-bold hover:bg-orange-600"
+          >
+            {isEditMode ? '수정하기' : '추가하기'}
+          </button>
+        </div>
+      </Modal>
+
+      {/* 2. 공지사항 작성 모달 */}
+      <Modal
+        isOpen={isWriteNoticeOpen}
+        onClose={() => setIsWriteNoticeOpen(false)}
+        title="공지사항 작성"
+        size="lg"
+      >
+        <div className="space-y-4">
+          <input
+            type="text"
+            placeholder="제목을 입력하세요"
+            className="w-full p-4 bg-gray-50 rounded-xl border focus:ring-2 focus:ring-blue-200 outline-none font-bold text-lg"
+          />
+          <textarea
+            className="w-full h-48 bg-gray-50 rounded-xl p-4 resize-none focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="내용을 입력하세요..."
+          />
+          {/* 여기에 있던 체크박스 div 삭제됨 */}
+        </div>
+        <div className="flex justify-end gap-3 mt-8">
+          <button
+            onClick={() => setIsWriteNoticeOpen(false)}
+            className="px-6 py-3 rounded-xl bg-gray-100 font-medium hover:bg-gray-200"
+          >
+            취소
+          </button>
+          <button
+            onClick={() => setIsWriteNoticeOpen(false)}
+            className="px-6 py-3 rounded-xl bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-lg shadow-blue-200"
+          >
+            작성 완료
+          </button>
+        </div>
+      </Modal>
+
+      {/* 3. 이번주 공지사항 목록 모달 */}
+      <Modal
+        isOpen={isNoticeListOpen}
+        onClose={() => setIsNoticeListOpen(false)}
+        title="이번 주 발송 내역"
+        size="md"
+      >
+        <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
+          {MOCK_NOTICES.map((notice) => (
+            <div
+              key={notice.id}
+              className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
+            >
+              <div className="flex justify-between items-start mb-1">
+                <h4 className="font-bold text-gray-800">{notice.title}</h4>
+                <span className="text-xs text-gray-400">{notice.date}</span>
+              </div>
+              <div className="flex items-center gap-4 text-sm text-gray-500">
+                <span className="flex items-center gap-1">
+                  <FileText size={14} /> 가정통신문
+                </span>
+                <span className="flex items-center gap-1">
+                  <Eye size={14} /> 조회 {notice.views}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 pt-4 border-t flex justify-center">
+          <button
+            onClick={() => setIsNoticeListOpen(false)}
+            className="text-gray-500 hover:text-gray-800 font-medium"
+          >
+            닫기
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
