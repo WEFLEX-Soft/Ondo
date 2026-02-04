@@ -12,6 +12,11 @@ import {
 } from '@/api/scheduleApi';
 
 import {
+  getUnwrittenDiaryStudents,
+  type UnwrittenStudent,
+} from '@/api/diaryApi';
+
+import {
   X,
   Calendar as CalendarIcon,
   Clock,
@@ -94,14 +99,6 @@ const MOCK_NOTICES = [
   { id: 3, title: '3월 급식 식단표', date: '2026.01.30', views: 52 },
 ];
 
-const UNWRITTEN_DIARY_STUDENTS = [
-  { id: 1, name: '최우식', imgUrl: '' },
-  { id: 2, name: '박서준', imgUrl: '' },
-  { id: 3, name: '김다미', imgUrl: '' },
-  { id: 4, name: '권나라', imgUrl: '' },
-  { id: 5, name: '장기용', imgUrl: '' },
-];
-
 // --- 날짜 헬퍼 함수 ---
 const getFormattedDate = (date: Date): string => {
   const year = date.getFullYear();
@@ -130,14 +127,30 @@ const getWeekDates = (baseDate: Date) => {
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user, currentClassId } = useAuthStore();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(
     null,
   );
+  const [unwrittenStudents, setUnwrittenStudents] = useState<UnwrittenStudent[]>(
+    [],
+  );
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // 일기 미작성 학생 조회
+  useEffect(() => {
+    if (currentClassId) {
+      getUnwrittenDiaryStudents(currentClassId)
+        .then((data) => {
+          setUnwrittenStudents(data);
+        })
+        .catch((error) => {
+          console.error('일기 미작성 학생 조회 실패:', error);
+        });
+    }
+  }, [currentClassId]);
 
   // 일정 관련 상태
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
@@ -299,7 +312,7 @@ export default function TeacherDashboard() {
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-6 bg-gray-50 min-h-screen font-sans">
+    <div className="p-6 max-w-[1600px] mx-auto space-y-6 font-sans">
       {/* 상단 헤더 */}
       <div className="flex justify-between items-start px-2">
         <div>
@@ -672,21 +685,21 @@ export default function TeacherDashboard() {
           </div>
 
           {/* 일기 미작성 학생 */}
-          <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex flex-col h-[280px] -mt-2">
+          <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex flex-col h-[240px] -mt-2">
             <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-gray-800">
                   일기 미작성 학생
                 </h3>
                 <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                  {UNWRITTEN_DIARY_STUDENTS.length}
+                  {unwrittenStudents.length}
                 </span>
               </div>
             </div>
 
-            <div className="h-[150px] space-y-2 overflow-y-auto custom-scrollbar pr-1">
-              {UNWRITTEN_DIARY_STUDENTS.length > 0 ? (
-                UNWRITTEN_DIARY_STUDENTS.map((student) => (
+            <div className="h-[120px] space-y-2 overflow-y-auto custom-scrollbar pr-1">
+              {unwrittenStudents.length > 0 ? (
+                unwrittenStudents.map((student) => (
                   <div
                     key={student.id}
                     className="flex items-center justify-between p-2 bg-gray-50/50 rounded-xl border border-transparent hover:border-blue-100 hover:bg-white transition-all"
