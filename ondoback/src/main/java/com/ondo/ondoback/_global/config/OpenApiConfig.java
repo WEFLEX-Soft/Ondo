@@ -69,7 +69,8 @@ public class OpenApiConfig {
                 .pathsToExclude(
                         ApiPath.PATH + "/students/me/**",
                         ApiPath.PATH + "/diaries/me/**",
-                        ApiPath.PATH + "/notices/parent/**"
+                        ApiPath.PATH + "/notices/parent/**",
+                        ApiPath.PATH + "/class-schedules/parent/**"
 
                 )
                 .build();
@@ -96,7 +97,8 @@ public class OpenApiConfig {
                 .pathsToMatch(
                         ApiPath.PATH + "/familyRelation",
                         ApiPath.PATH + "/dashboard/parent/**",
-                        ApiPath.PATH + "/notices/parent/**"
+                        ApiPath.PATH + "/notices/parent/**",
+                        ApiPath.PATH + "/class-schedules/parent/**"
                 )
                 .build();
     }
@@ -123,7 +125,7 @@ public class OpenApiConfig {
                         ApiPath.PATH + "/dashboard/teacher/**",
                         ApiPath.PATH + "/obsLog/**",
                         ApiPath.PATH + "/notices/**",
-                        
+
                         ApiPath.PATH + "/auth/**",
                         ApiPath.PATH + "/members/**"
 

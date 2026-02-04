@@ -1,9 +1,10 @@
-package com.ondo.ondoback.schedule.domain;
+package com.ondo.ondoback.classSchedule.domain;
 
 import com.ondo.ondoback._global.common.entity.BaseTimeEntity;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.member.domain.Member;
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.student.domain.Student;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -31,6 +32,10 @@ public class ClassSchedule extends BaseTimeEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private Member createdBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id")
+    private Student student;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

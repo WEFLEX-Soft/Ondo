@@ -1,7 +1,7 @@
-package com.ondo.ondoback.schedule.repository;
+package com.ondo.ondoback.classSchedule.repository;
 
-import com.ondo.ondoback.schedule.domain.ClassSchedule;
-import com.ondo.ondoback.schedule.domain.enums.ScheduleCategory;
+import com.ondo.ondoback.classSchedule.domain.ClassSchedule;
+import com.ondo.ondoback.classSchedule.domain.enums.ScheduleCategory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,13 +17,13 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, Lo
     Optional<ClassSchedule> findActiveById(@Param("id") Long id);
 
     @Query("""
-        select (count(s) > 0)
-        from ClassSchedule s
-        where s.deletedAt is null
-          and s.classroom.id = :classroomId
-          and s.date = :date
-          and (s.startTime < :endTime and s.endTime > :startTime)
-    """)
+                select (count(s) > 0)
+                from ClassSchedule s
+                where s.deletedAt is null
+                  and s.classroom.id = :classroomId
+                  and s.date = :date
+                  and (s.startTime < :endTime and s.endTime > :startTime)
+            """)
     boolean existsOverlappingForCreate(
             @Param("classroomId") Long classroomId,
             @Param("date") LocalDate date,
@@ -32,14 +32,14 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, Lo
     );
 
     @Query("""
-        select (count(s) > 0)
-        from ClassSchedule s
-        where s.deletedAt is null
-          and s.classroom.id = :classroomId
-          and s.date = :date
-          and s.id <> :excludeId
-          and (s.startTime < :endTime and s.endTime > :startTime)
-    """)
+                select (count(s) > 0)
+                from ClassSchedule s
+                where s.deletedAt is null
+                  and s.classroom.id = :classroomId
+                  and s.date = :date
+                  and s.id <> :excludeId
+                  and (s.startTime < :endTime and s.endTime > :startTime)
+            """)
     boolean existsOverlappingForUpdate(
             @Param("classroomId") Long classroomId,
             @Param("date") LocalDate date,
@@ -49,14 +49,14 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, Lo
     );
 
     @Query("""
-        select s
-        from ClassSchedule s
-        where s.deletedAt is null
-          and s.classroom.id = :classroomId
-          and s.date between :from and :to
-          and (:category is null or s.category = :category)
-        order by s.date asc, s.startTime asc
-    """)
+                select s
+                from ClassSchedule s
+                where s.deletedAt is null
+                  and s.classroom.id = :classroomId
+                  and s.date between :from and :to
+                  and (:category is null or s.category = :category)
+                order by s.date asc, s.startTime asc
+            """)
     List<ClassSchedule> findInRange(
             @Param("classroomId") Long classroomId,
             @Param("from") LocalDate from,
