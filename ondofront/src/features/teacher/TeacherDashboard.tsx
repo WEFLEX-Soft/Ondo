@@ -15,6 +15,7 @@ import {
   getUnwrittenDiaryStudents,
   type UnwrittenStudent,
 } from '@/api/diaryApi';
+import { getTeacherDashboard } from '@/api/dashboardApi';
 
 import {
   X,
@@ -127,16 +128,16 @@ const getWeekDates = (baseDate: Date) => {
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
-  const { user, currentClassId } = useAuthStore();
+  const { user, currentClassId, setCurrentClassId } = useAuthStore();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<TeacherHomeData | null>(
     null,
   );
-  const [unwrittenStudents, setUnwrittenStudents] = useState<UnwrittenStudent[]>(
-    [],
-  );
+  const [unwrittenStudents, setUnwrittenStudents] = useState<
+    UnwrittenStudent[]
+  >([]);
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // 일기 미작성 학생 조회
@@ -185,15 +186,27 @@ export default function TeacherDashboard() {
 
   // --- 데이터 패칭 (초기 로드 및 일정 조회) ---
   useEffect(() => {
-    // 1. 대시보드 기본 데이터 로드 (시뮬레이션)
-    setTimeout(() => {
-      setDashboardData({ students: [], classTemperature: 36.5 });
-      setIsLoading(false);
-    }, 500);
+    // 1. 대시보드 기본 데이터 로드
+    const fetchDashboard = async () => {
+      try {
+        const data = await getTeacherDashboard();
+        if (data.classroomId) {
+          setCurrentClassId(data.classroomId);
+        }
+        // 임시 데이터 설정 (학생 명단 등은 별도 API 필요할 수 있음)
+        setDashboardData({ students: [], classTemperature: 36.5 });
+      } catch (error) {
+        console.error('대시보드 정보 조회 실패:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboard();
 
     // 2. 일정 데이터 로드 (이번 주 전체)
     fetchScheduleList();
-  }, []);
+  }, [setCurrentClassId]);
 
   // API 호출 함수
   const fetchScheduleList = async () => {
@@ -684,12 +697,13 @@ export default function TeacherDashboard() {
             </div>
           </div>
 
-          {/* 일기 미작성 학생 */}
-          <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex flex-col h-[240px] -mt-2">
+          {/* 하루 일지 미작성 명단 */}
+          <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex flex-col -mt-2">
+            {/* 헤더 영역 */}
             <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-gray-800">
-                  일기 미작성 학생
+                  하루 일지 미작성 명단
                 </h3>
                 <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                   {unwrittenStudents.length}
@@ -697,28 +711,27 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            <div className="h-[120px] space-y-2 overflow-y-auto custom-scrollbar pr-1">
+            {/* 리스트 영역: 2열 그리드 적용, 고정 높이 대신 최대 높이 설정 */}
+            <div className="grid grid-cols-2 gap-2 overflow-y-auto custom-scrollbar pr-1 max-h-[200px]">
               {unwrittenStudents.length > 0 ? (
                 unwrittenStudents.map((student) => (
                   <div
                     key={student.id}
-                    className="flex items-center justify-between p-2 bg-gray-50/50 rounded-xl border border-transparent hover:border-blue-100 hover:bg-white transition-all"
+                    className="flex items-center gap-2.5 p-2 bg-gray-50/50 rounded-xl border border-transparent hover:border-blue-100 hover:bg-white transition-all"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 text-[10px] font-bold">
-                        {student.name[0]}
-                      </div>
-                      <span className="font-bold text-gray-700 text-xs">
-                        {student.name}
-                      </span>
+                    {/* 프로필 아이콘 */}
+                    <div className="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 text-[10px] font-bold flex-shrink-0">
+                      {student.name[0]}
                     </div>
-                    <button className="text-[10px] font-bold text-blue-500 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-100 px-2 py-1 rounded-md transition-colors">
-                      알림
-                    </button>
+                    {/* 이름 (알림 버튼 제거됨) */}
+                    <span className="font-bold text-gray-700 text-xs truncate">
+                      {student.name}
+                    </span>
                   </div>
                 ))
               ) : (
-                <div className="text-center text-gray-400 py-6 text-xs">
+                /* 데이터가 없을 때 메시지는 2칸을 모두 차지하도록 col-span-2 설정 */
+                <div className="col-span-2 text-center text-gray-400 py-6 text-xs">
                   모두 작성했습니다! 🎉
                 </div>
               )}
