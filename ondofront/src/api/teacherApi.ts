@@ -29,6 +29,17 @@ export interface StudentDetail {
   parentPhoneNumber : string;
 }
 
+export interface StudentOndo {
+  studentId: number;
+  studentNumber: number;
+  studentName: string;
+  profileImageUrl: string;
+  ondo: number;
+  recentOndo: number;
+  aiAnalysis: string;
+  recentDiaryContent?: string;
+}
+
 /**
  * 학생 상세 정보를 조회합니다.
  * @param studentId - 학생 ID
@@ -75,4 +86,14 @@ export const createFamilyRelation = async (
     studentMemberId,
     parentMemberId,
   });
+};
+
+/**
+ * 반 학생들의 온도 정보를 조회합니다.
+ * @param classroomId - 교실 ID
+ * @returns StudentOndo 배열
+ */
+export const getStudentOndo = async (classroomId: number): Promise<StudentOndo[]> => {
+  const response = await apiClient.get(`/classrooms/${classroomId}/ondo`);
+  return response.data.data;
 };
