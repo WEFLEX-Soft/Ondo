@@ -18,9 +18,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -33,19 +36,21 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
     private final DiaryRepository diaryRepository;
     private final S3Uploader s3Uploader;
     private final AiEmotionService aiEmotionService;
+    private final TransactionTemplate transactionTemplate;
 
     @Value("${diary.autoSaveThreshold:0.80}")
     private double autoSaveThreshold;
 
     @Override
-    @Transactional
     public DiaryDraftResponse createDraft(Long studentId, MultipartFile image) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new RuntimeException("student not found: " + studentId));
+        // 1) 학생 존재 여부 확인 (짧은 트랜잭션 - 바로 반환)
+        Boolean studentExists = transactionTemplate.execute(status ->
+                studentRepository.existsById(studentId));
+        if (studentExists == null || !studentExists) {
+            throw new RuntimeException("student not found: " + studentId);
+        }
 
-        Classroom classroom = student.getClassroom();
-
-        // OCR -> LLM 추론 (무조건 실행)
+        // 2) OCR -> LLM 추론 (트랜잭션 밖에서 실행 - DB 연결 점유 안 함)
         OcrDraftPayload payload = ocrFlowService.analyzeImageWithMeta(image);
         InferenceResult ir = payload.getInference();
 
@@ -64,13 +69,19 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
         log.info("[DiaryDraft] studentId={}, requestId={}, confidence={}, needsReview={}",
                 studentId, requestId, llmConfidence, needsReview);
 
-        // DiaryDraft 저장
-        DiaryDraft draft = DiaryDraft.of(
-                student, classroom, requestId, imageRef, ocrJsonRef,
-                draftContent, llmConfidence != null ? llmConfidence : 0.0,
-                needsReview, sentiment
-        );
-        draftRepository.save(draft);
+        // 3) DiaryDraft 저장 (별도 트랜잭션 - TransactionTemplate 사용)
+        final Double finalLlmConfidence = llmConfidence;
+        DiaryDraft draft = transactionTemplate.execute(status -> {
+            Student s = studentRepository.getReferenceById(studentId);
+            Classroom c = s.getClassroom();
+
+            DiaryDraft d = DiaryDraft.of(
+                    s, c, requestId, imageRef, ocrJsonRef,
+                    draftContent, finalLlmConfidence != null ? finalLlmConfidence : 0.0,
+                    needsReview, sentiment
+            );
+            return draftRepository.save(d);
+        });
 
         // 이미지 URL 생성 (S3 presigned URL)
         String imageViewUrl = s3Uploader.getPresignedUrl(imageRef);
@@ -132,6 +143,39 @@ public class DiaryDraftServiceImpl implements DiaryDraftService {
         log.info("[DiaryDraft->Diary] draftId={}, diaryId={}", draft.getId(), diary.getId());
 
         return diary.getId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiaryDraftResponse getPendingDraft(Long studentId) {
+        return draftRepository.findFirstByStudentIdAndStatusOrderByCreatedAtDesc(
+                studentId, DiaryDraft.DraftStatus.CREATED
+        ).map(this::toResponse).orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DiaryDraftResponse> getPendingDraftsByClassroom(Long classroomId) {
+        return draftRepository.findByClassroomIdAndStatus(classroomId, DiaryDraft.DraftStatus.CREATED)
+                .stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    private DiaryDraftResponse toResponse(DiaryDraft draft) {
+        String imageViewUrl = s3Uploader.getPresignedUrl(draft.getImageRef());
+        return DiaryDraftResponse.builder()
+                .draftId(draft.getId())
+                .requestId(draft.getRequestId())
+                .draftContent(draft.getDraftContent())
+                .llmConfidence(draft.getLlmConfidence())
+                .needsReview(draft.getNeedsReview())
+                .imageViewUrl(imageViewUrl)
+                .sentiment(draft.getSentiment())
+                .studentId(draft.getStudent().getId())
+                .studentName(draft.getStudent().getName())
+                .createdAt(draft.getCreatedAt())
+                .build();
     }
 
     /**

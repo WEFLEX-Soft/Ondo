@@ -3,6 +3,7 @@ package com.ondo.ondoback.ocr.dto;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
@@ -19,4 +20,9 @@ public class DiaryDraftResponse {
     private String imageViewUrl;         // 교사용 이미지 URL
     private String sentiment;            // 감정 분석 결과
     private Map<String, Double> emotions; // 세부 감정
+
+    // 미완료 Draft 목록용 추가 필드
+    private Long studentId;
+    private String studentName;
+    private LocalDateTime createdAt;
 }
