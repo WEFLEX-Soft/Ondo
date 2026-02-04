@@ -17,6 +17,7 @@ import {
 } from '@/api/diaryApi';
 import { getTeacherDashboard } from '@/api/dashboardApi';
 import { getStudentOndo, type StudentOndo } from '@/api/teacherApi';
+import { noticeApi, type NoticeResponse } from '@/api/noticeApi';
 
 import {
   X,
@@ -75,17 +76,6 @@ const CATEGORY_REVERSE_MAP: Record<ScheduleCategory, string> = {
   COUNSELING: '상담',
 };
 
-const MOCK_NOTICES = [
-  {
-    id: 1,
-    title: '이번 주 준비물 안내 (줄넘기)',
-    date: '2026.02.02',
-    views: 24,
-  },
-  { id: 2, title: '학부모 총회 일정 변경 안내', date: '2026.02.01', views: 45 },
-  { id: 3, title: '3월 급식 식단표', date: '2026.01.30', views: 52 },
-];
-
 // --- 날짜 헬퍼 함수 ---
 const getFormattedDate = (date: Date): string => {
   const year = date.getFullYear();
@@ -124,46 +114,57 @@ export default function TeacherDashboard() {
   const [unwrittenStudents, setUnwrittenStudents] = useState<
     UnwrittenStudent[]
   >([]);
-    const [ondoStudents, setOndoStudents] = useState<(StudentOndo & { recentDiaryContent?: string })[]>([]);
-    const [currentTime, setCurrentTime] = useState(new Date());
-  
-    // 일기 미작성 학생 조회 & 온도별 학생 조회
-    useEffect(() => {
-      if (currentClassId) {
-        getUnwrittenDiaryStudents(currentClassId)
-          .then((data) => {
-            setUnwrittenStudents(data);
-          })
-          .catch((error) => {
-            console.error('일기 미작성 학생 조회 실패:', error);
-          });
-        
-        getStudentOndo(currentClassId)
-          .then(async (data) => {
-              // 각 학생의 최근 일기 조회
-              const studentsWithDiary = await Promise.all(data.map(async (student) => {
-                  try {
-                      const diaries = await getStudentDiaries(student.studentId);
-                      // 최신순 정렬 (혹은 API가 이미 정렬되어 있다면 첫 번째)
-                      // DiaryItem interface: writtenDate string
-                      const sortedDiaries = diaries.sort((a, b) => new Date(b.writtenDate).getTime() - new Date(a.writtenDate).getTime());
-                      const recentContent = sortedDiaries.length > 0 ? sortedDiaries[0].content : undefined;
-                      return { ...student, recentDiaryContent: recentContent };
-                  } catch (e) {
-                      console.error(`학생 ${student.studentId} 일기 조회 실패`, e);
-                      return student;
-                  }
-              }));
-  
-              // 온도가 높은 순서대로 정렬
-              const sortedData = studentsWithDiary.sort((a, b) => b.ondo - a.ondo);
-              setOndoStudents(sortedData);
-          })
-          .catch((error) => {
-              console.error('학생 온도 조회 실패:', error);
-          });
-      }
-    }, [currentClassId]);
+  const [ondoStudents, setOndoStudents] = useState<
+    (StudentOndo & { recentDiaryContent?: string })[]
+  >([]);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  // 일기 미작성 학생 조회 & 온도별 학생 조회
+  useEffect(() => {
+    if (currentClassId) {
+      getUnwrittenDiaryStudents(currentClassId)
+        .then((data) => {
+          setUnwrittenStudents(data);
+        })
+        .catch((error) => {
+          console.error('일기 미작성 학생 조회 실패:', error);
+        });
+
+      getStudentOndo(currentClassId)
+        .then(async (data) => {
+          // 각 학생의 최근 일기 조회
+          const studentsWithDiary = await Promise.all(
+            data.map(async (student) => {
+              try {
+                const diaries = await getStudentDiaries(student.studentId);
+                // 최신순 정렬 (혹은 API가 이미 정렬되어 있다면 첫 번째)
+                // DiaryItem interface: writtenDate string
+                const sortedDiaries = diaries.sort(
+                  (a, b) =>
+                    new Date(b.writtenDate).getTime() -
+                    new Date(a.writtenDate).getTime(),
+                );
+                const recentContent =
+                  sortedDiaries.length > 0
+                    ? sortedDiaries[0].content
+                    : undefined;
+                return { ...student, recentDiaryContent: recentContent };
+              } catch (e) {
+                console.error(`학생 ${student.studentId} 일기 조회 실패`, e);
+                return student;
+              }
+            }),
+          );
+
+          // 온도가 높은 순서대로 정렬
+          const sortedData = studentsWithDiary.sort((a, b) => b.ondo - a.ondo);
+          setOndoStudents(sortedData);
+        })
+        .catch((error) => {
+          console.error('학생 온도 조회 실패:', error);
+        });
+    }
+  }, [currentClassId]);
 
   // 일정 관련 상태
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
@@ -189,12 +190,25 @@ export default function TeacherDashboard() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isWriteNoticeOpen, setIsWriteNoticeOpen] = useState(false);
   const [isNoticeListOpen, setIsNoticeListOpen] = useState(false);
+  const [notices, setNotices] = useState<NoticeResponse[]>([]);
+  const [noticeText, setNoticeText] = useState('');
 
   // --- 시계 ---
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // 알림장 목록 조회
+  const fetchNoticeList = async () => {
+    if (!currentClassId) return;
+    try {
+      const response = await noticeApi.getNotices(currentClassId);
+      setNotices(response.data);
+    } catch (error) {
+      console.error('알림장 목록 조회 실패:', error);
+    }
+  };
 
   // --- 데이터 패칭 (초기 로드 및 일정 조회) ---
   useEffect(() => {
@@ -219,6 +233,13 @@ export default function TeacherDashboard() {
     // 2. 일정 데이터 로드 (이번 주 전체)
     fetchScheduleList();
   }, [setCurrentClassId]);
+
+  // currentClassId 변경 시 알림장 로드
+  useEffect(() => {
+    if (currentClassId) {
+      fetchNoticeList();
+    }
+  }, [currentClassId]);
 
   // API 호출 함수
   const fetchScheduleList = async () => {
@@ -310,6 +331,41 @@ export default function TeacherDashboard() {
       } catch (error) {
         console.error('일정 삭제 실패:', error);
         alert('일정 삭제 중 오류가 발생했습니다.');
+      }
+    }
+  };
+
+  const handleCreateNotice = async () => {
+    if (!currentClassId) return;
+    if (!noticeText.trim()) {
+      alert('공지 내용을 입력해주세요.');
+      return;
+    }
+
+    try {
+      await noticeApi.createNotice({
+        classroomId: currentClassId,
+        text: noticeText,
+        noticeDate: getFormattedDate(new Date()),
+      });
+      setNoticeText('');
+      setIsWriteNoticeOpen(false);
+      fetchNoticeList();
+      alert('공지사항이 등록되었습니다.');
+    } catch (error) {
+      console.error('공지사항 등록 실패:', error);
+      alert('공지사항 등록 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleDeleteNotice = async (noticeId: number) => {
+    if (confirm('이 공지사항을 삭제하시겠습니까?')) {
+      try {
+        await noticeApi.deleteNotice(noticeId);
+        fetchNoticeList();
+      } catch (error) {
+        console.error('공지사항 삭제 실패:', error);
+        alert('공지사항 삭제 중 오류가 발생했습니다.');
       }
     }
   };
@@ -527,10 +583,10 @@ export default function TeacherDashboard() {
             >
               <div className="text-left">
                 <h3 className="text-lg font-bold text-gray-800 group-hover:text-blue-600">
-                  공지사항 작성
+                  알림장 작성
                 </h3>
                 <p className="text-xs text-gray-400 mt-1">
-                  알림장/가정통신문 쓰기
+                  오늘의 알림장 및 공지사항 작성하기
                 </p>
               </div>
               <div className="w-12 h-12 bg-blue-100/50 rounded-full flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
@@ -544,7 +600,7 @@ export default function TeacherDashboard() {
             >
               <div className="text-left">
                 <h3 className="text-lg font-bold text-gray-800">
-                  이번 주 공지사항
+                  이번 주 알림장
                 </h3>
                 <p className="text-xs text-gray-400 mt-1">
                   발송된 내역 확인하기
@@ -569,8 +625,8 @@ export default function TeacherDashboard() {
                 </h3>
               </div>
               <p className="text-[10px] text-gray-400 mt-1 pl-0.5">
-                온도는 학생들의 일기 내용을 바탕으로 AI가 분석한 감정
-                온도입니다.
+                하루 일지 내용을 바탕으로 AI가 분석한 감정 온도로, 높은 온도부터
+                순서대로 표시됩니다.
               </p>
             </div>
 
@@ -604,7 +660,9 @@ export default function TeacherDashboard() {
                         className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
                         style={{
                           transformStyle: 'preserve-3d',
-                          transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                          transform: isFlipped
+                            ? 'rotateY(180deg)'
+                            : 'rotateY(0deg)',
                         }}
                       >
                         {/* 앞면 */}
@@ -643,7 +701,9 @@ export default function TeacherDashboard() {
                                 <span className="text-white font-black text-sm">
                                   {student.ondo.toFixed(1)}
                                 </span>
-                                <span className="text-white text-[10px] font-bold">°C</span>
+                                <span className="text-white text-[10px] font-bold">
+                                  °C
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -678,7 +738,9 @@ export default function TeacherDashboard() {
                               ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
                                   <FileText size={24} className="opacity-20" />
-                                  <span className="text-[10px]">작성된 일기가 없습니다</span>
+                                  <span className="text-[10px]">
+                                    작성된 일기가 없습니다
+                                  </span>
                                 </div>
                               )}
                             </div>
@@ -878,16 +940,12 @@ export default function TeacherDashboard() {
         size="lg"
       >
         <div className="space-y-4">
-          <input
-            type="text"
-            placeholder="제목을 입력하세요"
-            className="w-full p-4 bg-gray-50 rounded-xl border focus:ring-2 focus:ring-blue-200 outline-none font-bold text-lg"
-          />
           <textarea
             className="w-full h-48 bg-gray-50 rounded-xl p-4 resize-none focus:outline-none focus:ring-2 focus:ring-blue-200"
             placeholder="내용을 입력하세요..."
+            value={noticeText}
+            onChange={(e) => setNoticeText(e.target.value)}
           />
-          {/* 여기에 있던 체크박스 div 삭제됨 */}
         </div>
         <div className="flex justify-end gap-3 mt-8">
           <button
@@ -897,7 +955,7 @@ export default function TeacherDashboard() {
             취소
           </button>
           <button
-            onClick={() => setIsWriteNoticeOpen(false)}
+            onClick={handleCreateNotice}
             className="px-6 py-3 rounded-xl bg-blue-500 text-white font-bold hover:bg-blue-600 shadow-lg shadow-blue-200"
           >
             작성 완료
@@ -913,25 +971,45 @@ export default function TeacherDashboard() {
         size="md"
       >
         <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
-          {MOCK_NOTICES.map((notice) => (
-            <div
-              key={notice.id}
-              className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
-            >
-              <div className="flex justify-between items-start mb-1">
-                <h4 className="font-bold text-gray-800">{notice.title}</h4>
-                <span className="text-xs text-gray-400">{notice.date}</span>
-              </div>
-              <div className="flex items-center gap-4 text-sm text-gray-500">
-                <span className="flex items-center gap-1">
-                  <FileText size={14} /> 가정통신문
-                </span>
-                <span className="flex items-center gap-1">
-                  <Eye size={14} /> 조회 {notice.views}
-                </span>
-              </div>
+          {notices.length === 0 ? (
+            <div className="text-center py-8 text-gray-400">
+              발송된 내역이 없습니다.
             </div>
-          ))}
+          ) : (
+            notices.map((notice) => (
+              <div
+                key={notice.noticeId}
+                className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors group relative"
+              >
+                <div className="flex justify-between items-start mb-1">
+                  <h4 className="font-bold text-gray-800 flex-1 pr-8">
+                    {notice.text.length > 30
+                      ? notice.text.substring(0, 30) + '...'
+                      : notice.text}
+                  </h4>
+                  <span className="text-xs text-gray-400">
+                    {notice.noticeDate}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4 text-sm text-gray-500">
+                  <span className="flex items-center gap-1">
+                    <FileText size={14} /> 알림장
+                  </span>
+                </div>
+                {/* 삭제 버튼 */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteNotice(notice.noticeId);
+                  }}
+                  className="absolute top-4 right-4 p-1.5 bg-white border border-red-100 text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50"
+                  title="삭제"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))
+          )}
         </div>
 
         <div className="mt-6 pt-4 border-t flex justify-center">
