@@ -80,6 +80,7 @@ public class AiEmotionService {
                 
                 다음 JSON 형식으로만 응답해주세요. 다른 텍스트 없이 JSON만 출력하세요.
                 {
+                  "content": "입력 정보를 바탕으로 조합해서 한 문장으로 정리해줘. 단, 너가 임의로 추론해서 없는 이야기를 작성하지마. 아이가 직접 일기를 쓴 것 처러 작성해줘",
                   "emotion": "HAPPY 또는 NORMAL 또는 SAD 중 하나",
                   "analysis": "한 줄로 감정 분석 요약 (초등학생 학부모/선생님이 읽을 수 있게 따뜻한 톤으로)",
                   "score": "아이의 감정상태 0.0 ~ 100.0 사이의 점수, string 형식으로 답변해줘"
@@ -121,6 +122,7 @@ public class AiEmotionService {
         }
 
         // 간단한 파싱
+        String content = extractValue(json, "content");
         String emotion = extractValue(json, "emotion");
         String analysis = extractValue(json, "analysis");
         String score = extractValue(json, "score");
@@ -141,7 +143,7 @@ public class AiEmotionService {
             ondo = 50.0;
         }
 
-        diary.updateAiAnalysis(aiEmotion, analysis);
+        diary.updateAiAnalysis(aiEmotion, analysis, content);
         diaryRepository.save(diary);
         long count = diaryRepository.findDiariesByStudentId(studentId).stream().count();
         Student student = studentRepository.findById(studentId)
