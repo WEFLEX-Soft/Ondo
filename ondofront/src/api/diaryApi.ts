@@ -42,6 +42,10 @@ export interface DiaryDraftResponse {
   imageViewUrl: string;
   sentiment: string;
   emotions: Record<string, number>;
+  // 미완료 Draft 목록용 추가 필드
+  studentId?: number;
+  studentName?: string;
+  createdAt?: string;
 }
 
 // Draft 생성 (OCR + LLM 분석)
@@ -76,6 +80,30 @@ export const saveDiaryFromDraft = async (
   const response = await apiClient.post(`/ocr/diaries?${params.toString()}`);
 
   return response.data;
+};
+
+// 학생별 미완료 Draft 조회
+export const getPendingDraft = async (studentId: number): Promise<DiaryDraftResponse | null> => {
+  try {
+    const response = await apiClient.get('/ocr/diaries/drafts/pending', {
+      params: { studentId },
+    });
+    return response.data;
+  } catch {
+    return null;
+  }
+};
+
+// 학급 전체 미완료 Draft 목록 조회
+export const getPendingDraftsByClassroom = async (classroomId: number): Promise<DiaryDraftResponse[]> => {
+  try {
+    const response = await apiClient.get('/ocr/diaries/drafts/pending/classroom', {
+      params: { classroomId },
+    });
+    return response.data || [];
+  } catch {
+    return [];
+  }
 };
 
 // ========== 상담(Meeting) 관련 API ==========

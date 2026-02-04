@@ -16,6 +16,7 @@ import {
 } from 'date-fns';
 import { getStudentDetail, type StudentDetail } from '@/api/teacherApi';
 import { toast } from '@/stores/toastStore';
+import { useOcrStore } from '@/stores/ocrStore';
 
 import {
   User,
@@ -154,18 +155,38 @@ export default function StudentManagementPage() {
   // 모달 상태
   const [isIntroModalOpen, setIsIntroModalOpen] = useState(false);
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
-  const [isOcrResultModalOpen, setIsOcrResultModalOpen] = useState(false);
   const [isObsModalOpen, setIsObsModalOpen] = useState(false); // 관찰일지 작성 모달
 
-  // OCR 백그라운드 처리 상태
-  const [ocrResult, setOcrResult] = useState<{
-    draftId: number;
-    draftContent: string;
-    llmConfidence: number;
-    needsReview: boolean;
-    sentiment: string;
-    preview: string;
-  } | null>(null);
+  // OCR 백그라운드 처리 상태 (학생별, 여러 개 지원)
+  // OCR 상태는 전역 store로 관리 (페이지 이동해도 유지)
+  // statuses를 직접 구독해야 데이터 변경 시 리렌더링됨
+  const ocrStatuses = useOcrStore((state) => state.statuses);
+  const addOcrPending = useOcrStore((state) => state.addPending);
+  const addOcrCompleted = useOcrStore((state) => state.addCompleted);
+  const updateOcrStatus = useOcrStore((state) => state.updateStatus);
+  const removeOcrStatus = useOcrStore((state) => state.removeStatus);
+  const restorePendingFromStorage = useOcrStore((state) => state.restorePendingFromStorage);
+
+  // statuses에서 파생된 헬퍼 함수들 (컴포넌트 내에서 계산)
+  const getStatusesByStudent = (studentId: number) => {
+    return Array.from(ocrStatuses.values())
+      .filter((s) => s.studentId === studentId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  };
+  const getPendingCount = (studentId: number) => {
+    return Array.from(ocrStatuses.values())
+      .filter((s) => s.studentId === studentId && s.status === 'pending')
+      .length;
+  };
+  const getCompletedCount = (studentId: number) => {
+    return Array.from(ocrStatuses.values())
+      .filter((s) => s.studentId === studentId && s.status === 'completed')
+      .length;
+  };
+
+  // 현재 보고 있는 OCR 결과 모달용 (id로 관리)
+  const [viewingOcrId, setViewingOcrId] = useState<string | null>(null);
+  const viewingOcrStatus = viewingOcrId ? ocrStatuses.get(viewingOcrId) : null;
 
   // 상담 상세 보기 상태
   const [viewingCounselingId, setViewingCounselingId] = useState<number | null>(
@@ -249,33 +270,46 @@ export default function StudentManagementPage() {
   };
 
   // OCR 백그라운드 처리 함수
-  const handleOcrUpload = async (file: File, studentId: number, preview: string) => {
-    const toastId = toast.loading('OCR 분석 중...');
+  const handleOcrUpload = async (file: File, studentId: number) => {
+    const studentName = students.find(s => s.studentId === studentId)?.studentName || '학생';
+    const toastId = toast.loading(`${studentName} OCR 분석 중...`);
+
+    // pending 상태로 추가 (고유 ID 반환)
+    const ocrId = addOcrPending(studentId, studentName);
 
     try {
       const { createDiaryDraft } = await import('@/api/diaryApi');
       const result = await createDiaryDraft(studentId, file);
 
-      setOcrResult({
-        draftId: result.draftId,
-        draftContent: result.draftContent,
-        llmConfidence: result.llmConfidence,
-        needsReview: result.needsReview,
-        sentiment: result.sentiment,
-        preview,
+      // completed 상태로 업데이트
+      updateOcrStatus(ocrId, {
+        status: 'completed',
+        result: {
+          draftId: result.draftId,
+          draftContent: result.draftContent,
+          llmConfidence: result.llmConfidence,
+          needsReview: result.needsReview,
+          sentiment: result.sentiment,
+          imageViewUrl: result.imageViewUrl,
+        },
       });
 
       toast.update(toastId, {
         type: 'success',
-        message: 'OCR 분석 완료! 결과를 확인해주세요.',
+        message: `${studentName} OCR 분석 완료!`,
       });
-
-      setIsOcrResultModalOpen(true);
     } catch (err: any) {
       console.error('OCR 분석 실패:', err);
+
+      // error 상태로 업데이트
+      updateOcrStatus(ocrId, {
+        status: 'error',
+        error: err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
+      });
+
       toast.update(toastId, {
         type: 'error',
-        message: err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
+        message: `${studentName} OCR 분석 실패`,
       });
     }
   };
@@ -318,9 +352,94 @@ export default function StudentManagementPage() {
     }
   };
 
+  // 백엔드에서 미완료 Draft 목록 조회 및 store에 복원
+  const loadPendingDraftsFromBackend = async () => {
+    try {
+      const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
+      const classroomId = 1; // TODO: 실제 교실 ID로 변경
+      const drafts = await getPendingDraftsByClassroom(classroomId);
+
+      // 각 draft를 store에 추가 (중복 체크는 addCompleted 내부에서 처리)
+      drafts.forEach((draft) => {
+        if (draft.studentId && draft.studentName) {
+          addOcrCompleted({
+            draftId: draft.draftId,
+            studentId: draft.studentId,
+            studentName: draft.studentName,
+            draftContent: draft.draftContent,
+            llmConfidence: draft.llmConfidence,
+            needsReview: draft.needsReview,
+            sentiment: draft.sentiment,
+            imageViewUrl: draft.imageViewUrl,
+            createdAt: draft.createdAt,
+          });
+        }
+      });
+    } catch (err) {
+      console.error('미완료 Draft 복원 실패:', err);
+    }
+  };
+
   useEffect(() => {
     fetchStudents();
+    // 1. 백엔드에서 완료된 draft 로드
+    // 2. localStorage에서 pending 복원 (완료된 것과 비교하여 처리)
+    loadPendingDraftsFromBackend().then(() => {
+      restorePendingFromStorage();
+    });
   }, []);
+
+  // pending 상태가 있으면 폴링으로 백엔드 완료 확인
+  useEffect(() => {
+    // pending 상태인 항목이 있는지 확인
+    const hasPending = Array.from(ocrStatuses.values()).some((s) => s.status === 'pending');
+    if (!hasPending) return;
+
+    // 5초마다 백엔드에서 완료된 draft 확인
+    const pollInterval = setInterval(async () => {
+      try {
+        const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
+        const classroomId = 1;
+        const drafts = await getPendingDraftsByClassroom(classroomId);
+
+        drafts.forEach((draft) => {
+          if (draft.studentId && draft.studentName) {
+            addOcrCompleted({
+              draftId: draft.draftId,
+              studentId: draft.studentId,
+              studentName: draft.studentName,
+              draftContent: draft.draftContent,
+              llmConfidence: draft.llmConfidence,
+              needsReview: draft.needsReview,
+              sentiment: draft.sentiment,
+              imageViewUrl: draft.imageViewUrl,
+              createdAt: draft.createdAt,
+            });
+          }
+        });
+
+        // pending 중에서 이제 completed로 매칭된 것들 처리
+        const currentStatuses = useOcrStore.getState().statuses;
+        Array.from(currentStatuses.values())
+          .filter((s) => s.status === 'pending')
+          .forEach((pending) => {
+            // 같은 학생의 completed가 있고 시간이 비슷하면 pending 제거
+            const matchingCompleted = drafts.find(
+              (d) => d.studentId === pending.studentId &&
+                     d.createdAt &&
+                     new Date(d.createdAt).getTime() >= pending.createdAt
+            );
+            if (matchingCompleted) {
+              removeOcrStatus(pending.id);
+            }
+          });
+      } catch (err) {
+        console.error('폴링 중 오류:', err);
+      }
+    }, 5000);
+
+    return () => clearInterval(pollInterval);
+  }, [ocrStatuses, addOcrCompleted, removeOcrStatus]);
 
   // 상담 기록 상태
   const [meetings, setMeetings] = useState<any[]>([]);
@@ -560,6 +679,23 @@ export default function StudentManagementPage() {
                   </div>
                   <span className="text-sm">{student.studentName}</span>
                 </div>
+                {/* OCR 상태 아이콘 (여러 개 지원) */}
+                {getPendingCount(student.studentId) > 0 && (
+                  <div className="flex items-center gap-1">
+                    <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                    {getPendingCount(student.studentId) > 1 && (
+                      <span className="text-xs text-orange-500">{getPendingCount(student.studentId)}</span>
+                    )}
+                  </div>
+                )}
+                {getCompletedCount(student.studentId) > 0 && (
+                  <div className="flex items-center gap-1">
+                    <Check size={16} className="text-green-500" />
+                    {getCompletedCount(student.studentId) > 1 && (
+                      <span className="text-xs text-green-600">{getCompletedCount(student.studentId)}</span>
+                    )}
+                  </div>
+                )}
               </button>
             ),
           )}
@@ -690,6 +826,47 @@ export default function StudentManagementPage() {
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
                     {basicSubTab === 'DIARY' ? (
                       <>
+                        {/* OCR 상태 배너 (여러 개 지원) */}
+                        {selectedStudentId && getStatusesByStudent(selectedStudentId).length > 0 && (
+                          <div className="mb-3 shrink-0 space-y-2">
+                            {getStatusesByStudent(selectedStudentId).map((ocrStatus) => (
+                              <div key={ocrStatus.id}>
+                                {ocrStatus.status === 'pending' && (
+                                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
+                                    <div className="w-5 h-5 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                                    <span className="text-sm font-medium text-orange-700">OCR 분석 중...</span>
+                                  </div>
+                                )}
+                                {ocrStatus.status === 'completed' && (
+                                  <button
+                                    onClick={() => setViewingOcrId(ocrStatus.id)}
+                                    className="w-full bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-3 hover:bg-green-100 transition-colors"
+                                  >
+                                    <Check size={18} className="text-green-600" />
+                                    <span className="text-sm font-medium text-green-700">OCR 분석 완료 (클릭하여 확인)</span>
+                                  </button>
+                                )}
+                                {ocrStatus.status === 'error' && (
+                                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <AlertCircle size={18} className="text-red-600" />
+                                      <span className="text-sm font-medium text-red-700">
+                                        OCR 분석 실패: {ocrStatus.error}
+                                      </span>
+                                    </div>
+                                    <button
+                                      onClick={() => removeOcrStatus(ocrStatus.id)}
+                                      className="text-red-400 hover:text-red-600"
+                                    >
+                                      <X size={16} />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
                         <div className="flex-1 flex flex-col min-h-0 relative">
                           {diariesLoading ? (
                             <div className="flex-1 flex items-center justify-center">
@@ -1084,26 +1261,24 @@ export default function StudentManagementPage() {
         isOpen={isOcrModalOpen}
         onClose={() => setIsOcrModalOpen(false)}
         studentId={selectedStudentId}
-        onStartUpload={(file, preview) => {
+        onStartUpload={(file) => {
           if (selectedStudentId) {
             setIsOcrModalOpen(false);
-            handleOcrUpload(file, selectedStudentId, preview);
+            handleOcrUpload(file, selectedStudentId);
           }
         }}
       />
       <OcrResultModal
-        isOpen={isOcrResultModalOpen}
-        onClose={() => {
-          setIsOcrResultModalOpen(false);
-          setOcrResult(null);
-        }}
-        result={ocrResult}
+        isOpen={viewingOcrId !== null}
+        onClose={() => setViewingOcrId(null)}
+        result={viewingOcrStatus?.result ?? null}
         onDiarySaved={() => {
-          if (selectedStudentId) {
-            fetchDiaries(selectedStudentId);
+          if (viewingOcrId && viewingOcrStatus) {
+            fetchDiaries(viewingOcrStatus.studentId);
+            // OCR 상태 삭제
+            removeOcrStatus(viewingOcrId);
           }
-          setIsOcrResultModalOpen(false);
-          setOcrResult(null);
+          setViewingOcrId(null);
         }}
       />
       <ObservationWriteModal
@@ -1208,7 +1383,7 @@ function OcrUploadModal({
   isOpen: boolean;
   onClose: () => void;
   studentId: number | null;
-  onStartUpload: (file: File, preview: string) => void;
+  onStartUpload: (file: File) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
@@ -1244,7 +1419,7 @@ function OcrUploadModal({
 
   const handleUpload = () => {
     if (!file || !studentId) return;
-    onStartUpload(file, preview);
+    onStartUpload(file);
     clearFile();
   };
 
@@ -1344,7 +1519,7 @@ function OcrResultModal({
     llmConfidence: number;
     needsReview: boolean;
     sentiment: string;
-    preview: string;
+    imageViewUrl: string;
   } | null;
   onDiarySaved?: () => void;
 }) {
@@ -1417,14 +1592,14 @@ function OcrResultModal({
         </div>
 
         <div className="flex gap-4">
-          {result.preview && (
+          {result.imageViewUrl && (
             <div className="w-1/2 flex-shrink-0">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 원본 이미지
               </label>
               <div className="border border-gray-200 rounded-lg p-2 bg-gray-50 h-48 overflow-auto">
                 <img
-                  src={result.preview}
+                  src={result.imageViewUrl}
                   alt="원본 이미지"
                   className="max-w-full h-auto"
                 />
@@ -1432,7 +1607,7 @@ function OcrResultModal({
             </div>
           )}
 
-          <div className={result.preview ? 'w-1/2' : 'w-full'}>
+          <div className={result.imageViewUrl ? 'w-1/2' : 'w-full'}>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               {result.needsReview ? '내용 확인 및 수정' : '인식된 내용'}
             </label>
