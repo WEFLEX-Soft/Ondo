@@ -11,6 +11,7 @@ import ObservationRecordPage from '@/features/teacher/pages/ObservationRecordPag
 import ClassSettingsPage from '@/features/teacher/pages/ClassSettingsPage';
 import MainPage from '@/pages/MainPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import { ToastContainer } from '@/components/common/Toast';
 import RoleProtectedRoute from './components/auth/RoleProtectedRoute'; // [추가]
 import { useAuthStore } from '@/stores/authStore';
 
@@ -32,6 +33,8 @@ function App() {
   };
 
   return (
+    <>
+    <ToastContainer />
     <Routes>
       {/* Public Routes */}
       <Route
@@ -91,6 +94,7 @@ function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }
 
