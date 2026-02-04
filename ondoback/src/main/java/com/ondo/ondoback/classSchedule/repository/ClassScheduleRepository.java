@@ -63,4 +63,22 @@ public interface ClassScheduleRepository extends JpaRepository<ClassSchedule, Lo
             @Param("to") LocalDate to,
             @Param("category") ScheduleCategory category
     );
+
+    @Query("""
+                select s
+                from ClassSchedule s
+                where s.deletedAt is null
+                  and s.classroom.id = :classroomId
+                  and s.student.id = :studentId
+                  and s.date between :from and :to
+                  and (:category is null or s.category = :category)
+                order by s.date asc, s.startTime asc
+            """)
+    List<ClassSchedule> findInRangeStudent(
+            @Param("classroomId") Long classroomId,
+            @Param("studentId") Long studentId,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("category") ScheduleCategory category
+    );
 }
