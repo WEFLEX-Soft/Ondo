@@ -121,8 +121,11 @@ public class AiEmotionService {
             json = json.replaceAll("```json\\s*", "").replaceAll("```\\s*", "");
         }
 
-        // 간단한 파싱
-        String content = extractValue(json, "content");
+        // 파싱
+        String content = diary.getContent();
+        if (content.startsWith("[주제")) {
+            content = extractValue(json, "content");
+        }
         String emotion = extractValue(json, "emotion");
         String analysis = extractValue(json, "analysis");
         String score = extractValue(json, "score");
