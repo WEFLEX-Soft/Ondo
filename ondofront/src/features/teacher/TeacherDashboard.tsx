@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
 // scheduleApi에서 함수와 타입을 가져옵니다.
 import {
   getSchedules,
@@ -129,6 +130,7 @@ const getWeekDates = (baseDate: Date) => {
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
 
   // --- 상태 관리 ---
   const [isLoading, setIsLoading] = useState(true);
@@ -302,7 +304,7 @@ export default function TeacherDashboard() {
       <div className="flex justify-between items-start px-2">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
-            안녕하세요, 차지윤 선생님!
+            안녕하세요, {user?.name || '선생님'} 선생님!
           </h1>
           <p className="text-gray-500 mt-1">
             오늘도 아이들과 따뜻한 하루 보내세요 ☀️
