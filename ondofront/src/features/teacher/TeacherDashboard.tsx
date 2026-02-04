@@ -37,7 +37,7 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 
-// --- 타입 정의 (API 파일에 정의된 것을 사용하므로 중복 제거 가능하지만, UI용 매핑은 유지) ---
+// 타입 정의
 interface Student {
   studentId: number;
   name: string;
@@ -76,7 +76,7 @@ const CATEGORY_REVERSE_MAP: Record<ScheduleCategory, string> = {
   COUNSELING: '상담',
 };
 
-// --- 날짜 헬퍼 함수 ---
+// 날짜 헬퍼 함수
 const getFormattedDate = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -137,8 +137,7 @@ export default function TeacherDashboard() {
             data.map(async (student) => {
               try {
                 const diaries = await getStudentDiaries(student.studentId);
-                // 최신순 정렬 (혹은 API가 이미 정렬되어 있다면 첫 번째)
-                // DiaryItem interface: writtenDate string
+
                 const sortedDiaries = diaries.sort(
                   (a, b) =>
                     new Date(b.writtenDate).getTime() -
@@ -191,7 +190,7 @@ export default function TeacherDashboard() {
   const [notices, setNotices] = useState<NoticeResponse[]>([]);
   const [noticeText, setNoticeText] = useState('');
 
-  // --- 시계 ---
+  // 시계
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
@@ -208,7 +207,7 @@ export default function TeacherDashboard() {
     }
   };
 
-  // --- 데이터 패칭 (초기 로드 및 일정 조회) ---
+  // 데이터 패칭 (초기 로드 및 일정 조회)
   useEffect(() => {
     // 1. 대시보드 기본 데이터 로드
     const fetchDashboard = async () => {
@@ -304,10 +303,10 @@ export default function TeacherDashboard() {
 
     try {
       if (isEditMode && editingId) {
-        // 수정 (PUT) - scheduleApi 사용
+        // 수정
         await updateSchedule(editingId, payload);
       } else {
-        // 추가 (POST) - scheduleApi 사용
+        // 추가
         await createSchedule(payload);
       }
 
@@ -323,7 +322,7 @@ export default function TeacherDashboard() {
   const handleDeleteSchedule = async (id: number) => {
     if (confirm('이 일정을 삭제하시겠습니까?')) {
       try {
-        // 삭제 (DELETE) - scheduleApi 사용
+        // 삭제
         await deleteSchedule(id);
         await fetchScheduleList();
       } catch (error) {
@@ -617,15 +616,22 @@ export default function TeacherDashboard() {
           <div className="relative">
             <div className="px-1 mb-2">
               <div className="flex items-center gap-2">
-                <AlertCircle className="text-red-500" size={18} />
-                <h3 className="text-base font-bold text-gray-800">
+                {/* 툴팁 그룹 추가 */}
+                <div className="relative group">
+                  <AlertCircle
+                    className="text-red-500 cursor-pointer"
+                    size={25}
+                  />
+                  {/* 툴팁 내용 */}
+                  <div className="absolute left-0 top-full mt-2 w-64 p-3 bg-gray-900/95 text-white text-xs rounded-xl shadow-xl z-50 hidden group-hover:block backdrop-blur-sm border border-white/10 whitespace-pre-line leading-relaxed">
+                    AI 감정분석을 통해 오늘의 하루일지 온도가 낮은 학생을
+                    우선으로, 전체 온도가 낮은 학생이 다음으로 보여집니다.
+                  </div>
+                </div>
+                <h3 className="text-lg font-bold text-gray-800">
                   오늘의 집중 케어
                 </h3>
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 pl-0.5">
-                하루 일지 내용을 바탕으로 AI가 분석한 감정 온도로, 높은 온도부터
-                순서대로 표시됩니다.
-              </p>
             </div>
 
             <div className="relative group">
@@ -684,7 +690,7 @@ export default function TeacherDashboard() {
                             </div>
                           )}
 
-                          {/* 하단 정보 (이름 및 온도) - 디자인 개선 및 온도 위치 이동 */}
+                          {/* 하단 정보 */}
                           <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
                             <div className="flex items-end justify-between">
                               <div className="text-left">
@@ -692,7 +698,6 @@ export default function TeacherDashboard() {
                                   {student.studentName}
                                 </h4>
                               </div>
-                              {/* 온도를 하단 우측으로 이동 및 디자인 고도화 */}
                               <div
                                 className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
                               >
@@ -735,7 +740,10 @@ export default function TeacherDashboard() {
                                 </p>
                               ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
-                                  <FileText size={24} className="opacity-20" />
+                                  <FileText
+                                    size={24}
+                                    className="opacity-20"
+                                  />
                                   <span className="text-[10px]">
                                     작성된 일기가 없습니다
                                   </span>
@@ -744,7 +752,6 @@ export default function TeacherDashboard() {
                             </div>
                           </div>
 
-                          {/* 버튼 클릭 문제 해결: onClick 핸들러 강화 및 명확한 영역 확보 */}
                           <div className="mt-3 shrink-0">
                             <button
                               type="button"
@@ -791,7 +798,7 @@ export default function TeacherDashboard() {
               </div>
             </div>
 
-            {/* 리스트 영역: 2열 그리드 적용, 고정 높이 대신 최대 높이 설정 */}
+            {/* 리스트 영역 */}
             <div className="grid grid-cols-2 gap-2 overflow-y-auto custom-scrollbar pr-1 max-h-[200px]">
               {unwrittenStudents.length > 0 ? (
                 unwrittenStudents.map((student) => (
@@ -803,14 +810,13 @@ export default function TeacherDashboard() {
                     <div className="w-7 h-7 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 text-[10px] font-bold flex-shrink-0">
                       {student.name[0]}
                     </div>
-                    {/* 이름 (알림 버튼 제거됨) */}
+                    {/* 이름 */}
                     <span className="font-bold text-gray-700 text-xs truncate">
                       {student.name}
                     </span>
                   </div>
                 ))
               ) : (
-                /* 데이터가 없을 때 메시지는 2칸을 모두 차지하도록 col-span-2 설정 */
                 <div className="col-span-2 text-center text-gray-400 py-6 text-xs">
                   모두 작성했습니다! 🎉
                 </div>
