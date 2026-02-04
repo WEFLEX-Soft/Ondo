@@ -391,16 +391,16 @@ const Question1Step = ({ mood, onSelect }: { mood: DiaryMood, onSelect: (topic: 
 
 const Question2ChoicesStep = ({ topic, text, onSelect }: { topic: string, text: string, onSelect: (choice: string) => void }) => {
   const topicChoices: Record<string, string[]> = {
-    '공부1': ['잘 이해됐어', '문제를 잘 풀었어', '재미있었어', '칭찬받았어'],
-    '공부3': ['어려웠어', '잘 이해가 안 됐어', '틀린 게 많았어', '집중이 안 됐어'],
+    '공부1': ['잘 이해됐어', '문제를\n잘 풀었어', '재미있었어', '칭찬받았어'],
+    '공부3': ['어려웠어', '잘 이해가\n안 됐어', '틀린 게\n많았어', '집중이\n안 됐어'],
 
-    '친구1': ['같이 웃으면서 놀았어', '내 얘기를 들어줬어', '나를 도와줬어', '그냥 함께 있어서 좋았어'],
-    '친구3': ['다퉜어', '내 마음을 몰라줬어', '같이 놀지 못했어', '말이 오해됐어'],
+    '친구1': ['같이 웃으면서\n놀았어', '내 얘기를\n들어줬어', '나를 도와줬어', '그냥 함께\n있어서 좋았어'],
+    '친구3': ['다퉜어', '내 마음을\n몰라줬어', '같이 놀지\n못했어', '말이 오해됐어'],
 
-    '선생님1': ['칭찬해 주셨어', '잘 설명해 주셨어', '도와주셨어', '웃으면서 말씀해 주셨어'],
+    '선생님1': ['칭찬해 주셨어', '잘 설명해\n주셨어', '도와주셨어', '웃으면서\n말씀해 주셨어'],
     '선생님3': ['혼났어', '오해받은 것 같아', '내 말을 못 했어', '기분이 상했어'],
 
-    '가족1': ['이야기해서 좋았어', '선물을 받았어', '함께 시간을 보냈어', '마음이 편안했어'],
+    '가족1': ['이야기해서\n좋았어', '선물을 받았어', '함께 시간을\n보냈어', '마음이\n편안했어'],
     '가족3': ['혼났어', '서운했어', '의견이 달랐어', '맞았어'],
   };
 
@@ -414,7 +414,7 @@ const Question2ChoicesStep = ({ topic, text, onSelect }: { topic: string, text: 
         {currentChoices.map(choice => (
           <button key={choice} onClick={() => onSelect(choice)} className="p-8 rounded-2xl flex flex-col items-center justify-center gap-4 bg-white/60 backdrop-blur-sm transition-all transform hover:scale-105 hover:bg-white shadow-lg text-center">
             <CheckCircle size={48} className="text-green-500" />
-            <span className="text-xl font-bold text-gray-700">{choice}</span>
+            <span className="text-xl font-bold text-gray-700 whitespace-pre-line">{choice}</span>
           </button>
         ))}
       </div>
