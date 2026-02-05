@@ -236,6 +236,11 @@ const MeetingPage = () => {
     const { stopRecording: stopRemoteRecording, onBlobCapturedRef: onParentBlobCapturedRef } = useAudioRecorder(remoteAudioStreamTrack);
     // 상대방 speakerId 저장
     const remoteSpeakerIdRef = useRef<string>("");
+
+    // 양쪽 입장 대기용 (둘 다 입장해야 녹음 시작)
+    const pendingTeacherTrackRef = useRef<MediaStreamTrack | null>(null);
+    const pendingParentTrackRef = useRef<MediaStreamTrack | null>(null);
+    const [bothJoined, setBothJoined] = useState(false);
     
     // 3. 사용자 정보
     // 로그인한 사용자 이름 사용
@@ -316,12 +321,16 @@ const MeetingPage = () => {
         room.on(RoomEvent.TrackSubscribed, (_track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
             setRemoteTracks((prev) => [...prev, { trackPublication: publication, participantIdentity: participant.identity }]);
 
-            // 원격 오디오 트랙 추출 → 녹음용
+            // 원격 오디오 트랙 추출 → 녹음 대기
             if (publication.kind === 'audio' && publication.audioTrack?.mediaStreamTrack) {
-                setRemoteAudioStreamTrack(publication.audioTrack.mediaStreamTrack);
+                pendingParentTrackRef.current = publication.audioTrack.mediaStreamTrack;
                 // participant.identity 형식: "teacher_13" 또는 "parent_16"
                 const idPart = participant.identity.split('_')[1];
                 if (idPart) remoteSpeakerIdRef.current = idPart;
+
+                // 양쪽 다 입장 완료 → 녹음 시작 트리거
+                console.log("학부모 입장 확인, 녹음 시작 트리거");
+                setBothJoined(true);
             }
         });
 
@@ -341,6 +350,11 @@ const MeetingPage = () => {
                     recordingStreamRef.current.getTracks().forEach(track => track.stop());
                     recordingStreamRef.current = null;
                 }
+                // 상태 초기화
+                pendingTeacherTrackRef.current = null;
+                pendingParentTrackRef.current = null;
+                setBothJoined(false);
+
                 setRoom(undefined);
                 setLocalTrack(undefined);
                 setRemoteTracks([]);
@@ -370,20 +384,14 @@ const MeetingPage = () => {
                 console.log("videoTrack is undefined!");
             }
 
-            // 녹음 전용 마이크 스트림 생성 (LiveKit과 독립적으로 동작)
-            try {
-                const recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                recordingStreamRef.current = recordingStream;
-                const recordingTrack = recordingStream.getAudioTracks()[0];
-                if (recordingTrack) {
-                    setAudioStreamTrack(recordingTrack);
-                    console.log("녹음 전용 마이크 스트림 생성 완료");
-                }
-            } catch (err) {
-                console.error("녹음 전용 마이크 스트림 생성 실패:", err);
-                // fallback: LiveKit 트랙 사용
-                const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
-                if (audioTrack?.mediaStreamTrack) setAudioStreamTrack(audioTrack.mediaStreamTrack);
+            // LiveKit 오디오 트랙을 복제해서 녹음용으로 대기 (학부모 입장 시 녹음 시작)
+            const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
+            if (audioTrack?.mediaStreamTrack) {
+                // 트랙 복제 - 원본은 LiveKit 전송용, 복제본은 녹음용
+                const clonedTrack = audioTrack.mediaStreamTrack.clone();
+                pendingTeacherTrackRef.current = clonedTrack;
+                recordingStreamRef.current = new MediaStream([clonedTrack]);
+                console.log("선생님 트랙 대기 중 (학부모 입장 대기)");
             }
         } catch (error) {
             console.error("Join Room Error:", error);
@@ -392,6 +400,15 @@ const MeetingPage = () => {
             setRoom(undefined);
         }
     }
+
+    // 양쪽 다 입장하면 녹음 시작
+    useEffect(() => {
+        if (bothJoined && pendingTeacherTrackRef.current && pendingParentTrackRef.current) {
+            console.log("양쪽 입장 확인, 녹음 시작!");
+            setAudioStreamTrack(pendingTeacherTrackRef.current);
+            setRemoteAudioStreamTrack(pendingParentTrackRef.current);
+        }
+    }, [bothJoined]);
 
     // 상담 종료 처리 - /api/meeting/end 호출
     const leaveRoom = async () => {
@@ -494,6 +511,11 @@ const MeetingPage = () => {
             recordingStreamRef.current = null;
         }
 
+        // 상태 초기화
+        pendingTeacherTrackRef.current = null;
+        pendingParentTrackRef.current = null;
+        setBothJoined(false);
+
         setRoom(undefined);
         setLocalTrack(undefined);
         setRemoteTracks([]);
@@ -537,12 +559,10 @@ const MeetingPage = () => {
         const nextMuted = !isMuted;
         try {
             setIsMuted(nextMuted);
-            // mediaStreamTrack.enabled로 음소거 (마이크 캡처는 유지, 전송만 멈춤)
-            const audioPublication = room.localParticipant.audioTrackPublications.values().next().value;
-            if (audioPublication?.track?.mediaStreamTrack) {
-                audioPublication.track.mediaStreamTrack.enabled = !nextMuted;
-                console.log("음소거 상태:", nextMuted, "트랙 enabled:", !nextMuted);
-            }
+            // setMicrophoneEnabled로 확실하게 음소거
+            // 선생님 녹음은 clone된 트랙으로 계속됨, 학부모는 녹음 안 함
+            await room.localParticipant.setMicrophoneEnabled(!nextMuted);
+            console.log("음소거 상태:", nextMuted);
         } catch (error) {
             console.error("음소거 전환 실패:", error);
             setIsMuted(isMuted);
