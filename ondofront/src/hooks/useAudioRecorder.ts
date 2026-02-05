@@ -159,6 +159,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         }
         if (!streamTrack) {
             prevStreamTrackRef.current = undefined;
+            setSeconds(0);  // 녹음 시간 초기화
         }
     }, [streamTrack]);
 
