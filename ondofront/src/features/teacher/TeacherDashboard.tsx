@@ -148,9 +148,13 @@ export default function TeacherDashboard() {
         .catch((error) => console.error('일기 미작성 학생 조회 실패:', error));
 
       getStudentOndo(currentClassId)
-        .then(async (data) => {
+        .then(async (data: any[]) => {
+          // [수정 1] recentOndo가 null인 학생 필터링 (제외)
+          const validStudents = data.filter((s) => s.recentOndo !== null);
+
           const studentsWithDiary = await Promise.all(
-            data.map(async (student) => {
+            // [수정 2] 필터링된 validStudents 목록을 순회
+            validStudents.map(async (student) => {
               try {
                 const diaries = await getStudentDiaries(student.studentId);
                 const sortedDiaries = diaries.sort(
@@ -162,9 +166,19 @@ export default function TeacherDashboard() {
                   sortedDiaries.length > 0
                     ? sortedDiaries[0].content
                     : undefined;
-                return { ...student, recentDiaryContent: recentContent };
+
+                // [수정 3] UI 표시를 위해 ondo 속성에 recentOndo 값을 덮어씌움
+                return {
+                  ...student,
+                  ondo: student.recentOndo,
+                  recentDiaryContent: recentContent,
+                };
               } catch (e) {
-                return student;
+                // 에러 발생 시에도 recentOndo 값은 적용하여 반환
+                return {
+                  ...student,
+                  ondo: student.recentOndo,
+                };
               }
             }),
           );
