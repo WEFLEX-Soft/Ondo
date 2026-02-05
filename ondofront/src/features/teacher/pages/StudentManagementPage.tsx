@@ -490,8 +490,17 @@ export default function StudentManagementPage() {
 
           // 요약 텍스트 결정 (AI 요약 > 메모 > 기본값)
           let summaryText = '(분석 중...)';
-          if (content?.firstSummary) {
-            summaryText = content.firstSummary;
+          let analysisStatus: 'COMPLETED' | 'PROCESSING' = 'PROCESSING';
+
+          if (content) {
+            // content가 있으면 분석 완료
+            analysisStatus = 'COMPLETED';
+            if (content.firstSummary) {
+              summaryText = content.firstSummary;
+            } else {
+              // 분석은 완료됐지만 내용이 비어있음
+              summaryText = '분석할 내용이 부족합니다.';
+            }
           } else if (m.memo) {
             summaryText = m.memo;
           }
@@ -505,7 +514,7 @@ export default function StudentManagementPage() {
             secondSummary: content?.secondSummary || null,
             category: content?.firstCategory || m.category,
             secondCategory: content?.secondCategory || null,
-            status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
+            status: analysisStatus,
           };
         })
       );

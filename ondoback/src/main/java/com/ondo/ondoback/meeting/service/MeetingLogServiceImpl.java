@@ -36,11 +36,9 @@ public class MeetingLogServiceImpl implements MeetingLogService {
     @Override
     @Transactional(readOnly = true) // 조회
     public MeetingLogResponse getLog(Long meetingId) {
-
-        MeetingLog log = repo.findByMeeting_Id(meetingId)
-                .orElseThrow(() -> new IllegalStateException("상담 기록이 없습니다."));
-
-        return MeetingLogResponse.from(log);
+        return repo.findByMeeting_Id(meetingId)
+                .map(MeetingLogResponse::from)
+                .orElse(null);  // 없으면 null 반환 (500 에러 방지)
     }
 
     @Override
