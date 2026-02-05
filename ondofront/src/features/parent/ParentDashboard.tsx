@@ -125,9 +125,7 @@ export default function ParentDashboard() {
   useEffect(() => {
     if (!childId) return;
     noticeApi.getParentNotices(childId).then((data) => {
-      const today = new Date().toISOString().split('T')[0];
-      const todayNotices = data.filter((n: any) => n.noticeDate === today);
-      setNotices(todayNotices);
+      setNotices(data);
       setNoticeIdx(0);
     });
   }, [childId]);

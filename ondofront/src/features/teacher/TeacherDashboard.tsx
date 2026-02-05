@@ -31,6 +31,9 @@ import {
   AlertCircle,
   FileText,
   User,
+  ChevronDown,
+  ChevronUp,
+  Save,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 
@@ -180,10 +183,20 @@ export default function TeacherDashboard() {
 
   const [flippedCardIds, setFlippedCardIds] = useState<Set<number>>(new Set());
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 알림장 관련 상태
   const [isWriteNoticeOpen, setIsWriteNoticeOpen] = useState(false);
   const [isNoticeListOpen, setIsNoticeListOpen] = useState(false);
   const [notices, setNotices] = useState<NoticeResponse[]>([]);
   const [noticeText, setNoticeText] = useState('');
+
+  // 알림장 모달 내부 상태 (주간 조회, 접기/펼치기, 수정)
+  const [noticePageDate, setNoticePageDate] = useState(new Date());
+  const [expandedNoticeIds, setExpandedNoticeIds] = useState<Set<number>>(
+    new Set(),
+  );
+  const [editingNoticeId, setEditingNoticeId] = useState<number | null>(null);
+  const [editNoticeContent, setEditNoticeContent] = useState('');
 
   // 시계
   useEffect(() => {
@@ -220,6 +233,16 @@ export default function TeacherDashboard() {
   useEffect(() => {
     if (currentClassId) fetchNoticeList();
   }, [currentClassId]);
+
+  // 알림장 모달이 닫힐 때 상태 초기화
+  useEffect(() => {
+    if (!isNoticeListOpen) {
+      setNoticePageDate(new Date());
+      setExpandedNoticeIds(new Set());
+      setEditingNoticeId(null);
+      setEditNoticeContent('');
+    }
+  }, [isNoticeListOpen]);
 
   const fetchScheduleList = async () => {
     try {
@@ -352,17 +375,40 @@ export default function TeacherDashboard() {
     }
   };
 
+  // 알림장 작성 클릭 핸들러 (1일 1회 제한)
+  const handleWriteNoticeClick = () => {
+    const today = getFormattedDate(new Date());
+    const hasTodayNotice = notices.some((n) => n.noticeDate === today);
+    if (hasTodayNotice) {
+      alert(
+        '오늘의 알림장은 이미 작성되었습니다.\n[이번 주 알림장] 메뉴에서 내용을 수정해주세요.',
+      );
+      return;
+    }
+    setIsWriteNoticeOpen(true);
+  };
+
   const handleCreateNotice = async () => {
     if (!currentClassId) return;
     if (!noticeText.trim()) {
       alert('공지 내용을 입력해주세요.');
       return;
     }
+
+    // 이중 체크 (저장 시점에도 확인)
+    const today = getFormattedDate(new Date());
+    const hasTodayNotice = notices.some((n) => n.noticeDate === today);
+    if (hasTodayNotice) {
+      alert('오늘의 알림장은 이미 작성되었습니다.');
+      setIsWriteNoticeOpen(false);
+      return;
+    }
+
     try {
       await noticeApi.createNotice({
         classroomId: currentClassId,
         text: noticeText,
-        noticeDate: getFormattedDate(new Date()),
+        noticeDate: today,
       });
       setNoticeText('');
       setIsWriteNoticeOpen(false);
@@ -374,15 +420,28 @@ export default function TeacherDashboard() {
     }
   };
 
-  const handleDeleteNotice = async (noticeId: number) => {
-    if (confirm('이 공지사항을 삭제하시겠습니까?')) {
-      try {
-        await noticeApi.deleteNotice(noticeId);
-        fetchNoticeList();
-      } catch (error) {
-        console.error('공지사항 삭제 실패:', error);
-        alert('공지사항 삭제 중 오류가 발생했습니다.');
-      }
+  // 삭제 함수 제거됨 (handleDeleteNotice)
+
+  // 알림장 수정 핸들러
+  const handleUpdateNotice = async (notice: NoticeResponse) => {
+    if (!currentClassId) return;
+    if (!editNoticeContent.trim()) {
+      alert('공지 내용을 입력해주세요.');
+      return;
+    }
+    try {
+      await noticeApi.updateNotice(notice.noticeId, {
+        classroomId: currentClassId,
+        text: editNoticeContent,
+        noticeDate: notice.noticeDate,
+      });
+      setEditingNoticeId(null);
+      setEditNoticeContent('');
+      fetchNoticeList();
+      alert('공지사항이 수정되었습니다.');
+    } catch (error) {
+      console.error('공지사항 수정 실패:', error);
+      alert('공지사항 수정 중 오류가 발생했습니다.');
     }
   };
 
@@ -393,6 +452,35 @@ export default function TeacherDashboard() {
       else newSet.add(id);
       return newSet;
     });
+  };
+
+  // 알림장 주간 조회 핸들러
+  const handlePrevNoticeWeek = () => {
+    const newDate = new Date(noticePageDate);
+    newDate.setDate(noticePageDate.getDate() - 7);
+    setNoticePageDate(newDate);
+  };
+
+  const handleNextNoticeWeek = () => {
+    const newDate = new Date(noticePageDate);
+    newDate.setDate(noticePageDate.getDate() + 7);
+    setNoticePageDate(newDate);
+  };
+
+  const toggleNoticeExpand = (id: number) => {
+    setExpandedNoticeIds((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
+      return newSet;
+    });
+  };
+
+  const startEditNotice = (notice: NoticeResponse) => {
+    setEditingNoticeId(notice.noticeId);
+    setEditNoticeContent(notice.text);
+    // 수정 시 자동으로 펼치기
+    setExpandedNoticeIds((prev) => new Set(prev).add(notice.noticeId));
   };
 
   if (isLoading)
@@ -415,6 +503,18 @@ export default function TeacherDashboard() {
 
   const start = parseTime(newSchedule.startTime);
   const end = parseTime(newSchedule.endTime);
+
+  // 알림장 필터링 로직
+  const noticeWeek = getWeekDates(noticePageDate);
+  const noticeWeekDates = noticeWeek.map((d) => d.fullDate);
+  const filteredNotices = notices
+    .filter((n) => noticeWeekDates.includes(n.noticeDate))
+    .sort(
+      (a, b) =>
+        new Date(b.noticeDate).getTime() - new Date(a.noticeDate).getTime(),
+    );
+
+  const isToday = (dateStr: string) => dateStr === getFormattedDate(new Date());
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-6 font-sans">
@@ -602,7 +702,7 @@ export default function TeacherDashboard() {
           {/* 공지사항 */}
           <div className="flex gap-4">
             <button
-              onClick={() => setIsWriteNoticeOpen(true)}
+              onClick={handleWriteNoticeClick}
               className="flex-1 bg-white hover:bg-blue-50/50 rounded-[28px] p-5 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
             >
               <div className="text-left">
@@ -610,7 +710,7 @@ export default function TeacherDashboard() {
                   알림장 작성
                 </h3>
                 <p className="text-xs text-gray-400 mt-1">
-                  오늘의 알림장 및 공지사항 작성하기
+                  오늘의 알림장 작성하기
                 </p>
               </div>
               <div className="w-12 h-12 bg-blue-100/50 rounded-full flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
@@ -1029,7 +1129,7 @@ export default function TeacherDashboard() {
       <Modal
         isOpen={isWriteNoticeOpen}
         onClose={() => setIsWriteNoticeOpen(false)}
-        title="공지사항 작성"
+        title="알림장 작성"
         size="lg"
       >
         <div className="space-y-4">
@@ -1056,51 +1156,130 @@ export default function TeacherDashboard() {
         </div>
       </Modal>
 
-      {/* 이번주 알림장 */}
+      {/* 이번주 알림장 모달 */}
       <Modal
         isOpen={isNoticeListOpen}
         onClose={() => setIsNoticeListOpen(false)}
-        title="이번 주 발송 내역"
+        title="알림장 발송 내역"
         size="md"
       >
-        <div className="space-y-3 max-h-[400px] overflow-y-auto custom-scrollbar">
-          {notices.length === 0 ? (
+        <div className="mb-4 flex items-center justify-between bg-gray-50 p-2 rounded-xl">
+          <button
+            onClick={handlePrevNoticeWeek}
+            className="p-1 hover:bg-gray-200 rounded-lg text-gray-500"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <span className="text-sm font-bold text-gray-700">
+            {noticeWeekDates[0]} ~ {noticeWeekDates[6]}
+          </span>
+          <button
+            onClick={handleNextNoticeWeek}
+            className="p-1 hover:bg-gray-200 rounded-lg text-gray-500"
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+
+        {/* 높이를 h-[420px]로 고정하여 5개 정도의 아이템이 꽉 차게 보이도록 설정 */}
+        <div className="space-y-3 h-[420px] overflow-y-auto custom-scrollbar">
+          {filteredNotices.length === 0 ? (
             <div className="text-center py-8 text-gray-400">
-              발송된 내역이 없습니다.
+              해당 주간에 발송된 내역이 없습니다.
             </div>
           ) : (
-            notices.map((notice) => (
-              <div
-                key={notice.noticeId}
-                className="p-4 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-gray-100 transition-colors group relative"
-              >
-                <div className="flex justify-between items-start mb-1">
-                  <h4 className="font-bold text-gray-800 flex-1 pr-8">
-                    {notice.text.length > 30
-                      ? notice.text.substring(0, 30) + '...'
-                      : notice.text}
-                  </h4>
-                  <span className="text-xs text-gray-400">
-                    {notice.noticeDate}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <span className="flex items-center gap-1">
-                    <FileText size={14} /> 알림장
-                  </span>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteNotice(notice.noticeId);
-                  }}
-                  className="absolute top-4 right-4 p-1.5 bg-white border border-red-100 text-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50"
-                  title="삭제"
+            filteredNotices.map((notice) => {
+              const isExpanded = expandedNoticeIds.has(notice.noticeId);
+              const isEditing = editingNoticeId === notice.noticeId;
+              const isNoticeToday = isToday(notice.noticeDate);
+
+              return (
+                <div
+                  key={notice.noticeId}
+                  className="rounded-2xl bg-white border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <X size={14} />
-                </button>
-              </div>
-            ))
+                  {/* 헤더 (날짜 및 토글) */}
+                  <div
+                    onClick={() => toggleNoticeExpand(notice.noticeId)}
+                    className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="bg-blue-100 p-2 rounded-lg text-blue-600">
+                        <FileText size={16} />
+                      </div>
+                      <span className="font-bold text-gray-800 text-sm">
+                        {notice.noticeDate}
+                      </span>
+                      {isNoticeToday && (
+                        <span className="text-[10px] bg-red-100 text-red-500 px-1.5 py-0.5 rounded font-bold">
+                          오늘
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-gray-400">
+                      {isExpanded ? (
+                        <ChevronUp size={16} />
+                      ) : (
+                        <ChevronDown size={16} />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 내용 (펼쳐졌을 때) */}
+                  {isExpanded && (
+                    <div className="px-4 pb-4 pt-0 border-t border-gray-50 bg-gray-50/30">
+                      {isEditing ? (
+                        <div className="mt-3 space-y-2">
+                          <textarea
+                            className="w-full h-32 p-3 rounded-xl border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-100 text-sm resize-none bg-white"
+                            value={editNoticeContent}
+                            onChange={(e) =>
+                              setEditNoticeContent(e.target.value)
+                            }
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingNoticeId(null);
+                                setEditNoticeContent('');
+                              }}
+                              className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-200 rounded-lg"
+                            >
+                              취소
+                            </button>
+                            <button
+                              onClick={() => handleUpdateNotice(notice)}
+                              className="px-3 py-1.5 text-xs font-bold text-white bg-blue-500 hover:bg-blue-600 rounded-lg flex items-center gap-1"
+                            >
+                              <Save size={12} /> 저장
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-3">
+                          <p className="text-sm text-gray-600 whitespace-pre-wrap leading-relaxed">
+                            {notice.text}
+                          </p>
+                          <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-gray-100">
+                            {isNoticeToday && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startEditNotice(notice);
+                                }}
+                                className="px-2 py-1 bg-white border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-50 flex items-center gap-1"
+                              >
+                                <PenLine size={12} /> 수정
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
         <div className="mt-6 pt-4 border-t flex justify-center">
