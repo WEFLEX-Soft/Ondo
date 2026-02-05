@@ -101,10 +101,8 @@ export const MeetingResultPage = () => {
                 </div>
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
                     {content?.stt.map((msg, idx) => {
-                        // 본인 메시지인지 판단 (본인이면 오른쪽, 상대방이면 왼쪽)
-                        const isMyMessage = isTeacher
-                            ? msg.speakerRole === "TEACHER"
-                            : msg.speakerRole === "PARENT";
+                        // 교사 메시지는 오른쪽, 학부모 메시지는 왼쪽
+                        const isMyMessage = msg.speakerRole === "TEACHER";
                         return (
                             <div key={idx} className={`flex flex-col ${isMyMessage ? "items-end" : "items-start"}`}>
                                 <span className="text-xs text-gray-500 mb-1">{msg.speakerRole === "TEACHER" ? "교사" : "학부모"}</span>
