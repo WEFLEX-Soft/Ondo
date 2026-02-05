@@ -369,6 +369,28 @@ const MeetingPage = () => {
             await room.connect(LIVEKIT_URL, token);
             await room.localParticipant.enableCameraAndMicrophone();
 
+            // 기존 참가자의 트랙 확인 (상대방이 먼저 입장한 경우)
+            // TrackSubscribed 이벤트가 connect 전에 발생하지 않으므로 수동 확인 필요
+            room.remoteParticipants.forEach((participant) => {
+                participant.audioTrackPublications.forEach((publication) => {
+                    if (publication.audioTrack?.mediaStreamTrack) {
+                        if (!isParentRoute) {
+                            // 선생님 쪽: 학부모 트랙 설정
+                            setPendingParentTrack(publication.audioTrack.mediaStreamTrack);
+                            const idPart = participant.identity.split('_')[1];
+                            if (idPart) remoteSpeakerIdRef.current = idPart;
+                            console.log("기존 참가자(학부모) 트랙 발견, 대기 설정 완료");
+                        }
+                    }
+                });
+                // 비디오 트랙도 remoteTracks에 추가
+                participant.videoTrackPublications.forEach((publication) => {
+                    if (publication.videoTrack) {
+                        setRemoteTracks((prev) => [...prev, { trackPublication: publication, participantIdentity: participant.identity }]);
+                    }
+                });
+            });
+
             // 로컬 비디오/오디오 트랙 설정
             console.log("videoTrackPublications:", room.localParticipant.videoTrackPublications);
             const videoPub = room.localParticipant.videoTrackPublications.values().next().value;
