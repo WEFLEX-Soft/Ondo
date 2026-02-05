@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { apiClient } from "@/api/apiClient"; // apiClient를 사용한다고 가정
+import { useAuthStore } from "@/stores/authStore";
 
 // API 응답 데이터 타입 정의
 interface SttMessage {
@@ -19,6 +20,11 @@ interface MeetingLog {
 
 export const MeetingResultPage = () => {
     const { meetingId } = useParams<{ meetingId: string }>(); // URL에서 meetingId 추출
+    const { user } = useAuthStore();
+
+    // 본인 역할 판단 (ROLE_TEACHER → 교사, ROLE_PARENT → 학부모)
+    const isTeacher = user?.role === 'ROLE_TEACHER';
+    const mySpeakerLabel = isTeacher ? "교사" : "학부모";
 
     // 데이터 상태
     const [content, setContent] = useState<MeetingContent | null>(null);
@@ -95,18 +101,22 @@ export const MeetingResultPage = () => {
                     <h2 className="text-xl font-bold text-gray-800">📜 상담 대화 전문 (STT)</h2>
                 </div>
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
-                    {content?.stt.map((msg, idx) => (
-                        <div key={idx} className={`flex flex-col ${msg.speaker === "교사" ? "items-end" : "items-start"}`}>
-                            <span className="text-xs text-gray-500 mb-1">{msg.speaker}</span>
-                            <div className={`max-w-[80%] px-4 py-3 rounded-xl text-sm leading-relaxed shadow-sm ${
-                                msg.speaker === "교사" 
-                                    ? "bg-primary-50 text-gray-800 rounded-tr-none border border-primary-100" 
-                                    : "bg-white text-gray-700 rounded-tl-none border border-gray-200"
-                            }`}>
-                                {msg.text}
+                    {content?.stt.map((msg, idx) => {
+                        // 본인 메시지인지 판단 (본인이면 오른쪽, 상대방이면 왼쪽)
+                        const isMyMessage = msg.speaker === mySpeakerLabel;
+                        return (
+                            <div key={idx} className={`flex flex-col ${isMyMessage ? "items-end" : "items-start"}`}>
+                                <span className="text-xs text-gray-500 mb-1">{msg.speaker}</span>
+                                <div className={`max-w-[80%] px-4 py-3 rounded-xl text-sm leading-relaxed shadow-sm ${
+                                    isMyMessage
+                                        ? "bg-primary-50 text-gray-800 rounded-tr-none border border-primary-100"
+                                        : "bg-white text-gray-700 rounded-tl-none border border-gray-200"
+                                }`}>
+                                    {msg.text}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
 
