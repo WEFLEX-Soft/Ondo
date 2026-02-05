@@ -101,6 +101,7 @@ export const MeetingResultPage = () => {
                 </div>
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
                     {content?.stt.map((msg, idx) => {
+                        console.log("msg:", msg, "speakerRole:", msg.speakerRole);
                         // 교사 메시지는 오른쪽, 학부모 메시지는 왼쪽
                         const isMyMessage = msg.speakerRole === "TEACHER";
                         return (
