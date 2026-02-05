@@ -56,15 +56,24 @@ const HOURS = Array.from({ length: 18 }, (_, i) =>
 const MINUTES = ['00', '10', '20', '30', '40', '50'];
 
 const getOndoColor = (temp: number) => {
-  if (temp >= 38) return 'border-red-500 shadow-red-200/50';
-  if (temp >= 36) return 'border-green-500 shadow-green-200/50';
-  return 'border-blue-500 shadow-blue-200/50';
+  // 0~20: 파랑
+  if (temp <= 20) return 'border-blue-500 shadow-blue-200/50';
+  // 21~40: 초록
+  if (temp <= 40) return 'border-green-500 shadow-green-200/50';
+  // 41~60: 노랑
+  if (temp <= 60) return 'border-yellow-400 shadow-yellow-200/50';
+  // 61~80: 주황
+  if (temp <= 80) return 'border-orange-500 shadow-orange-200/50';
+  // 81~100: 빨강
+  return 'border-red-500 shadow-red-200/50';
 };
 
 const getOndoBadgeColor = (temp: number) => {
-  if (temp >= 38) return 'bg-red-500';
-  if (temp >= 36) return 'bg-green-500';
-  return 'bg-blue-500';
+  if (temp <= 20) return 'bg-blue-500';
+  if (temp <= 40) return 'bg-green-500';
+  if (temp <= 60) return 'bg-yellow-500';
+  if (temp <= 80) return 'bg-orange-500';
+  return 'bg-red-500';
 };
 
 // 카테고리 매핑 (UI <-> API)
@@ -703,8 +712,7 @@ export default function TeacherDashboard() {
                               let targetStudentId = 0;
                               if (schedule.studentName) {
                                 const found = ondoStudents.find(
-                                  (s) =>
-                                    s.studentName === schedule.studentName,
+                                  (s) => s.studentName === schedule.studentName,
                                 );
                                 if (found) targetStudentId = found.studentId;
                               }
@@ -797,8 +805,8 @@ export default function TeacherDashboard() {
                   />
                   {/* 툴팁 내용 */}
                   <div className="absolute left-0 top-full mt-2 w-64 p-3 bg-gray-900/95 text-white text-xs rounded-xl shadow-xl z-50 hidden group-hover:block backdrop-blur-sm border border-white/10 whitespace-pre-line leading-relaxed">
-                    AI 감정분석을 통해 오늘의 하루일지 온도가 낮은 학생을
-                    우선으로, 전체 온도가 낮은 학생이 다음으로 보여집니다.
+                    AI 감정 분석 결과를 바탕으로, 오늘의 하루일지 온도가 낮은
+                    학생부터 확인할 수 있습니다.
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800">
