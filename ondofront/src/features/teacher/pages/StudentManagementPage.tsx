@@ -428,6 +428,7 @@ export default function StudentManagementPage() {
             date: m.createdAt
               ? new Date(m.createdAt).toLocaleDateString('ko-KR')
               : '',
+            createdAt: m.createdAt ? new Date(m.createdAt).getTime() : 0,
             type: '학부모',
             method: '화상',
             summary: summaryText,
@@ -438,6 +439,8 @@ export default function StudentManagementPage() {
           };
         }),
       );
+      // 최신순 정렬 (createdAt 내림차순)
+      formattedMeetings.sort((a, b) => b.createdAt - a.createdAt);
       setMeetings(formattedMeetings);
     } catch (err) {
       console.error('상담 기록 조회 실패:', err);
