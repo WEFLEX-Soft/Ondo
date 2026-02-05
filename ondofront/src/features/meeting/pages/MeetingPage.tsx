@@ -383,10 +383,15 @@ const MeetingPage = () => {
                         }
                     }
                 });
-                // 비디오 트랙도 remoteTracks에 추가
-                participant.videoTrackPublications.forEach((publication) => {
-                    if (publication.videoTrack) {
-                        setRemoteTracks((prev) => [...prev, { trackPublication: publication, participantIdentity: participant.identity }]);
+                // 비디오 트랙도 remoteTracks에 추가 (중복 체크)
+                participant.trackPublications.forEach((publication) => {
+                    if (publication.track) {
+                        setRemoteTracks((prev) => {
+                            // 이미 있으면 추가 안 함
+                            const exists = prev.some(t => t.trackPublication.trackSid === publication.trackSid);
+                            if (exists) return prev;
+                            return [...prev, { trackPublication: publication as RemoteTrackPublication, participantIdentity: participant.identity }];
+                        });
                     }
                 });
             });
