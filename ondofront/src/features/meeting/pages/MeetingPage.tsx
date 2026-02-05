@@ -241,10 +241,9 @@ const MeetingPage = () => {
     // 상대방 speakerId 저장
     const remoteSpeakerIdRef = useRef<string>("");
 
-    // 양쪽 입장 대기용 (둘 다 입장해야 녹음 시작)
-    const pendingTeacherTrackRef = useRef<MediaStreamTrack | null>(null);
-    const pendingParentTrackRef = useRef<MediaStreamTrack | null>(null);
-    const [bothJoined, setBothJoined] = useState(false);
+    // 양쪽 입장 대기용 (둘 다 입장해야 녹음 시작) - state로 변경해서 순서 무관하게 동작
+    const [pendingTeacherTrack, setPendingTeacherTrack] = useState<MediaStreamTrack | null>(null);
+    const [pendingParentTrack, setPendingParentTrack] = useState<MediaStreamTrack | null>(null);
     
     // 3. 사용자 정보
     // 로그인한 사용자 이름 사용
@@ -327,14 +326,11 @@ const MeetingPage = () => {
 
             // 원격 오디오 트랙 추출 → 녹음 대기
             if (publication.kind === 'audio' && publication.audioTrack?.mediaStreamTrack) {
-                pendingParentTrackRef.current = publication.audioTrack.mediaStreamTrack;
+                setPendingParentTrack(publication.audioTrack.mediaStreamTrack);
                 // participant.identity 형식: "teacher_13" 또는 "parent_16"
                 const idPart = participant.identity.split('_')[1];
                 if (idPart) remoteSpeakerIdRef.current = idPart;
-
-                // 양쪽 다 입장 완료 → 녹음 시작 트리거
-                console.log("학부모 입장 확인, 녹음 시작 트리거");
-                setBothJoined(true);
+                console.log("학부모 트랙 대기 설정 완료");
             }
         });
 
@@ -355,9 +351,8 @@ const MeetingPage = () => {
                     recordingStreamRef.current = null;
                 }
                 // 상태 초기화
-                pendingTeacherTrackRef.current = null;
-                pendingParentTrackRef.current = null;
-                setBothJoined(false);
+                setPendingTeacherTrack(null);
+                setPendingParentTrack(null);
 
                 setRoom(undefined);
                 setLocalTrack(undefined);
@@ -388,14 +383,16 @@ const MeetingPage = () => {
                 console.log("videoTrack is undefined!");
             }
 
-            // LiveKit 오디오 트랙을 복제해서 녹음용으로 대기 (학부모 입장 시 녹음 시작)
-            const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
-            if (audioTrack?.mediaStreamTrack) {
-                // 트랙 복제 - 원본은 LiveKit 전송용, 복제본은 녹음용
-                const clonedTrack = audioTrack.mediaStreamTrack.clone();
-                pendingTeacherTrackRef.current = clonedTrack;
-                recordingStreamRef.current = new MediaStream([clonedTrack]);
-                console.log("선생님 트랙 대기 중 (학부모 입장 대기)");
+            // 선생님만 녹음 (학부모는 녹음 안 함)
+            if (!isParentRoute) {
+                const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
+                if (audioTrack?.mediaStreamTrack) {
+                    // 트랙 복제 - 원본은 LiveKit 전송용, 복제본은 녹음용
+                    const clonedTrack = audioTrack.mediaStreamTrack.clone();
+                    setPendingTeacherTrack(clonedTrack);
+                    recordingStreamRef.current = new MediaStream([clonedTrack]);
+                    console.log("선생님 트랙 대기 설정 완료");
+                }
             }
         } catch (error) {
             console.error("Join Room Error:", error);
@@ -407,12 +404,12 @@ const MeetingPage = () => {
 
     // 양쪽 다 입장하면 녹음 시작
     useEffect(() => {
-        if (bothJoined && pendingTeacherTrackRef.current && pendingParentTrackRef.current) {
+        if (pendingTeacherTrack && pendingParentTrack) {
             console.log("양쪽 입장 확인, 녹음 시작!");
-            setAudioStreamTrack(pendingTeacherTrackRef.current);
-            setRemoteAudioStreamTrack(pendingParentTrackRef.current);
+            setAudioStreamTrack(pendingTeacherTrack);
+            setRemoteAudioStreamTrack(pendingParentTrack);
         }
-    }, [bothJoined]);
+    }, [pendingTeacherTrack, pendingParentTrack]);
 
     // 상담 종료 처리 - /api/meeting/end 호출
     const leaveRoom = async () => {
@@ -516,9 +513,8 @@ const MeetingPage = () => {
         }
 
         // 상태 초기화
-        pendingTeacherTrackRef.current = null;
-        pendingParentTrackRef.current = null;
-        setBothJoined(false);
+        setPendingTeacherTrack(null);
+        setPendingParentTrack(null);
 
         setRoom(undefined);
         setLocalTrack(undefined);
