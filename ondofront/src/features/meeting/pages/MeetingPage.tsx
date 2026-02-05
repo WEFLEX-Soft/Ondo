@@ -487,6 +487,11 @@ const MeetingPage = () => {
             // /api/meeting/end 호출
             if (teacherBlobData) {
                 try {
+                    console.log("[END] teacherBlobData.audioStartEpoch =", teacherBlobData.audioStartEpoch);
+                    console.log("[END] parentBlobData?.audioStartEpoch =", parentBlobData?.audioStartEpoch);
+                    console.log("[END] Date.now() =", Date.now());
+                    console.log("[END] diff teacher-parent(ms) =", parentBlobData ? (teacherBlobData.audioStartEpoch - parentBlobData.audioStartEpoch) : null);
+
                     const formData = new FormData();
 
                     // fullFile - 전체 녹음 (선생님 녹음 사용)
