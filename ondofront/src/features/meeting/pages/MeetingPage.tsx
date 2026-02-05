@@ -537,8 +537,15 @@ const MeetingPage = () => {
         const nextMuted = !isMuted;
         try {
             setIsMuted(nextMuted);
-            await room.localParticipant.setMicrophoneEnabled(!nextMuted);
-            // 음소거해도 audioStreamTrack은 유지 (녹음 계속 진행)
+            // setMicrophoneEnabled 대신 mute 사용 (마이크는 유지, 전송만 멈춤)
+            const audioPublication = room.localParticipant.audioTrackPublications.values().next().value;
+            if (audioPublication) {
+                if (nextMuted) {
+                    await audioPublication.mute();
+                } else {
+                    await audioPublication.unmute();
+                }
+            }
         } catch (error) {
             console.error("음소거 전환 실패:", error);
             setIsMuted(isMuted);
