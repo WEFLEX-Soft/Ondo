@@ -1,21 +1,23 @@
 import { apiClient } from './apiClient';
 
-// --- 타입 정의 ---
+// 타입 정의
 export type ScheduleCategory = 'WORK' | 'CLASS' | 'EVENT' | 'COUNSELING';
 
 export interface ClassSchedule {
   id: number;
   classroomId?: number;
   category: ScheduleCategory;
-  date: string; // YYYY-MM-DD
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
+  date: string;
+  startTime: string;
+  endTime: string;
   title: string;
   content: string;
+  studentName?: string;
 }
 
 export interface CreateScheduleRequest {
   category: ScheduleCategory;
+  studentId?: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -31,11 +33,17 @@ export interface GetScheduleParams {
   category?: ScheduleCategory;
 }
 
-// --- API 함수 ---
+// 학부모용 일정 조회 파라미터
+export interface GetParentScheduleParams {
+  childId: number;
+  from: string;
+  to: string;
+  category?: ScheduleCategory;
+}
 
-/**
- * 일정 목록 조회
- */
+//API 함수
+
+// 일정 목록 조회
 export const getSchedules = async (
   params: GetScheduleParams,
 ): Promise<ClassSchedule[]> => {
@@ -43,9 +51,17 @@ export const getSchedules = async (
   return response.data.data;
 };
 
-/**
- * 일정 생성
- */
+export const getParentSchedules = async (
+  params: GetParentScheduleParams,
+): Promise<ClassSchedule[]> => {
+  const { childId, ...queryParams } = params;
+  const response = await apiClient.get(`/class-schedules/parent/${childId}`, {
+    params: queryParams,
+  });
+  return response.data.data;
+};
+
+// 일정 생성
 export const createSchedule = async (
   data: CreateScheduleRequest,
 ): Promise<ClassSchedule> => {
@@ -53,9 +69,7 @@ export const createSchedule = async (
   return response.data.data;
 };
 
-/**
- * 일정 수정
- */
+// 일정 수정
 export const updateSchedule = async (
   id: number,
   data: UpdateScheduleRequest,
@@ -64,9 +78,7 @@ export const updateSchedule = async (
   return response.data.data;
 };
 
-/**
- * 일정 삭제
- */
+// 일정 삭제
 export const deleteSchedule = async (id: number): Promise<void> => {
   await apiClient.delete(`/class-schedules/${id}`);
 };
