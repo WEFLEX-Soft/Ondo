@@ -35,6 +35,25 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     ? "ws://localhost:7880/"
     : `wss://${window.location.hostname}/livekit/`;
 
+// 두 오디오 트랙을 하나로 믹싱하는 함수
+const mixAudioTracks = (track1: MediaStreamTrack, track2: MediaStreamTrack): { mixedTrack: MediaStreamTrack; audioContext: AudioContext } => {
+    const audioContext = new AudioContext();
+
+    const source1 = audioContext.createMediaStreamSource(new MediaStream([track1]));
+    const source2 = audioContext.createMediaStreamSource(new MediaStream([track2]));
+
+    const destination = audioContext.createMediaStreamDestination();
+    destination.channelCount = 1;
+
+    source1.connect(destination);
+    source2.connect(destination);
+
+    return {
+        mixedTrack: destination.stream.getAudioTracks()[0],
+        audioContext
+    };
+};
+
 const MeetingPage = () => {
     // URL 파라미터에서 classroomId 및 studentId 가져오기 (자동 선택용)
     const [searchParams] = useSearchParams();
@@ -244,7 +263,15 @@ const MeetingPage = () => {
     // 양쪽 입장 대기용 (둘 다 입장해야 녹음 시작) - state로 변경해서 순서 무관하게 동작
     const [pendingTeacherTrack, setPendingTeacherTrack] = useState<MediaStreamTrack | null>(null);
     const [pendingParentTrack, setPendingParentTrack] = useState<MediaStreamTrack | null>(null);
-    
+
+    // 합친 녹음용 (fullFile - S3 저장용)
+    const [mixedAudioStreamTrack, setMixedAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
+    const mixedAudioContextRef = useRef<AudioContext | null>(null);
+    const { stopRecording: stopMixedRecording, onBlobCapturedRef: onMixedBlobCapturedRef } = useAudioRecorder(mixedAudioStreamTrack);
+
+    // 공통 녹음 시작 시점 (양쪽 시간 동기화용)
+    const [recordingStartEpoch, setRecordingStartEpoch] = useState<number>(0);
+
     // 3. 사용자 정보
     // 로그인한 사용자 이름 사용
     const participantName = user?.name || 'Unknown User';
@@ -350,9 +377,16 @@ const MeetingPage = () => {
                     recordingStreamRef.current.getTracks().forEach(track => track.stop());
                     recordingStreamRef.current = null;
                 }
+                // 믹싱용 AudioContext 정리
+                if (mixedAudioContextRef.current) {
+                    mixedAudioContextRef.current.close();
+                    mixedAudioContextRef.current = null;
+                }
                 // 상태 초기화
                 setPendingTeacherTrack(null);
                 setPendingParentTrack(null);
+                setMixedAudioStreamTrack(undefined);
+                setRecordingStartEpoch(0);
 
                 setRoom(undefined);
                 setLocalTrack(undefined);
@@ -433,6 +467,18 @@ const MeetingPage = () => {
     useEffect(() => {
         if (pendingTeacherTrack && pendingParentTrack) {
             console.log("양쪽 입장 확인, 녹음 시작!");
+
+            // 공통 녹음 시작 시점 저장 (시간 동기화용)
+            const commonStartTime = Date.now();
+            setRecordingStartEpoch(commonStartTime);
+            console.log("공통 녹음 시작 시점:", commonStartTime);
+
+            // 1. 합친 트랙 생성 → fullFile 녹음용 (S3 저장)
+            const { mixedTrack, audioContext } = mixAudioTracks(pendingTeacherTrack, pendingParentTrack);
+            mixedAudioContextRef.current = audioContext;
+            setMixedAudioStreamTrack(mixedTrack);
+
+            // 2. 개별 트랙 → STT용
             setAudioStreamTrack(pendingTeacherTrack);
             setRemoteAudioStreamTrack(pendingParentTrack);
         }
@@ -474,40 +520,60 @@ const MeetingPage = () => {
                 }
             });
 
+            // 합친 녹음 blob 캡처 Promise (fullFile용)
+            const mixedBlobPromise = new Promise<Blob | null>((resolve) => {
+                if (mixedAudioStreamTrack) {
+                    onMixedBlobCapturedRef.current = (blob: Blob) => {
+                        console.log("MIXED 녹음 blob 캡처 완료");
+                        resolve(blob);
+                    };
+                } else {
+                    resolve(null);
+                }
+            });
+
             // 녹음 중단 (S3 업로드 안 함, blob만 캡처)
             if (isRecording) {
                 stopRecording(false, memo);
             }
             stopRemoteRecording(false);
+            stopMixedRecording(false);
 
-            // 양쪽 blob 캡처 완료 대기
-            const [teacherBlobData, parentBlobData] = await Promise.all([teacherBlobPromise, parentBlobPromise]);
-            console.log("양쪽 녹음 blob 캡처 완료, /api/meeting/end 호출 시작");
+            // 모든 blob 캡처 완료 대기
+            const [teacherBlobData, parentBlobData, mixedBlob] = await Promise.all([
+                teacherBlobPromise,
+                parentBlobPromise,
+                mixedBlobPromise
+            ]);
+            console.log("모든 녹음 blob 캡처 완료, /api/meeting/end 호출 시작");
 
             // /api/meeting/end 호출
             if (teacherBlobData) {
                 try {
-                    console.log("[END] teacherBlobData.audioStartEpoch =", teacherBlobData.audioStartEpoch);
-                    console.log("[END] parentBlobData?.audioStartEpoch =", parentBlobData?.audioStartEpoch);
+                    console.log("[END] recordingStartEpoch (공통) =", recordingStartEpoch);
                     console.log("[END] Date.now() =", Date.now());
-                    console.log("[END] diff teacher-parent(ms) =", parentBlobData ? (teacherBlobData.audioStartEpoch - parentBlobData.audioStartEpoch) : null);
 
                     const formData = new FormData();
 
-                    // fullFile - 전체 녹음 (선생님 녹음 사용)
-                    formData.append('fullFile', teacherBlobData.blob, `full_${Date.now()}.webm`);
+                    // fullFile - 합친 녹음 (선생님 + 학부모)
+                    if (mixedBlob) {
+                        formData.append('fullFile', mixedBlob, `full_${Date.now()}.webm`);
+                    } else {
+                        // fallback: 합친 녹음이 없으면 선생님 녹음 사용
+                        formData.append('fullFile', teacherBlobData.blob, `full_${Date.now()}.webm`);
+                    }
                     formData.append('memo', memo);
                     formData.append('studentId', selectedStudentId);
 
-                    // 선생님 녹음
+                    // 선생님 녹음 (STT용) - 공통 시작 시점 사용
                     formData.append('teacherFile', teacherBlobData.blob, `teacher_${Date.now()}.webm`);
-                    formData.append('teacherStartEpoch', teacherBlobData.audioStartEpoch.toString());
+                    formData.append('teacherStartEpoch', recordingStartEpoch.toString());
                     formData.append('teacherId', (user?.memberId || 0).toString());
 
-                    // 학부모 녹음
+                    // 학부모 녹음 (STT용) - 공통 시작 시점 사용
                     if (parentBlobData) {
                         formData.append('parentFile', parentBlobData.blob, `parent_${Date.now()}.webm`);
-                        formData.append('parentStartEpoch', parentBlobData.audioStartEpoch.toString());
+                        formData.append('parentStartEpoch', recordingStartEpoch.toString());
                         formData.append('parentId', remoteSpeakerIdRef.current || '0');
                     } else {
                         // 학부모 녹음 없으면 빈 blob
@@ -544,9 +610,17 @@ const MeetingPage = () => {
             recordingStreamRef.current = null;
         }
 
+        // 믹싱용 AudioContext 정리
+        if (mixedAudioContextRef.current) {
+            mixedAudioContextRef.current.close();
+            mixedAudioContextRef.current = null;
+        }
+
         // 상태 초기화
         setPendingTeacherTrack(null);
         setPendingParentTrack(null);
+        setMixedAudioStreamTrack(undefined);
+        setRecordingStartEpoch(0);
 
         setRoom(undefined);
         setLocalTrack(undefined);
