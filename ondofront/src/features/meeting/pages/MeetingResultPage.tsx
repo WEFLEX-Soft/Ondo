@@ -22,8 +22,8 @@ export const MeetingResultPage = () => {
     const { meetingId } = useParams<{ meetingId: string }>(); // URL에서 meetingId 추출
     const { user } = useAuthStore();
 
-    // 본인 역할 판단 (ROLE_TEACHER → 교사, ROLE_PARENT → 학부모)
-    const isTeacher = user?.role === 'ROLE_TEACHER';
+    // 본인 역할 판단 (teacher → 교사, parent → 학부모)
+    const isTeacher = user?.role === 'teacher';
     const mySpeakerLabel = isTeacher ? "교사" : "학부모";
 
     // 데이터 상태
