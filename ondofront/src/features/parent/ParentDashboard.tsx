@@ -125,9 +125,7 @@ export default function ParentDashboard() {
   useEffect(() => {
     if (!childId) return;
     noticeApi.getParentNotices(childId).then((data) => {
-      const today = new Date().toISOString().split('T')[0];
-      const todayNotices = data.filter((n: any) => n.noticeDate === today);
-      setNotices(todayNotices);
+      setNotices(data);
       setNoticeIdx(0);
     });
   }, [childId]);
@@ -206,7 +204,7 @@ export default function ParentDashboard() {
               </span>
             </div>
             <p className="text-sm mt-1">
-              {grade}학년 {roomName} · {studentNumber}번
+              {roomName} {studentNumber}번
             </p>
             <p className="text-sm text-gray-600 mt-1">{teacherName} 선생님</p>
           </div>
