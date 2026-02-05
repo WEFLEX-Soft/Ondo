@@ -204,7 +204,7 @@ export default function ParentDashboard() {
               </span>
             </div>
             <p className="text-sm mt-1">
-              {grade}학년 {roomName} · {studentNumber}번
+              {roomName} {studentNumber}번
             </p>
             <p className="text-sm text-gray-600 mt-1">{teacherName} 선생님</p>
           </div>
