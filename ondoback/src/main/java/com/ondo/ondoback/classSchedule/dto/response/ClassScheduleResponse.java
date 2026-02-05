@@ -37,7 +37,8 @@ public class ClassScheduleResponse {
     }
 
     public static ClassScheduleResponse from(ClassSchedule s) {
-        String studentName = s.getStudent().getName();
+        String studentName = null;
+        if (s.getStudent() != null) studentName = s.getStudent().getName();
         return new ClassScheduleResponse(
                 s.getId(),
                 s.getClassroom().getId(),
