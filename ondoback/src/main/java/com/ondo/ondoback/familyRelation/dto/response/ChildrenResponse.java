@@ -17,8 +17,9 @@ public class ChildrenResponse {
     private Integer studentNumber;
     private String teacherName;
     private Long parentId;
+    private String profileImageUrl;
 
-    public static ChildrenResponse of(Long childId, String childName, Integer grade, String roomName, Integer studentNumber, String teacherName, Long parentId) {
-        return new ChildrenResponse(childId, childName, grade, roomName, studentNumber, teacherName, parentId);
+    public static ChildrenResponse of(Long childId, String childName, Integer grade, String roomName, Integer studentNumber, String teacherName, Long parentId, String profileImageUrl) {
+        return new ChildrenResponse(childId, childName, grade, roomName, studentNumber, teacherName, parentId, profileImageUrl);
     }
 }

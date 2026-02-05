@@ -80,7 +80,8 @@ public class FamilyRelationServiceImpl implements FamilyRelationService {
                             classroom.getName(),             // roomName
                             student.getStudentNumber(),      // studentNumber
                             classroom.getTeacher().getUsername(),// teacherName
-                            parentId
+                            parentId,                         // 부모 id
+                            student.getProfileImageUrl()     // 학생 프로필 이미지
                     );
                 })
                 .toList();
