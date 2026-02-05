@@ -227,8 +227,9 @@ const MeetingPage = () => {
     const [remoteTracks, setRemoteTracks] = useState<TrackInfo[]>([]);
 
     // 2. 오디오 녹음 관련(커스텀 훅 사용)
-    // 로컬(내 마이크) 녹음
+    // 로컬(내 마이크) 녹음 - 별도 마이크 스트림 사용 (음소거와 독립)
     const [audioStreamTrack, setAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
+    const recordingStreamRef = useRef<MediaStream | null>(null); // 녹음 전용 스트림 (cleanup용)
     const { isRecording, stopRecording, recordingTime, onBlobCapturedRef: onTeacherBlobCapturedRef } = useAudioRecorder(audioStreamTrack);
     // 원격(상대방) 녹음
     const [remoteAudioStreamTrack, setRemoteAudioStreamTrack] = useState<MediaStreamTrack | undefined>(undefined);
@@ -335,6 +336,11 @@ const MeetingPage = () => {
             if (participant.identity.startsWith('teacher_')) {
                 console.log("선생님이 상담을 종료했습니다.");
                 room.disconnect();
+                // 녹음 전용 스트림 정리
+                if (recordingStreamRef.current) {
+                    recordingStreamRef.current.getTracks().forEach(track => track.stop());
+                    recordingStreamRef.current = null;
+                }
                 setRoom(undefined);
                 setLocalTrack(undefined);
                 setRemoteTracks([]);
@@ -364,8 +370,21 @@ const MeetingPage = () => {
                 console.log("videoTrack is undefined!");
             }
 
-            const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
-            if (audioTrack?.mediaStreamTrack) setAudioStreamTrack(audioTrack.mediaStreamTrack);
+            // 녹음 전용 마이크 스트림 생성 (LiveKit과 독립적으로 동작)
+            try {
+                const recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recordingStreamRef.current = recordingStream;
+                const recordingTrack = recordingStream.getAudioTracks()[0];
+                if (recordingTrack) {
+                    setAudioStreamTrack(recordingTrack);
+                    console.log("녹음 전용 마이크 스트림 생성 완료");
+                }
+            } catch (err) {
+                console.error("녹음 전용 마이크 스트림 생성 실패:", err);
+                // fallback: LiveKit 트랙 사용
+                const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.track;
+                if (audioTrack?.mediaStreamTrack) setAudioStreamTrack(audioTrack.mediaStreamTrack);
+            }
         } catch (error) {
             console.error("Join Room Error:", error);
             alert("상담실 접속에 실패했습니다.");
@@ -468,6 +487,12 @@ const MeetingPage = () => {
 
         // 바로 UI 정리 + disconnect
         await room?.disconnect();
+
+        // 녹음 전용 스트림 정리
+        if (recordingStreamRef.current) {
+            recordingStreamRef.current.getTracks().forEach(track => track.stop());
+            recordingStreamRef.current = null;
+        }
 
         setRoom(undefined);
         setLocalTrack(undefined);
