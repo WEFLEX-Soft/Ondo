@@ -537,14 +537,11 @@ const MeetingPage = () => {
         const nextMuted = !isMuted;
         try {
             setIsMuted(nextMuted);
-            // setMicrophoneEnabled 대신 mute 사용 (마이크는 유지, 전송만 멈춤)
+            // mediaStreamTrack.enabled로 음소거 (마이크 캡처는 유지, 전송만 멈춤)
             const audioPublication = room.localParticipant.audioTrackPublications.values().next().value;
-            if (audioPublication) {
-                if (nextMuted) {
-                    await audioPublication.mute();
-                } else {
-                    await audioPublication.unmute();
-                }
+            if (audioPublication?.track?.mediaStreamTrack) {
+                audioPublication.track.mediaStreamTrack.enabled = !nextMuted;
+                console.log("음소거 상태:", nextMuted, "트랙 enabled:", !nextMuted);
             }
         } catch (error) {
             console.error("음소거 전환 실패:", error);
