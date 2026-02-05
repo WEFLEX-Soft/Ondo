@@ -62,6 +62,9 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
 
         Member createdBy = findTeacher(teacherId);
 
+        Student student = studentRepository.findById(req.getStudentId())
+                .orElseThrow(() -> new NotFoundException("없는 학생 입니다."));
+
         ClassSchedule saved = classScheduleRepository.save(
                 ClassSchedule.of(
                         classroom,
@@ -71,7 +74,8 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
                         req.getStartTime(),
                         req.getEndTime(),
                         req.getTitle(),
-                        req.getContent()
+                        req.getContent(),
+                        student
                 )
         );
 
@@ -88,6 +92,10 @@ public class ClassScheduleServiceImpl implements ClassScheduleService {
 
         ClassSchedule schedule = classScheduleRepository.findActiveById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ClassSchedule not found"));
+        
+
+        Student student = studentRepository.findById(req.getStudentId())
+                .orElseThrow(() -> new NotFoundException("없는 학생 입니다."));
 
         if (!schedule.getClassroom().getId().equals(classroom.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Not your classroom schedule");

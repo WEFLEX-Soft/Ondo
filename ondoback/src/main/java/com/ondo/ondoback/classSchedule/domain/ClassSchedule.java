@@ -64,7 +64,7 @@ public class ClassSchedule extends BaseTimeEntity {
 
     private ClassSchedule(Classroom classroom, Member createdBy, ScheduleCategory category,
                           LocalDate date, LocalTime startTime, LocalTime endTime,
-                          String title, String content) {
+                          String title, String content, Student student) {
         this.classroom = classroom;
         this.createdBy = createdBy;
         this.category = category;
@@ -73,12 +73,13 @@ public class ClassSchedule extends BaseTimeEntity {
         this.endTime = endTime;
         this.title = title;
         this.content = content;
+        this.student = student;
     }
 
     public static ClassSchedule of(Classroom classroom, Member createdBy, ScheduleCategory category,
                                    LocalDate date, LocalTime startTime, LocalTime endTime,
-                                   String title, String content) {
-        return new ClassSchedule(classroom, createdBy, category, date, startTime, endTime, title, content);
+                                   String title, String content, Student student) {
+        return new ClassSchedule(classroom, createdBy, category, date, startTime, endTime, title, content, student);
     }
 
     public void update(ScheduleCategory category, LocalDate date, LocalTime startTime,
