@@ -21,9 +21,8 @@ import { useOcrStore } from '@/stores/ocrStore';
 
 import {
   User,
-  FileText,
+  BookOpen, // FileText 제거 (자소서 아이콘)
   PenTool,
-  BookOpen,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -39,7 +38,6 @@ import {
   Calendar,
   AlertCircle,
   Star,
-  Plus,
   Trash2,
   Upload,
   X,
@@ -54,7 +52,6 @@ import {
   Copy,
 } from 'lucide-react';
 
-const ITEMS_PER_PAGE_INFO = 6; // 기본 정보 (2줄 x 3칸 = 6개)
 const ITEMS_PER_PAGE_DIARY = 1; // 일기 1개씩
 const ITEMS_PER_PAGE_OBS = 2; // 관찰 기록 2개씩
 const ITEMS_PER_PAGE_COUNSEL = 5; // 상담 일지 5개씩
@@ -63,67 +60,6 @@ const ITEMS_PER_PAGE_COUNSEL = 5; // 상담 일지 5개씩
 const parseDateString = (dateStr: string) => {
   return new Date(dateStr.replace(/\./g, '-'));
 };
-
-// 학생 목록은 API에서 가져옴
-
-const DUMMY_DETAILS: any = {
-  info: {
-    birth: '2014.05.05 (만 11세)',
-    address: '서울시 강남구 역삼동 개나리 아파트 101동 (06213)',
-    phone: '010-1234-5678 (부)',
-    emergency: '010-9876-5432 (모)',
-    allergy: '복숭아, 고등어',
-    blood: 'O형',
-    physique: '145cm / 38kg',
-    family: '부, 모, 여동생(1명)',
-    dream: '축구선수, 경찰관',
-    hobby: '레고 조립',
-  },
-  diaries: [
-    {
-      id: 1,
-      date: '2026.03.15',
-      mood: 'HAPPY',
-      title: '즐거운 체육 시간',
-      content:
-        '오늘 체육 시간에 피구를 했다. 나는 공격수였는데 공을 3번이나 피해서 끝까지 살아남았다. 우리 팀이 이겼을 때 정말 짜릿했다. 친구들과 함께 땀 흘리며 운동하니 기분이 상쾌했다. 다음 시간에도 또 피구를 했으면 좋겠다.',
-      aiEmotion: 'HAPPY',
-      aiAnalysis: '성취감을 느끼고 긍정적인 에너지가 넘칩니다.',
-    },
-    {
-      id: 2,
-      date: '2026.03.10',
-      weather: '비',
-      mood: 'SAD',
-      title: '비 오는 날',
-      content:
-        '아침부터 비가 왔다. 운동장에서 축구를 못해서 아쉬웠지만 교실에서 보드게임을 했다.',
-      aiEmotion: 'SAD',
-      aiAnalysis: '외부 활동 제한에 대한 아쉬움이 표현되었습니다.',
-    },
-    {
-      id: 3,
-      date: '2026.03.05',
-      weather: '흐림',
-      mood: 'NORMAL',
-      title: '과학 실험',
-      content: '화산 폭발 실험을 했다. 거품이 보글보글 올라오는 게 신기했다.',
-      aiEmotion: 'NORMAL',
-      aiAnalysis: '학습 활동에 대한 호기심이 보입니다.',
-    },
-  ],
-  intro: [
-    {
-      q: '가장 좋아하는 음식은?',
-      a: '치킨과 피자입니다. 매운 음식도 잘 먹습니다.',
-    },
-    { q: '나의 장점은?', a: '달리기를 잘하고 친구 이야기를 잘 들어줍니다.' },
-    { q: '올해 목표는?', a: '줄넘기 2단 뛰기 10개 성공하기!' },
-    { q: '선생님께 한마디', a: '재미있는 체육 시간 많이 만들어주세요.' },
-  ],
-};
-
-// 상담 기록은 API에서 가져옴
 
 const PROFILE_FIELDS = [
   { key: 'birth', label: '생년월일', icon: Calendar },
@@ -150,18 +86,14 @@ export default function StudentManagementPage() {
     null,
   );
 
-  // 탭 상태
+  // 탭 상태 (기본 정보 / 상담 일지) - 자소서 탭 제거됨
   const [activeTab, setActiveTab] = useState<'BASIC' | 'COUNSELING'>('BASIC');
-  const [basicSubTab, setBasicSubTab] = useState<'DIARY' | 'INTRO'>('DIARY');
 
-  // 모달 상태
-  const [isIntroModalOpen, setIsIntroModalOpen] = useState(false);
+  // 모달 상태 (자소서 설정 모달 제거됨)
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
-  const [isObsModalOpen, setIsObsModalOpen] = useState(false); // 관찰일지 작성 모달
+  const [isObsModalOpen, setIsObsModalOpen] = useState(false); 
 
-  // OCR 백그라운드 처리 상태 (학생별, 여러 개 지원)
-  // OCR 상태는 전역 store로 관리 (페이지 이동해도 유지)
-  // statuses를 직접 구독해야 데이터 변경 시 리렌더링됨
+  // OCR 백그라운드 처리 상태
   const ocrStatuses = useOcrStore((state) => state.statuses);
   const addOcrPending = useOcrStore((state) => state.addPending);
   const addOcrCompleted = useOcrStore((state) => state.addCompleted);
@@ -169,7 +101,7 @@ export default function StudentManagementPage() {
   const removeOcrStatus = useOcrStore((state) => state.removeStatus);
   const restorePendingFromStorage = useOcrStore((state) => state.restorePendingFromStorage);
 
-  // statuses에서 파생된 헬퍼 함수들 (컴포넌트 내에서 계산)
+  // OCR 헬퍼 함수
   const getStatusesByStudent = (studentId: number) => {
     return Array.from(ocrStatuses.values())
       .filter((s) => s.studentId === studentId)
@@ -186,24 +118,18 @@ export default function StudentManagementPage() {
       .length;
   };
 
-  // 현재 보고 있는 OCR 결과 모달용 (id로 관리)
   const [viewingOcrId, setViewingOcrId] = useState<string | null>(null);
   const viewingOcrStatus = viewingOcrId ? ocrStatuses.get(viewingOcrId) : null;
 
-  // 상담 상세 보기 상태
   const [viewingCounselingId, setViewingCounselingId] = useState<number | null>(
     null,
   );
 
-  // STT 발화 데이터 상태
   const [utterances, setUtterances] = useState<any[]>([]);
   const [utterancesLoading, setUtterancesLoading] = useState(false);
 
   // 페이지네이션 상태
-  const [studentPage, setStudentPage] = useState(1);
-  const [infoPage, setInfoPage] = useState(1);
   const [diaryPage, setDiaryPage] = useState(1);
-  const [introPage, setIntroPage] = useState(1);
   const [obsPage, setObsPage] = useState(1);
   const [counselPage, setCounselPage] = useState(1);
 
@@ -215,7 +141,6 @@ export default function StudentManagementPage() {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const datePickerRef = useRef<HTMLDivElement>(null);
 
-  // 외부 클릭 감지하여 달력 닫기
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
@@ -232,7 +157,7 @@ export default function StudentManagementPage() {
   const [observations, setObservations] = useState<any[]>([]);
   const [observationsLoading, setObservationsLoading] = useState(false);
 
-  // 학생 상세 조회 함수
+  // 학생 상세 조회
   const fetchStudentDetail = async (studentId: number) => {
     try {
       const detail = await getStudentDetail(studentId);
@@ -243,23 +168,23 @@ export default function StudentManagementPage() {
     }
   };
 
-  // 일기 조회 함수
+  // 일기 조회 함수 (최신순 정렬)
   const fetchDiaries = async (studentId: number) => {
     setDiariesLoading(true);
     try {
       const { getStudentDiaries } = await import('@/api/diaryApi');
       const result = await getStudentDiaries(studentId);
-      // API 응답을 UI 형식으로 변환
+      
       const formattedDiaries = result.map((d) => ({
         id: d.diaryId,
         date: d.writtenDate,
         mood: d.mood,
-        title: '', // 제목은 content 첫 줄에서 추출하거나 비워둠
+        title: '', 
         content: d.content,
         aiEmotion: d.aiEmotion,
         aiAnalysis: d.aiAnalysis,
       }));
-      // 날짜 내림차순 정렬 (최신순)
+      // 날짜 내림차순 정렬 (최신순) - 기존 유지
       formattedDiaries.sort((a, b) => parseDateString(b.date).getTime() - parseDateString(a.date).getTime());
 
       setDiaries(formattedDiaries);
@@ -271,19 +196,16 @@ export default function StudentManagementPage() {
     }
   };
 
-  // OCR 백그라운드 처리 함수
+  // OCR 처리 함수 (생략 없음)
   const handleOcrUpload = async (file: File, studentId: number) => {
     const studentName = students.find(s => s.studentId === studentId)?.studentName || '학생';
     const toastId = toast.loading(`${studentName} OCR 분석 중...`);
-
-    // pending 상태로 추가 (고유 ID 반환)
     const ocrId = addOcrPending(studentId, studentName);
 
     try {
       const { createDiaryDraft } = await import('@/api/diaryApi');
       const result = await createDiaryDraft(studentId, file);
 
-      // completed 상태로 업데이트
       updateOcrStatus(ocrId, {
         status: 'completed',
         result: {
@@ -302,13 +224,10 @@ export default function StudentManagementPage() {
       });
     } catch (err: any) {
       console.error('OCR 분석 실패:', err);
-
-      // error 상태로 업데이트
       updateOcrStatus(ocrId, {
         status: 'error',
         error: err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
       });
-
       toast.update(toastId, {
         type: 'error',
         message: `${studentName} OCR 분석 실패`,
@@ -316,19 +235,28 @@ export default function StudentManagementPage() {
     }
   };
 
-  // 관찰일지 조회 함수
+  // 관찰일지 조회 함수 (최신순 정렬 추가)
   const fetchObservations = async (studentId: number) => {
     setObservationsLoading(true);
     try {
       const { getObservationLogs, CATEGORY_LABELS } = await import('@/api/obsLogApi');
       const result = await getObservationLogs(studentId);
-      // API 응답을 UI 형식으로 변환
+      
       const formattedObs = result.map((o) => ({
         id: o.obsLogId,
         date: o.observationDate,
         category: CATEGORY_LABELS[o.category] || o.category,
         content: o.content,
       }));
+
+      // 날짜 내림차순 정렬 (최신순) - 로직 추가됨
+      formattedObs.sort((a, b) => {
+        // date 형식이 'YYYY-MM-DD' 또는 'YYYY.MM.DD'일 수 있으므로 처리
+        const dateA = new Date(a.date.replace(/\./g, '-')).getTime();
+        const dateB = new Date(b.date.replace(/\./g, '-')).getTime();
+        return dateB - dateA;
+      });
+
       setObservations(formattedObs);
     } catch (err) {
       console.error('관찰일지 조회 실패:', err);
@@ -342,7 +270,7 @@ export default function StudentManagementPage() {
   const fetchStudents = async () => {
     try {
       const { getStudentsInClass } = await import('@/api/diaryApi');
-      const classroomId = 1; // TODO: 실제 교실 ID로 변경
+      const classroomId = 1; 
       const result = await getStudentsInClass(classroomId);
       setStudents(result);
       if (result.length > 0) {
@@ -360,14 +288,13 @@ export default function StudentManagementPage() {
     }
   };
 
-  // 백엔드에서 미완료 Draft 목록 조회 및 store에 복원
+  // 백엔드 Draft 로드 및 OCR 폴링 로직 (생략 없음)
   const loadPendingDraftsFromBackend = async () => {
     try {
       const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
-      const classroomId = 1; // TODO: 실제 교실 ID로 변경
+      const classroomId = 1; 
       const drafts = await getPendingDraftsByClassroom(classroomId);
 
-      // 각 draft를 store에 추가 (중복 체크는 addCompleted 내부에서 처리)
       drafts.forEach((draft) => {
         if (draft.studentId && draft.studentName) {
           addOcrCompleted({
@@ -390,29 +317,20 @@ export default function StudentManagementPage() {
 
   useEffect(() => {
     fetchStudents();
-    // 1. 백엔드에서 완료된 draft 로드
-    // 2. localStorage에서 pending 복원 (완료된 것과 비교하여 처리)
     loadPendingDraftsFromBackend().then(() => {
       restorePendingFromStorage();
     });
   }, []);
 
-  // pending 상태가 있으면 폴링으로 백엔드 완료 확인
   useEffect(() => {
-    // pending 상태인 항목이 있는지 확인
     const pendingItems = Array.from(ocrStatuses.values()).filter((s) => s.status === 'pending');
     if (pendingItems.length === 0) return;
 
-    const PENDING_TIMEOUT_MS = 5 * 60 * 1000; // 5분 타임아웃
-
-    // 5초마다 백엔드에서 완료된 draft 확인
+    const PENDING_TIMEOUT_MS = 5 * 60 * 1000;
     const pollInterval = setInterval(async () => {
       const now = Date.now();
-
-      // 타임아웃된 pending 제거
       pendingItems.forEach((item) => {
         if (now - item.createdAt > PENDING_TIMEOUT_MS) {
-          console.warn(`[OCR] Pending timed out, removing: ${item.id}`);
           removeOcrStatus(item.id);
         }
       });
@@ -421,31 +339,21 @@ export default function StudentManagementPage() {
         const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
         const classroomId = 1;
         const drafts = await getPendingDraftsByClassroom(classroomId);
-
-        // 현재 store에서 이미 완료된 draftId 목록
         const existingCompletedDraftIds = new Set(
           Array.from(ocrStatuses.values())
             .filter((s) => s.status === 'completed' && s.result?.draftId)
             .map((s) => s.result!.draftId)
         );
-
-        // 이번 폴링에서 제거할 pending ID 추적 (중복 제거 방지)
         const removedPendingIds = new Set<string>();
 
         drafts.forEach((draft) => {
           if (draft.studentId && draft.studentName) {
-            // 이미 처리된 draft면 스킵 (pending 제거 안 함)
-            if (existingCompletedDraftIds.has(draft.draftId)) {
-              return;
-            }
-
-            // 새로운 draft: pending 1개 제거하고 completed 추가
+            if (existingCompletedDraftIds.has(draft.draftId)) return;
             const matchingPending = pendingItems
               .filter((p) => p.studentId === draft.studentId && !removedPendingIds.has(p.id))
               .sort((a, b) => a.createdAt - b.createdAt)[0];
 
             if (matchingPending) {
-              console.log(`[OCR] Removing pending ${matchingPending.id} - matched with draft ${draft.draftId}`);
               removeOcrStatus(matchingPending.id);
               removedPendingIds.add(matchingPending.id);
             }
@@ -471,10 +379,6 @@ export default function StudentManagementPage() {
     return () => clearInterval(pollInterval);
   }, [ocrStatuses, addOcrCompleted, removeOcrStatus]);
 
-  // 상담 기록 상태
-  const [meetings, setMeetings] = useState<any[]>([]);
-  const [meetingsLoading, setMeetingsLoading] = useState(false);
-
   // 상담 기록 조회 함수
   const fetchMeetings = async (studentId: number) => {
     setMeetingsLoading(true);
@@ -482,23 +386,17 @@ export default function StudentManagementPage() {
       const { getMeetingsByStudent, getMeetingContent } = await import('@/api/diaryApi');
       const result = await getMeetingsByStudent(studentId);
 
-      // 각 상담에 대해 AI 요약 조회
       const formattedMeetings = await Promise.all(
         result.map(async (m) => {
-          // AI 요약 조회
           const content = await getMeetingContent(m.id);
-
-          // 요약 텍스트 결정 (AI 요약 > 메모 > 기본값)
           let summaryText = '(분석 중...)';
           let analysisStatus: 'COMPLETED' | 'PROCESSING' = 'PROCESSING';
 
           if (content) {
-            // content가 있으면 분석 완료
             analysisStatus = 'COMPLETED';
             if (content.firstSummary) {
               summaryText = content.firstSummary;
             } else {
-              // 분석은 완료됐지만 내용이 비어있음
               summaryText = '분석할 내용이 부족합니다.';
             }
           } else if (m.memo) {
@@ -527,15 +425,15 @@ export default function StudentManagementPage() {
     }
   };
 
-  // 학생 변경 시 페이지 초기화 및 데이터 조회
+  const [meetings, setMeetings] = useState<any[]>([]);
+  const [meetingsLoading, setMeetingsLoading] = useState(false);
+
+  // 학생 변경 시 초기화
   useEffect(() => {
-    setInfoPage(1);
     setDiaryPage(1);
-    setIntroPage(1);
     setObsPage(1);
     setCounselPage(1);
 
-    // 데이터 조회
     if (selectedStudentId) {
       fetchDiaries(selectedStudentId);
       fetchMeetings(selectedStudentId);
@@ -544,7 +442,7 @@ export default function StudentManagementPage() {
     }
   }, [selectedStudentId]);
 
-  // 상담 상세 조회 시 STT 발화 데이터 로드
+  // STT 로드
   useEffect(() => {
     const fetchUtterances = async () => {
       if (!viewingCounselingId) {
@@ -570,7 +468,7 @@ export default function StudentManagementPage() {
     (s) => s.studentId === selectedStudentId,
   );
 
-  // --- Helpers ---
+  // 페이지네이션 헬퍼
   const getPaginatedData = (data: any[], page: number, limit: number) => {
     const start = (page - 1) * limit;
     return data.slice(start, start + limit);
@@ -587,16 +485,8 @@ export default function StudentManagementPage() {
     if (dir === 'next' && current < total) setter(current + 1);
   };
 
-  // --- Custom Components ---
-
-  // 기본 페이지네이션
-  const PaginationControl = ({
-    current,
-    total,
-    onPrev,
-    onNext,
-    small = false,
-  }: any) => (
+  // Pagination Component
+  const PaginationControl = ({ current, total, onPrev, onNext, small = false }: any) => (
     <div className={`flex items-center gap-2 ${small ? 'scale-90' : ''}`}>
       <button
         onClick={onPrev}
@@ -618,29 +508,7 @@ export default function StudentManagementPage() {
     </div>
   );
 
-  // 좌우 화살표 네비게이션 (기본 정보용)
-  const ArrowNavigation = ({ onPrev, onNext, canPrev, canNext }: any) => (
-    <div className="flex gap-1">
-      <button
-        onClick={onPrev}
-        disabled={!canPrev}
-        className="w-8 h-8 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-500 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-500 transition-all shadow-sm"
-      >
-        <ChevronLeft size={16} />
-      </button>
-      <button
-        onClick={onNext}
-        disabled={!canNext}
-        className="w-8 h-8 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-500 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-500 transition-all shadow-sm"
-      >
-        <ChevronRight size={16} />
-      </button>
-    </div>
-  );
-
-  // 날짜 선택 핸들러
   const handleDateSelect = (dateStr: string) => {
-    // 해당 날짜의 일기 인덱스 찾기
     const index = diaries.findIndex((d) => {
       const d1 = parseDateString(d.date);
       const d2 = parseDateString(dateStr);
@@ -648,7 +516,7 @@ export default function StudentManagementPage() {
     });
 
     if (index !== -1) {
-      setDiaryPage(index + 1); // 1-based page index
+      setDiaryPage(index + 1);
       setIsDatePickerOpen(false);
     }
   };
@@ -656,26 +524,16 @@ export default function StudentManagementPage() {
   const getProfileValue = (key: string) => {
     if (!studentDetail) return '-';
     switch (key) {
-      case 'birth':
-        return studentDetail.birthDate;
-      case 'phone':
-        return studentDetail.parentPhoneNumber || '-';
-      case 'address':
-        return studentDetail.address;
-      case 'physique':
-        return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
-      case 'allergy':
-        return studentDetail.allergy || '없음';
-      case 'blood':
-        return studentDetail.bloodType;
-      case 'family':
-        return studentDetail.familyInfo;
-      case 'dream':
-        return studentDetail.dream;
-      case 'hobby':
-        return studentDetail.hobby;
-      default:
-        return '-';
+      case 'birth': return studentDetail.birthDate;
+      case 'phone': return studentDetail.parentPhoneNumber || '-';
+      case 'address': return studentDetail.address;
+      case 'physique': return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
+      case 'allergy': return studentDetail.allergy || '없음';
+      case 'blood': return studentDetail.bloodType;
+      case 'family': return studentDetail.familyInfo;
+      case 'dream': return studentDetail.dream;
+      case 'hobby': return studentDetail.hobby;
+      default: return '-';
     }
   };
 
@@ -718,7 +576,6 @@ export default function StudentManagementPage() {
                   </div>
                   <span className="text-sm">{student.studentName}</span>
                 </div>
-                {/* OCR 상태 아이콘 (여러 개 지원) */}
                 {getPendingCount(student.studentId) > 0 && (
                   <div className="flex items-center gap-1">
                     <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
@@ -741,13 +598,7 @@ export default function StudentManagementPage() {
         </div>
 
         <div className="p-3 bg-gray-50 border-t border-gray-200 space-y-2 shrink-0">
-          <Button
-            variant="outline"
-            className="w-full justify-center gap-2 bg-white text-xs h-9 border-gray-200 hover:bg-gray-50"
-            onClick={() => setIsIntroModalOpen(true)}
-          >
-            <PenTool size={14} /> 자소서 설정
-          </Button>
+          {/* 자소서 설정 버튼 제거됨 */}
           <Button
             className="w-full justify-center gap-2 !shadow-none text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
             onClick={() => setIsOcrModalOpen(true)}
@@ -799,11 +650,10 @@ export default function StudentManagementPage() {
           {/* 기본 정보 */}
           {activeTab === 'BASIC' && (
             <div className="flex flex-col h-full gap-5">
-              {/* 학생 정보 */}
+              {/* 학생 정보 (상단 고정) */}
               <section className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm flex overflow-hidden min-h-0 relative">
-                {/* 좌측 고정 */}
+                {/* 좌측 사진 */}
                 <div className="w-48 bg-gray-50 border-r border-gray-100 flex flex-col items-center justify-center p-6 shrink-0">
-                  {/* 증명사진 비율 */}
                   <div className="w-full aspect-[3/4] bg-white rounded-md flex items-center justify-center text-gray-300 border border-gray-200 shadow-sm overflow-hidden relative">
                     {selectedStudent?.profileImageUrl ? (
                       <img
@@ -843,236 +693,164 @@ export default function StudentManagementPage() {
                 </div>
               </section>
 
-              {/* 일기/자소서 + 관찰일지) */}
+              {/* 하단: 일기 + 관찰일지 */}
               <div className="flex-[2] flex gap-5 min-h-0">
-                {/* 하루 일기 & 자기소개서 */}
-                <section className="flex-1 bg-white rounded-xl border border-gray-200 flex flex-col shadow-sm">
-                  <div className="flex border-b border-gray-100 p-2 gap-2 bg-white shrink-0">
-                    <button
-                      onClick={() => setBasicSubTab('DIARY')}
-                      className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${basicSubTab === 'DIARY' ? 'bg-orange-50 text-orange-600 border border-orange-100' : 'text-gray-400 hover:bg-gray-50'}`}
-                    >
-                      <BookOpen size={14} /> 하루 일기
-                    </button>
-                    <button
-                      onClick={() => setBasicSubTab('INTRO')}
-                      className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${basicSubTab === 'INTRO' ? 'bg-orange-50 text-orange-600 border border-orange-100' : 'text-gray-400 hover:bg-gray-50'}`}
-                    >
-                      <FileText size={14} /> 자기소개서
-                    </button>
+                {/* 하루 일기 (탭 제거됨, 일기 고정) */}
+                <section className="flex-1 bg-white rounded-xl border border-gray-200 flex flex-col shadow-sm overflow-hidden">
+                  <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2 shrink-0 bg-white">
+                    <BookOpen size={16} className="text-orange-500" />
+                    <h3 className="font-bold text-gray-800 text-sm">하루 일기</h3>
                   </div>
 
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
-                    {basicSubTab === 'DIARY' ? (
-                      <>
-                        {/* OCR 상태 배너 (여러 개 지원) */}
-                        {selectedStudentId && getStatusesByStudent(selectedStudentId).length > 0 && (
-                          <div className="mb-3 shrink-0 space-y-2">
-                            {getStatusesByStudent(selectedStudentId).map((ocrStatus) => (
-                              <div key={ocrStatus.id}>
-                                {ocrStatus.status === 'pending' && (
-                                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
-                                    <div className="w-5 h-5 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
-                                    <span className="text-sm font-medium text-orange-700">OCR 분석 중...</span>
-                                  </div>
-                                )}
-                                {ocrStatus.status === 'completed' && (
-                                  <button
-                                    onClick={() => setViewingOcrId(ocrStatus.id)}
-                                    className="w-full bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-3 hover:bg-green-100 transition-colors"
-                                  >
-                                    <Check size={18} className="text-green-600" />
-                                    <span className="text-sm font-medium text-green-700">OCR 분석 완료 (클릭하여 확인)</span>
-                                  </button>
-                                )}
-                                {ocrStatus.status === 'error' && (
-                                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                      <AlertCircle size={18} className="text-red-600" />
-                                      <span className="text-sm font-medium text-red-700">
-                                        OCR 분석 실패: {ocrStatus.error}
-                                      </span>
-                                    </div>
-                                    <button
-                                      onClick={() => removeOcrStatus(ocrStatus.id)}
-                                      className="text-red-400 hover:text-red-600"
-                                    >
-                                      <X size={16} />
-                                    </button>
-                                  </div>
-                                )}
+                    {/* OCR 상태 배너 */}
+                    {selectedStudentId && getStatusesByStudent(selectedStudentId).length > 0 && (
+                      <div className="mb-3 shrink-0 space-y-2">
+                        {getStatusesByStudent(selectedStudentId).map((ocrStatus) => (
+                          <div key={ocrStatus.id}>
+                            {ocrStatus.status === 'pending' && (
+                              <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
+                                <div className="w-5 h-5 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                                <span className="text-sm font-medium text-orange-700">OCR 분석 중...</span>
                               </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="flex-1 flex flex-col min-h-0 relative">
-                          {diariesLoading ? (
-                            <div className="flex-1 flex items-center justify-center">
-                              <div className="text-gray-400 text-sm">일기 불러오는 중...</div>
-                            </div>
-                          ) : diaries.length === 0 ? (
-                            <div className="flex-1 flex items-center justify-center">
-                              <div className="text-gray-400 text-sm">등록된 일기가 없습니다.</div>
-                            </div>
-                          ) : (
-                            getPaginatedData(
-                              diaries,
-                              diaryPage,
-                              ITEMS_PER_PAGE_DIARY,
-                            ).map((diary: any) => (
-                              <div
-                                key={diary.id}
-                                className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0"
+                            )}
+                            {ocrStatus.status === 'completed' && (
+                              <button
+                                onClick={() => setViewingOcrId(ocrStatus.id)}
+                                className="w-full bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-3 hover:bg-green-100 transition-colors"
                               >
-                                <div className="flex justify-between items-center mb-4 shrink-0 relative">
-                                  <div className="flex items-center gap-2" ref={datePickerRef}>
-                                    <button
-                                      onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
-                                      className="font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-orange-200 transition-colors"
-                                    >
-                                      {diary.date}
-                                      <ChevronDown size={12} className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} />
-                                    </button>
-
-                                    {isDatePickerOpen && (
-                                      <div className="absolute top-full left-0 mt-2 z-[100]">
-                                        <MiniCalendar
-                                          diaries={diaries}
-                                          currentDateStr={diary.date}
-                                          onSelectDate={handleDateSelect}
-                                          onClose={() => setIsDatePickerOpen(false)}
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                  <span
-                                    className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${diary.mood === 'HAPPY' ? 'text-amber-600 bg-amber-50' : diary.mood === 'SAD' ? 'text-blue-600 bg-blue-50' : 'text-gray-600 bg-gray-100'}`}
-                                  >
-                                    {diary.mood === 'HAPPY' ? (
-                                      <Smile size={14} />
-                                    ) : diary.mood === 'SAD' ? (
-                                      <Frown size={14} />
-                                    ) : null}{' '}
-                                    {diary.mood || '기분 없음'}
+                                <Check size={18} className="text-green-600" />
+                                <span className="text-sm font-medium text-green-700">OCR 분석 완료 (클릭하여 확인)</span>
+                              </button>
+                            )}
+                            {ocrStatus.status === 'error' && (
+                              <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                  <AlertCircle size={18} className="text-red-600" />
+                                  <span className="text-sm font-medium text-red-700">
+                                    OCR 분석 실패: {ocrStatus.error}
                                   </span>
                                 </div>
-                                <div className="flex-1 overflow-y-auto mb-4 custom-scrollbar">
-                                  <p className="text-gray-800 text-base leading-relaxed whitespace-pre-wrap">
-                                    {diary.content}
-                                  </p>
-                                </div>
-                                {diary.aiAnalysis && (
-                                  <div className="bg-purple-50 rounded-lg p-3 border border-purple-100 shrink-0 flex items-start gap-3 h-32">
-                                    <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
-                                      <Star size={14} />
-                                    </div>
-                                    <div className="overflow-y-auto h-full">
-                                      <span className="text-sm font-bold text-purple-700 block mb-0.5">
-                                        AI 감정 분석 ({diary.aiEmotion || '분석중'})
-                                      </span>
-                                      <span className="text-sm text-purple-900 leading-relaxed">
-                                        {diary.aiAnalysis}
-                                      </span>
-                                    </div>
+                                <button
+                                  onClick={() => removeOcrStatus(ocrStatus.id)}
+                                  className="text-red-400 hover:text-red-600"
+                                >
+                                  <X size={16} />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex-1 flex flex-col min-h-0 relative">
+                      {diariesLoading ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">일기 불러오는 중...</div>
+                        </div>
+                      ) : diaries.length === 0 ? (
+                        <div className="flex-1 flex items-center justify-center">
+                          <div className="text-gray-400 text-sm">등록된 일기가 없습니다.</div>
+                        </div>
+                      ) : (
+                        getPaginatedData(
+                          diaries,
+                          diaryPage,
+                          ITEMS_PER_PAGE_DIARY,
+                        ).map((diary: any) => (
+                          <div
+                            key={diary.id}
+                            className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0"
+                          >
+                            <div className="flex justify-between items-center mb-4 shrink-0 relative">
+                              <div className="flex items-center gap-2" ref={datePickerRef}>
+                                <button
+                                  onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
+                                  className="font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-orange-200 transition-colors"
+                                >
+                                  {diary.date}
+                                  <ChevronDown size={12} className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} />
+                                </button>
+
+                                {isDatePickerOpen && (
+                                  <div className="absolute top-full left-0 mt-2 z-[100]">
+                                    <MiniCalendar
+                                      diaries={diaries}
+                                      currentDateStr={diary.date}
+                                      onSelectDate={handleDateSelect}
+                                      onClose={() => setIsDatePickerOpen(false)}
+                                    />
                                   </div>
                                 )}
                               </div>
-                            ))
+                              <span
+                                className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${diary.mood === 'HAPPY' ? 'text-amber-600 bg-amber-50' : diary.mood === 'SAD' ? 'text-blue-600 bg-blue-50' : 'text-gray-600 bg-gray-100'}`}
+                              >
+                                {diary.mood === 'HAPPY' ? (
+                                  <Smile size={14} />
+                                ) : diary.mood === 'SAD' ? (
+                                  <Frown size={14} />
+                                ) : null}{' '}
+                                {diary.mood || '기분 없음'}
+                              </span>
+                            </div>
+                            <div className="flex-1 overflow-y-auto mb-4 custom-scrollbar">
+                              <p className="text-gray-800 text-base leading-relaxed whitespace-pre-wrap">
+                                {diary.content}
+                              </p>
+                            </div>
+                            {diary.aiAnalysis && (
+                              <div className="bg-purple-50 rounded-lg p-3 border border-purple-100 shrink-0 flex items-start gap-3 h-32">
+                                <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
+                                  <Star size={14} />
+                                </div>
+                                <div className="overflow-y-auto h-full">
+                                  <span className="text-sm font-bold text-purple-700 block mb-0.5">
+                                    AI 감정 분석 ({diary.aiEmotion || '분석중'})
+                                  </span>
+                                  <span className="text-sm text-purple-900 leading-relaxed">
+                                    {diary.aiAnalysis}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {diaries.length > 0 && (
+                      <div className="pt-3 shrink-0 flex justify-center">
+                        <PaginationControl
+                          current={diaryPage}
+                          total={getTotalPages(
+                            diaries.length,
+                            ITEMS_PER_PAGE_DIARY,
                           )}
-                        </div>
-                        {diaries.length > 0 && (
-                          <div className="pt-3 shrink-0 flex justify-center">
-                            <PaginationControl
-                              current={diaryPage}
-                              total={getTotalPages(
+                          onPrev={() =>
+                            handlePageChange(
+                              setDiaryPage,
+                              diaryPage,
+                              getTotalPages(
                                 diaries.length,
                                 ITEMS_PER_PAGE_DIARY,
-                              )}
-                              onPrev={() =>
-                                handlePageChange(
-                                  setDiaryPage,
-                                  diaryPage,
-                                  getTotalPages(
-                                    diaries.length,
-                                    ITEMS_PER_PAGE_DIARY,
-                                  ),
-                                  'prev',
-                                )
-                              }
-                              onNext={() =>
-                                handlePageChange(
-                                  setDiaryPage,
-                                  diaryPage,
-                                  getTotalPages(
-                                    diaries.length,
-                                    ITEMS_PER_PAGE_DIARY,
-                                  ),
-                                  'next',
-                                )
-                              }
-                            />
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex-1 flex flex-col gap-3 overflow-hidden">
-                          {getPaginatedData(
-                            DUMMY_DETAILS.intro,
-                            introPage,
-                            ITEMS_PER_PAGE_DIARY,
-                          ).map((item: any, idx: number) => (
-                            <div
-                              key={idx}
-                              className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col justify-center min-h-0"
-                            >
-                              <h4 className="font-bold text-gray-800 mb-3 flex items-start gap-2 text-sm shrink-0">
-                                <span className="text-white bg-orange-500 w-5 h-5 rounded flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                                  Q
-                                </span>
-                                {item.q}
-                              </h4>
-                              <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 flex-1 flex items-center">
-                                <p className="text-gray-700 text-sm leading-relaxed">
-                                  {item.a}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="pt-3 shrink-0 flex justify-center">
-                          <PaginationControl
-                            current={introPage}
-                            total={getTotalPages(
-                              DUMMY_DETAILS.intro.length,
-                              ITEMS_PER_PAGE_DIARY,
-                            )}
-                            onPrev={() =>
-                              handlePageChange(
-                                setIntroPage,
-                                introPage,
-                                getTotalPages(
-                                  DUMMY_DETAILS.intro.length,
-                                  ITEMS_PER_PAGE_DIARY,
-                                ),
-                                'prev',
-                              )
-                            }
-                            onNext={() =>
-                              handlePageChange(
-                                setIntroPage,
-                                introPage,
-                                getTotalPages(
-                                  DUMMY_DETAILS.intro.length,
-                                  ITEMS_PER_PAGE_DIARY,
-                                ),
-                                'next',
-                              )
-                            }
-                          />
-                        </div>
-                      </>
+                              ),
+                              'prev',
+                            )
+                          }
+                          onNext={() =>
+                            handlePageChange(
+                              setDiaryPage,
+                              diaryPage,
+                              getTotalPages(
+                                diaries.length,
+                                ITEMS_PER_PAGE_DIARY,
+                              ),
+                              'next',
+                            )
+                          }
+                        />
+                      </div>
                     )}
                   </div>
                 </section>
@@ -1292,10 +1070,7 @@ export default function StudentManagementPage() {
       </main>
 
       {/* --- Modals --- */}
-      <SelfIntroSettingsModal
-        isOpen={isIntroModalOpen}
-        onClose={() => setIsIntroModalOpen(false)}
-      />
+      {/* SelfIntroSettingsModal 제거됨 */}
       <OcrUploadModal
         isOpen={isOcrModalOpen}
         onClose={() => setIsOcrModalOpen(false)}
@@ -1314,7 +1089,6 @@ export default function StudentManagementPage() {
         onDiarySaved={() => {
           if (viewingOcrId && viewingOcrStatus) {
             fetchDiaries(viewingOcrStatus.studentId);
-            // OCR 상태 삭제
             removeOcrStatus(viewingOcrId);
           }
           setViewingOcrId(null);
@@ -1334,84 +1108,7 @@ export default function StudentManagementPage() {
   );
 }
 
-// 모달 컴포넌트
-function SelfIntroSettingsModal({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-}) {
-  const [questions, setQuestions] = useState([
-    '가장 좋아하는 음식과 싫어하는 음식은?',
-    '나의 장점은 무엇인가요?',
-    '올해 학교에서 꼭 이루고 싶은 목표는?',
-    '선생님께 하고 싶은 말이 있나요?',
-  ]);
-  const [newQ, setNewQ] = useState('');
-
-  const addQuestion = () => {
-    if (newQ.trim()) {
-      setQuestions([...questions, newQ]);
-      setNewQ('');
-    }
-  };
-
-  const removeQuestion = (idx: number) => {
-    setQuestions(questions.filter((_, i) => i !== idx));
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="자기소개서 질문 설정">
-      <div className="space-y-4 p-1">
-        <div className="bg-orange-50 p-3 rounded-lg text-xs text-orange-800 border border-orange-100 flex items-start gap-2">
-          <AlertCircle size={14} className="mt-0.5" />
-          <span>
-            설정한 질문은 반 전체 학생들의 자기소개서 양식에 공통으로
-            적용됩니다.
-          </span>
-        </div>
-
-        <div className="max-h-[300px] overflow-y-auto space-y-2">
-          {questions.map((q, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-2 bg-gray-50 p-3 rounded-lg border border-gray-200"
-            >
-              <span className="font-bold text-gray-500 text-xs">Q{i + 1}.</span>
-              <span className="flex-1 text-sm text-gray-700">{q}</span>
-              <button
-                onClick={() => removeQuestion(i)}
-                className="text-gray-400 hover:text-red-500"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex gap-2 pt-2 border-t border-gray-100">
-          <input
-            className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
-            placeholder="새로운 질문 입력..."
-            value={newQ}
-            onChange={(e) => setNewQ(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addQuestion()}
-          />
-          <Button variant="secondary" onClick={addQuestion}>
-            <Plus size={16} />
-          </Button>
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <Button onClick={onClose}>설정 저장</Button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
+// SelfIntroSettingsModal 함수 컴포넌트 전체 삭제됨
 
 function OcrUploadModal({
   isOpen,
@@ -1566,7 +1263,6 @@ function OcrResultModal({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // result가 변경되면 editedContent 초기화
   useEffect(() => {
     if (result) {
       setEditedContent(result.draftContent);
