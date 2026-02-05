@@ -83,13 +83,14 @@ public class ClassSchedule extends BaseTimeEntity {
     }
 
     public void update(ScheduleCategory category, LocalDate date, LocalTime startTime,
-                       LocalTime endTime, String title, String content) {
+                       LocalTime endTime, String title, String content, Student student) {
         this.category = category;
         this.date = date;
         this.startTime = startTime;
         this.endTime = endTime;
         this.title = title;
         this.content = content;
+        this.student = student;
     }
 
     public void softDelete() {
