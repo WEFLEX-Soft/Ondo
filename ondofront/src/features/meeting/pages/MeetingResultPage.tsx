@@ -5,8 +5,8 @@ import { useAuthStore } from "@/stores/authStore";
 
 // API 응답 데이터 타입 정의
 interface SttMessage {
-    speaker: string;
-    text: string;
+    speakerRole: string;
+    content: string;
 }
 
 interface MeetingContent {
@@ -22,9 +22,8 @@ export const MeetingResultPage = () => {
     const { meetingId } = useParams<{ meetingId: string }>(); // URL에서 meetingId 추출
     const { user } = useAuthStore();
 
-    // 본인 역할 판단 (teacher → TEACHER, parent → PARENT)
+    // 본인 역할 판단
     const isTeacher = user?.role === 'teacher';
-    const mySpeakerLabel = isTeacher ? "TEACHER" : "PARENT";
 
     // 데이터 상태
     const [content, setContent] = useState<MeetingContent | null>(null);
@@ -57,7 +56,7 @@ export const MeetingResultPage = () => {
                 setError("상담 데이터를 불러오는 데 실패했습니다. 다시 시도해 주세요.");
                 // 개발 단계에서는 더미 데이터로 폴백
                 setContent({
-                    stt: [ { speaker: "교사", text: "더미 데이터: 안녕하세요." }, { speaker: "학부모", text: "네, 안녕하세요." } ],
+                    stt: [ { speakerRole: "TEACHER", content: "더미 데이터: 안녕하세요." }, { speakerRole: "PARENT", content: "네, 안녕하세요." } ],
                     summary: "더미 데이터: 교우 관계에 대한 상담 진행."
                 });
             } finally {
@@ -103,16 +102,18 @@ export const MeetingResultPage = () => {
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
                     {content?.stt.map((msg, idx) => {
                         // 본인 메시지인지 판단 (본인이면 오른쪽, 상대방이면 왼쪽)
-                        const isMyMessage = msg.speaker === mySpeakerLabel;
+                        const isMyMessage = isTeacher
+                            ? msg.speakerRole === "TEACHER"
+                            : msg.speakerRole === "PARENT";
                         return (
                             <div key={idx} className={`flex flex-col ${isMyMessage ? "items-end" : "items-start"}`}>
-                                <span className="text-xs text-gray-500 mb-1">{msg.speaker}</span>
+                                <span className="text-xs text-gray-500 mb-1">{msg.speakerRole === "TEACHER" ? "교사" : "학부모"}</span>
                                 <div className={`max-w-[80%] px-4 py-3 rounded-xl text-sm leading-relaxed shadow-sm ${
                                     isMyMessage
                                         ? "bg-primary-50 text-gray-800 rounded-tr-none border border-primary-100"
                                         : "bg-white text-gray-700 rounded-tl-none border border-gray-200"
                                 }`}>
-                                    {msg.text}
+                                    {msg.content}
                                 </div>
                             </div>
                         );
