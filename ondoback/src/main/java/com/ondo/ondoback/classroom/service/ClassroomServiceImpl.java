@@ -107,22 +107,11 @@ public class ClassroomServiceImpl implements ClassroomService {
                 .toList();
     }
 
+    // recent Ondo 기준 정렬
     private Comparator<OndoStudentResponse> ondoStudentComparator() {
-        return Comparator
-                .comparing((OndoStudentResponse r) -> {
-                    if (r.getRecentOndo() == null) return 1;
-                    return r.getRecentOndo() < 30 ? 0 : 1;
-                })
-                .thenComparing(
-                        OndoStudentResponse::getRecentOndo,
-                        Comparator.nullsLast(Double::compareTo)
-                )
-                .thenComparing(
-                        OndoStudentResponse::getOndo,
-                        Comparator.nullsLast(Double::compareTo)
-                );
+        return Comparator.comparing(
+                OndoStudentResponse::getRecentOndo,
+                Comparator.nullsLast(Double::compareTo)
+        );
     }
-
-
-
 }
