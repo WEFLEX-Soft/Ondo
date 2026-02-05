@@ -110,7 +110,8 @@ public class MeetingTranscriptService {
             Long parentId
     ) {
         log.info("비동기 STT 처리 시작 - meetingId: {}", meetingId);
-
+        log.warn("선생님 시작시간 : {}", teacherStartEpoch);
+        log.warn("학부모 시작시간 : {}", parentStartEpoch);
         try {
             // 1. 교사 STT
             if (teacherAudioBytes != null && teacherAudioBytes.length > 0) {
@@ -120,7 +121,7 @@ public class MeetingTranscriptService {
 
             // 2. 학부모 STT
             if (parentAudioBytes != null && parentAudioBytes.length > 0) {
-                processAudioBytes(meetingId, parentAudioBytes, parentFilename, parentStartEpoch, "PARENT", parentId);
+                processAudioBytes(meetingId, parentAudioBytes, parentFilename, teacherStartEpoch, "PARENT", parentId);
                 log.info("학부모 STT 완료 - meetingId: {}", meetingId);
             }
 
