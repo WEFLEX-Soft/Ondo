@@ -513,15 +513,7 @@ const MeetingPage = () => {
         try {
             setIsMuted(nextMuted);
             await room.localParticipant.setMicrophoneEnabled(!nextMuted);
-
-            if (nextMuted) {
-                setAudioStreamTrack(undefined);
-            } else {
-                const audioTrack = room.localParticipant.audioTrackPublications.values().next().value?.audioTrack;
-                if (audioTrack?.mediaStreamTrack) {
-                    setAudioStreamTrack(audioTrack.mediaStreamTrack);
-                }
-            }
+            // 음소거해도 audioStreamTrack은 유지 (녹음 계속 진행)
         } catch (error) {
             console.error("음소거 전환 실패:", error);
             setIsMuted(isMuted);
