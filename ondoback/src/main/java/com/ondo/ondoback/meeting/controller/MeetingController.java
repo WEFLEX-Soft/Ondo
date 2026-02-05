@@ -239,7 +239,14 @@ public class MeetingController {
             @RequestParam("parentStartEpoch") Long parentStartEpoch,
             @RequestParam("parentId") Long parentId
     ) throws Exception {
+        log.info("[END MEETING API CALLED]");
+        log.info("teacherStartEpoch={}, parentStartEpoch={}, now={}",
+                teacherStartEpoch, parentStartEpoch, System.currentTimeMillis());
 
+        log.info("teacherFile={}, parentFile={}, fullFile={}",
+                teacherFile != null ? teacherFile.getOriginalFilename() : "null",
+                parentFile != null ? parentFile.getOriginalFilename() : "null",
+                fullFile != null ? fullFile.getOriginalFilename() : "null");
         // 1. 전체 녹음 + 메모 저장 : meeting 생성
         if (fullFile == null || fullFile.isEmpty()) {
             return ResponseEntity.badRequest().build();

@@ -112,6 +112,7 @@ public class MeetingTranscriptService {
         log.info("비동기 STT 처리 시작 - meetingId: {}", meetingId);
         log.warn("선생님 시작시간 : {}", teacherStartEpoch);
         log.warn("학부모 시작시간 : {}", parentStartEpoch);
+
         try {
             // 1. 교사 STT
             if (teacherAudioBytes != null && teacherAudioBytes.length > 0) {
