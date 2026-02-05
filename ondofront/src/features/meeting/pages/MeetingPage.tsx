@@ -787,16 +787,14 @@ const MeetingPage = () => {
             <div className="bg-amber-50 rounded-xl p-4 mb-6">
                 <p className="text-sm text-gray-500 mb-2">상담할 학생</p>
 
-                {students.length === 1 ? (
-                <input
-                    className="w-full p-3 rounded-lg bg-white border border-gray-200 text-gray-800"
-                    value={students[0].name}
-                    readOnly
-                />
+                {students.length === 1 || (urlStudentId && students.some(s => s.studentId.toString() === urlStudentId)) ? (
+                <p className="font-bold text-gray-800 mt-1">
+                    {students.find(s => s.studentId.toString() === (selectedStudentId))?.name || ""}
+                </p>
                 ) : (
                 <select
                     className="
-                    w-full p-3 rounded-lg
+                    w-full p-3 mt-2 rounded-lg
                     bg-white border border-gray-200
                     focus:ring-2 focus:ring-orange-400
                     outline-none

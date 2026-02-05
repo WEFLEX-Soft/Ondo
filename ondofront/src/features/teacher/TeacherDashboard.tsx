@@ -135,6 +135,9 @@ export default function TeacherDashboard() {
   const [unwrittenStudents, setUnwrittenStudents] = useState<
     UnwrittenStudent[]
   >([]);
+  // 전체 학생 목록 (상담 일정 추가용, 정렬됨)
+  const [allStudents, setAllStudents] = useState<StudentOndo[]>([]);
+  // 온도 카드용 학생 목록 (필터링됨)
   const [ondoStudents, setOndoStudents] = useState<
     (StudentOndo & { recentDiaryContent?: string })[]
   >([]);
@@ -144,16 +147,25 @@ export default function TeacherDashboard() {
   useEffect(() => {
     if (currentClassId) {
       getUnwrittenDiaryStudents(currentClassId)
-        .then((data) => setUnwrittenStudents(data))
+        .then((data) => {
+          // [수정] 학번 순 정렬
+          const sorted = data.sort((a, b) => a.studentNumber - b.studentNumber);
+          setUnwrittenStudents(sorted);
+        })
         .catch((error) => console.error('일기 미작성 학생 조회 실패:', error));
 
       getStudentOndo(currentClassId)
-        .then(async (data: any[]) => {
-          // [수정 1] recentOndo가 null인 학생 필터링 (제외)
-          const validStudents = data.filter((s) => s.recentOndo !== null);
+        .then(async (data: StudentOndo[]) => {
+          // [수정] 전체 데이터를 학번 순으로 정렬하여 저장 (모달 등에서 사용)
+          const sortedData = data.sort(
+            (a, b) => a.studentNumber - b.studentNumber,
+          );
+          setAllStudents(sortedData);
+
+          // [기존 로직 유지] recentOndo가 null인 학생 필터링 (카드 뷰용)
+          const validStudents = sortedData.filter((s) => s.recentOndo !== null);
 
           const studentsWithDiary = await Promise.all(
-            // [수정 2] 필터링된 validStudents 목록을 순회
             validStudents.map(async (student) => {
               try {
                 const diaries = await getStudentDiaries(student.studentId);
@@ -167,14 +179,12 @@ export default function TeacherDashboard() {
                     ? sortedDiaries[0].content
                     : undefined;
 
-                // [수정 3] UI 표시를 위해 ondo 속성에 recentOndo 값을 덮어씌움
                 return {
                   ...student,
                   ondo: student.recentOndo,
                   recentDiaryContent: recentContent,
                 };
               } catch (e) {
-                // 에러 발생 시에도 recentOndo 값은 적용하여 반환
                 return {
                   ...student,
                   ondo: student.recentOndo,
@@ -316,7 +326,8 @@ export default function TeacherDashboard() {
 
     let targetStudentId = 0;
     if (schedule.category === 'COUNSELING' && (schedule as any).studentName) {
-      const foundStudent = ondoStudents.find(
+      // [수정] ondoStudents(필터링됨) 대신 allStudents(전체)에서 검색
+      const foundStudent = allStudents.find(
         (s) => s.studentName === (schedule as any).studentName,
       );
       if (foundStudent) targetStudentId = foundStudent.studentId;
@@ -335,7 +346,8 @@ export default function TeacherDashboard() {
   };
 
   const handleStudentSelect = (studentId: number) => {
-    const student = ondoStudents.find((s) => s.studentId === studentId);
+    // [수정] allStudents에서 검색
+    const student = allStudents.find((s) => s.studentId === studentId);
     if (student) {
       setNewSchedule((prev) => ({
         ...prev,
@@ -722,15 +734,14 @@ export default function TeacherDashboard() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              // 상담 학생 정보를 찾아서 URL 파라미터로 넘김
+                              // [수정] 전체 학생 목록(allStudents)에서 검색
                               let targetStudentId = 0;
                               if (schedule.studentName) {
-                                const found = ondoStudents.find(
+                                const found = allStudents.find(
                                   (s) => s.studentName === schedule.studentName,
                                 );
                                 if (found) targetStudentId = found.studentId;
                               }
-                              // studentId가 있으면 같이 전달
                               navigate(
                                 `/teacher/meeting?classroomId=${currentClassId}&studentId=${targetStudentId}`,
                               );
@@ -991,6 +1002,7 @@ export default function TeacherDashboard() {
                       {student.name[0]}
                     </div>
                     <span className="font-bold text-gray-700 text-xs truncate">
+                      {student.studentNumber ? `${student.studentNumber}. ` : ''}
                       {student.name}
                     </span>
                   </div>
@@ -1069,7 +1081,8 @@ export default function TeacherDashboard() {
                 onChange={(e) => handleStudentSelect(Number(e.target.value))}
               >
                 <option value={0}>학생을 선택해주세요</option>
-                {ondoStudents.map((student) => (
+                {/* [수정] ondoStudents 대신 allStudents(전체 목록) 사용하여 모든 학생 표시 */}
+                {allStudents.map((student) => (
                   <option key={student.studentId} value={student.studentId}>
                     {student.studentName} ({student.studentNumber}번)
                   </option>
