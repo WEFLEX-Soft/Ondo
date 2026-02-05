@@ -36,9 +36,10 @@ const LIVEKIT_URL = window.location.hostname === "localhost"
     : `wss://${window.location.hostname}/livekit/`;
 
 const MeetingPage = () => {
-    // URL 파라미터에서 classroomId 가져오기
+    // URL 파라미터에서 classroomId 및 studentId 가져오기 (자동 선택용)
     const [searchParams] = useSearchParams();
     const urlClassroomId = searchParams.get('classroomId');
+    const urlStudentId = searchParams.get('studentId');
 
     // 2. 스토어에서 로그인한 사용자 정보 가져오기
     const { user } = useAuthStore();
@@ -112,7 +113,10 @@ const MeetingPage = () => {
                 }));
                 setStudents(studentList);
 
-                if (studentList.length === 1) {
+                // URL에 지정된 학생이 있다면 자동 선택, 없다면 1명일 때만 자동 선택
+                if (urlStudentId) {
+                    setSelectedStudentId(urlStudentId);
+                } else if (studentList.length === 1) {
                     setSelectedStudentId(studentList[0].studentId.toString());
                 } else {
                     setSelectedStudentId("");
@@ -123,7 +127,7 @@ const MeetingPage = () => {
             }
         };
         fetchStudents();
-    }, [selectedClassroomId, user?.role]);
+    }, [selectedClassroomId, user?.role, urlStudentId]);
 
     // 선생님: 학생 선택 시 학생 정보 & 이전 상담 기록 가져오기
     useEffect(() => {
@@ -793,4 +797,3 @@ const MeetingPage = () => {
 };
 
 export default MeetingPage;
-

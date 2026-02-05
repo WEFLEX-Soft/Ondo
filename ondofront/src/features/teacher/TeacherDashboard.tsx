@@ -108,6 +108,12 @@ const getWeekDates = (baseDate: Date) => {
   return week;
 };
 
+// 시간 문자열("HH:mm")을 분 단위 정수로 변환하는 헬퍼 함수
+const timeToMinutes = (timeStr: string) => {
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
+};
+
 export default function TeacherDashboard() {
   const navigate = useNavigate();
   const { user, currentClassId, setCurrentClassId } = useAuthStore();
@@ -339,6 +345,27 @@ export default function TeacherDashboard() {
   };
 
   const handleSaveSchedule = async () => {
+    // 1. 프론트엔드단에서 시간 중복 체크
+    const newStart = timeToMinutes(newSchedule.startTime);
+    const newEnd = timeToMinutes(newSchedule.endTime);
+
+    // 현재 로드된 일정(schedules) 중에서 날짜가 같은 일정 확인
+    const isOverlapping = schedules.some((s) => {
+      if (s.date !== newSchedule.date) return false;
+      if (isEditMode && s.id === editingId) return false; // 수정 중인 본인은 제외
+
+      const sStart = timeToMinutes(s.startTime);
+      const sEnd = timeToMinutes(s.endTime);
+
+      // 시간 겹침 공식: (일정1 시작 < 일정2 종료) && (일정1 종료 > 일정2 시작)
+      return newStart < sEnd && newEnd > sStart;
+    });
+
+    if (isOverlapping) {
+      alert('다른 일정과 시간이 겹쳐서 추가할 수 없습니다.');
+      return;
+    }
+
     const payload = {
       category: CATEGORY_MAP[newSchedule.type],
       date: newSchedule.date,
@@ -357,9 +384,17 @@ export default function TeacherDashboard() {
       }
       await fetchScheduleList();
       setIsAddScheduleOpen(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('일정 저장 실패:', error);
-      alert('일정 저장 중 오류가 발생했습니다.');
+      // 백엔드에서 409 Conflict 등을 내려주는 경우에도 대비
+      if (
+        error.response?.status === 409 ||
+        error.response?.data?.message?.includes('overlap')
+      ) {
+        alert('다른 일정과 시간이 겹쳐서 추가할 수 없습니다.');
+      } else {
+        alert('일정 저장 중 오류가 발생했습니다.');
+      }
     }
   };
 
@@ -664,7 +699,19 @@ export default function TeacherDashboard() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate('/teacher/meeting');
+                              // 상담 학생 정보를 찾아서 URL 파라미터로 넘김
+                              let targetStudentId = 0;
+                              if (schedule.studentName) {
+                                const found = ondoStudents.find(
+                                  (s) =>
+                                    s.studentName === schedule.studentName,
+                                );
+                                if (found) targetStudentId = found.studentId;
+                              }
+                              // studentId가 있으면 같이 전달
+                              navigate(
+                                `/teacher/meeting?classroomId=${currentClassId}&studentId=${targetStudentId}`,
+                              );
                             }}
                             className="px-2 py-1 bg-white border border-purple-200 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-50 transition-colors shadow-sm"
                           >
