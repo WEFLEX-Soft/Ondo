@@ -1891,20 +1891,20 @@ function CounselingDetailView({
                 {utterances.map((utt) => (
                   <div
                     key={utt.id}
-                    className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-start' : 'justify-end'}`}
+                    className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
                       className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
                         utt.speakerRole === 'TEACHER'
-                          ? 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
-                          : 'bg-orange-500 text-white rounded-tr-sm'
+                          ? 'bg-orange-500 text-white rounded-tr-sm'
+                          : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
                       }`}
                     >
                       <div
                         className={`text-[10px] font-bold mb-1 ${
                           utt.speakerRole === 'TEACHER'
-                            ? 'text-orange-600'
-                            : 'text-orange-100'
+                            ? 'text-orange-100'
+                            : 'text-orange-600'
                         }`}
                       >
                         {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
