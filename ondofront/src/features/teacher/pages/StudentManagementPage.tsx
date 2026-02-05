@@ -81,7 +81,9 @@ const PROFILE_FIELDS = [
 export default function StudentManagementPage() {
   const location = useLocation();
   const [students, setStudents] = useState<any[]>([]);
-  const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(null);
+  const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(
+    null,
+  );
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(
     null,
   );
@@ -91,7 +93,7 @@ export default function StudentManagementPage() {
 
   // 모달 상태 (자소서 설정 모달 제거됨)
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
-  const [isObsModalOpen, setIsObsModalOpen] = useState(false); 
+  const [isObsModalOpen, setIsObsModalOpen] = useState(false);
 
   // OCR 백그라운드 처리 상태
   const ocrStatuses = useOcrStore((state) => state.statuses);
@@ -99,7 +101,9 @@ export default function StudentManagementPage() {
   const addOcrCompleted = useOcrStore((state) => state.addCompleted);
   const updateOcrStatus = useOcrStore((state) => state.updateStatus);
   const removeOcrStatus = useOcrStore((state) => state.removeStatus);
-  const restorePendingFromStorage = useOcrStore((state) => state.restorePendingFromStorage);
+  const restorePendingFromStorage = useOcrStore(
+    (state) => state.restorePendingFromStorage,
+  );
 
   // OCR 헬퍼 함수
   const getStatusesByStudent = (studentId: number) => {
@@ -108,14 +112,14 @@ export default function StudentManagementPage() {
       .sort((a, b) => b.createdAt - a.createdAt);
   };
   const getPendingCount = (studentId: number) => {
-    return Array.from(ocrStatuses.values())
-      .filter((s) => s.studentId === studentId && s.status === 'pending')
-      .length;
+    return Array.from(ocrStatuses.values()).filter(
+      (s) => s.studentId === studentId && s.status === 'pending',
+    ).length;
   };
   const getCompletedCount = (studentId: number) => {
-    return Array.from(ocrStatuses.values())
-      .filter((s) => s.studentId === studentId && s.status === 'completed')
-      .length;
+    return Array.from(ocrStatuses.values()).filter(
+      (s) => s.studentId === studentId && s.status === 'completed',
+    ).length;
   };
 
   const [viewingOcrId, setViewingOcrId] = useState<string | null>(null);
@@ -143,13 +147,16 @@ export default function StudentManagementPage() {
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (datePickerRef.current && !datePickerRef.current.contains(event.target as Node)) {
+      if (
+        datePickerRef.current &&
+        !datePickerRef.current.contains(event.target as Node)
+      ) {
         setIsDatePickerOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -174,18 +181,21 @@ export default function StudentManagementPage() {
     try {
       const { getStudentDiaries } = await import('@/api/diaryApi');
       const result = await getStudentDiaries(studentId);
-      
+
       const formattedDiaries = result.map((d) => ({
         id: d.diaryId,
         date: d.writtenDate,
         mood: d.mood,
-        title: '', 
+        title: '',
         content: d.content,
         aiEmotion: d.aiEmotion,
         aiAnalysis: d.aiAnalysis,
       }));
       // 날짜 내림차순 정렬 (최신순) - 기존 유지
-      formattedDiaries.sort((a, b) => parseDateString(b.date).getTime() - parseDateString(a.date).getTime());
+      formattedDiaries.sort(
+        (a, b) =>
+          parseDateString(b.date).getTime() - parseDateString(a.date).getTime(),
+      );
 
       setDiaries(formattedDiaries);
     } catch (err) {
@@ -198,7 +208,8 @@ export default function StudentManagementPage() {
 
   // OCR 처리 함수 (생략 없음)
   const handleOcrUpload = async (file: File, studentId: number) => {
-    const studentName = students.find(s => s.studentId === studentId)?.studentName || '학생';
+    const studentName =
+      students.find((s) => s.studentId === studentId)?.studentName || '학생';
     const toastId = toast.loading(`${studentName} OCR 분석 중...`);
     const ocrId = addOcrPending(studentId, studentName);
 
@@ -226,7 +237,8 @@ export default function StudentManagementPage() {
       console.error('OCR 분석 실패:', err);
       updateOcrStatus(ocrId, {
         status: 'error',
-        error: err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
+        error:
+          err.response?.data?.message || 'OCR 분석 중 오류가 발생했습니다.',
       });
       toast.update(toastId, {
         type: 'error',
@@ -239,9 +251,10 @@ export default function StudentManagementPage() {
   const fetchObservations = async (studentId: number) => {
     setObservationsLoading(true);
     try {
-      const { getObservationLogs, CATEGORY_LABELS } = await import('@/api/obsLogApi');
+      const { getObservationLogs, CATEGORY_LABELS } =
+        await import('@/api/obsLogApi');
       const result = await getObservationLogs(studentId);
-      
+
       const formattedObs = result.map((o) => ({
         id: o.obsLogId,
         date: o.observationDate,
@@ -270,16 +283,16 @@ export default function StudentManagementPage() {
   const fetchStudents = async () => {
     try {
       const { getStudentsInClass } = await import('@/api/diaryApi');
-      const classroomId = 1; 
+      const classroomId = 1;
       const result = await getStudentsInClass(classroomId);
       setStudents(result);
       if (result.length > 0) {
         const targetId = location.state?.studentId;
         const targetStudent = result.find((s: any) => s.studentId === targetId);
         if (targetStudent) {
-            setSelectedStudentId(targetStudent.studentId);
+          setSelectedStudentId(targetStudent.studentId);
         } else {
-            setSelectedStudentId(result[0].studentId);
+          setSelectedStudentId(result[0].studentId);
         }
       }
     } catch (err) {
@@ -292,7 +305,7 @@ export default function StudentManagementPage() {
   const loadPendingDraftsFromBackend = async () => {
     try {
       const { getPendingDraftsByClassroom } = await import('@/api/diaryApi');
-      const classroomId = 1; 
+      const classroomId = 1;
       const drafts = await getPendingDraftsByClassroom(classroomId);
 
       drafts.forEach((draft) => {
@@ -323,7 +336,9 @@ export default function StudentManagementPage() {
   }, []);
 
   useEffect(() => {
-    const pendingItems = Array.from(ocrStatuses.values()).filter((s) => s.status === 'pending');
+    const pendingItems = Array.from(ocrStatuses.values()).filter(
+      (s) => s.status === 'pending',
+    );
     if (pendingItems.length === 0) return;
 
     const PENDING_TIMEOUT_MS = 5 * 60 * 1000;
@@ -342,7 +357,7 @@ export default function StudentManagementPage() {
         const existingCompletedDraftIds = new Set(
           Array.from(ocrStatuses.values())
             .filter((s) => s.status === 'completed' && s.result?.draftId)
-            .map((s) => s.result!.draftId)
+            .map((s) => s.result!.draftId),
         );
         const removedPendingIds = new Set<string>();
 
@@ -350,7 +365,11 @@ export default function StudentManagementPage() {
           if (draft.studentId && draft.studentName) {
             if (existingCompletedDraftIds.has(draft.draftId)) return;
             const matchingPending = pendingItems
-              .filter((p) => p.studentId === draft.studentId && !removedPendingIds.has(p.id))
+              .filter(
+                (p) =>
+                  p.studentId === draft.studentId &&
+                  !removedPendingIds.has(p.id),
+              )
               .sort((a, b) => a.createdAt - b.createdAt)[0];
 
             if (matchingPending) {
@@ -383,7 +402,8 @@ export default function StudentManagementPage() {
   const fetchMeetings = async (studentId: number) => {
     setMeetingsLoading(true);
     try {
-      const { getMeetingsByStudent, getMeetingContent } = await import('@/api/diaryApi');
+      const { getMeetingsByStudent, getMeetingContent } =
+        await import('@/api/diaryApi');
       const result = await getMeetingsByStudent(studentId);
 
       const formattedMeetings = await Promise.all(
@@ -405,7 +425,9 @@ export default function StudentManagementPage() {
 
           return {
             id: m.id,
-            date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
+            date: m.createdAt
+              ? new Date(m.createdAt).toLocaleDateString('ko-KR')
+              : '',
             type: '학부모',
             method: '화상',
             summary: summaryText,
@@ -414,7 +436,7 @@ export default function StudentManagementPage() {
             secondCategory: content?.secondCategory || null,
             status: analysisStatus,
           };
-        })
+        }),
       );
       setMeetings(formattedMeetings);
     } catch (err) {
@@ -486,7 +508,13 @@ export default function StudentManagementPage() {
   };
 
   // Pagination Component
-  const PaginationControl = ({ current, total, onPrev, onNext, small = false }: any) => (
+  const PaginationControl = ({
+    current,
+    total,
+    onPrev,
+    onNext,
+    small = false,
+  }: any) => (
     <div className={`flex items-center gap-2 ${small ? 'scale-90' : ''}`}>
       <button
         onClick={onPrev}
@@ -524,16 +552,26 @@ export default function StudentManagementPage() {
   const getProfileValue = (key: string) => {
     if (!studentDetail) return '-';
     switch (key) {
-      case 'birth': return studentDetail.birthDate;
-      case 'phone': return studentDetail.parentPhoneNumber || '-';
-      case 'address': return studentDetail.address;
-      case 'physique': return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
-      case 'allergy': return studentDetail.allergy || '없음';
-      case 'blood': return studentDetail.bloodType;
-      case 'family': return studentDetail.familyInfo;
-      case 'dream': return studentDetail.dream;
-      case 'hobby': return studentDetail.hobby;
-      default: return '-';
+      case 'birth':
+        return studentDetail.birthDate;
+      case 'phone':
+        return studentDetail.parentPhoneNumber || '-';
+      case 'address':
+        return studentDetail.address;
+      case 'physique':
+        return `${studentDetail.height}cm / ${studentDetail.weight}kg`;
+      case 'allergy':
+        return studentDetail.allergy || '없음';
+      case 'blood':
+        return studentDetail.bloodType;
+      case 'family':
+        return studentDetail.familyInfo;
+      case 'dream':
+        return studentDetail.dream;
+      case 'hobby':
+        return studentDetail.hobby;
+      default:
+        return '-';
     }
   };
 
@@ -552,49 +590,52 @@ export default function StudentManagementPage() {
 
         <div className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto custom-scrollbar">
           {students.map((student) => (
-              <button
-                key={student.studentId}
-                onClick={() => {
-                  setSelectedStudentId(student.studentId);
-                  setViewingCounselingId(null);
-                }}
-                className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${
-                  selectedStudentId === student.studentId
-                    ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
-                    : 'hover:bg-gray-50 text-gray-600 border border-transparent'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${
-                      selectedStudentId === student.studentId
-                        ? 'bg-white text-orange-600'
-                        : 'bg-gray-100 text-gray-400'
-                    }`}
-                  >
-                    {student.studentNumber}
-                  </div>
-                  <span className="text-sm">{student.studentName}</span>
+            <button
+              key={student.studentId}
+              onClick={() => {
+                setSelectedStudentId(student.studentId);
+                setViewingCounselingId(null);
+              }}
+              className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${
+                selectedStudentId === student.studentId
+                  ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
+                  : 'hover:bg-gray-50 text-gray-600 border border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${
+                    selectedStudentId === student.studentId
+                      ? 'bg-white text-orange-600'
+                      : 'bg-gray-100 text-gray-400'
+                  }`}
+                >
+                  {student.studentNumber}
                 </div>
-                {getPendingCount(student.studentId) > 0 && (
-                  <div className="flex items-center gap-1">
-                    <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
-                    {getPendingCount(student.studentId) > 1 && (
-                      <span className="text-xs text-orange-500">{getPendingCount(student.studentId)}</span>
-                    )}
-                  </div>
-                )}
-                {getCompletedCount(student.studentId) > 0 && (
-                  <div className="flex items-center gap-1">
-                    <Check size={16} className="text-green-500" />
-                    {getCompletedCount(student.studentId) > 1 && (
-                      <span className="text-xs text-green-600">{getCompletedCount(student.studentId)}</span>
-                    )}
-                  </div>
-                )}
-              </button>
-            ),
-          )}
+                <span className="text-sm">{student.studentName}</span>
+              </div>
+              {getPendingCount(student.studentId) > 0 && (
+                <div className="flex items-center gap-1">
+                  <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                  {getPendingCount(student.studentId) > 1 && (
+                    <span className="text-xs text-orange-500">
+                      {getPendingCount(student.studentId)}
+                    </span>
+                  )}
+                </div>
+              )}
+              {getCompletedCount(student.studentId) > 0 && (
+                <div className="flex items-center gap-1">
+                  <Check size={16} className="text-green-500" />
+                  {getCompletedCount(student.studentId) > 1 && (
+                    <span className="text-xs text-green-600">
+                      {getCompletedCount(student.studentId)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="p-3 bg-gray-50 border-t border-gray-200 space-y-2 shrink-0">
@@ -680,7 +721,9 @@ export default function StudentManagementPage() {
                       >
                         <div className="flex items-center gap-2 text-gray-400">
                           <field.icon size={14} />
-                          <span className="text-xs font-bold">{field.label}</span>
+                          <span className="text-xs font-bold">
+                            {field.label}
+                          </span>
                         </div>
                         <p
                           className={`text-sm font-medium pl-6 ${field.color || 'text-gray-800'}`}
@@ -699,59 +742,82 @@ export default function StudentManagementPage() {
                 <section className="flex-1 bg-white rounded-xl border border-gray-200 flex flex-col shadow-sm overflow-hidden">
                   <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2 shrink-0 bg-white">
                     <BookOpen size={16} className="text-orange-500" />
-                    <h3 className="font-bold text-gray-800 text-sm">하루 일기</h3>
+                    <h3 className="font-bold text-gray-800 text-sm">
+                      하루 일기
+                    </h3>
                   </div>
 
                   <div className="flex-1 p-5 bg-gray-50/30 flex flex-col min-h-0">
                     {/* OCR 상태 배너 */}
-                    {selectedStudentId && getStatusesByStudent(selectedStudentId).length > 0 && (
-                      <div className="mb-3 shrink-0 space-y-2">
-                        {getStatusesByStudent(selectedStudentId).map((ocrStatus) => (
-                          <div key={ocrStatus.id}>
-                            {ocrStatus.status === 'pending' && (
-                              <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
-                                <div className="w-5 h-5 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
-                                <span className="text-sm font-medium text-orange-700">OCR 분석 중...</span>
+                    {selectedStudentId &&
+                      getStatusesByStudent(selectedStudentId).length > 0 && (
+                        <div className="mb-3 shrink-0 space-y-2">
+                          {getStatusesByStudent(selectedStudentId).map(
+                            (ocrStatus) => (
+                              <div key={ocrStatus.id}>
+                                {ocrStatus.status === 'pending' && (
+                                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center gap-3">
+                                    <div className="w-5 h-5 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                                    <span className="text-sm font-medium text-orange-700">
+                                      OCR 분석 중...
+                                    </span>
+                                  </div>
+                                )}
+                                {ocrStatus.status === 'completed' && (
+                                  <button
+                                    onClick={() =>
+                                      setViewingOcrId(ocrStatus.id)
+                                    }
+                                    className="w-full bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-3 hover:bg-green-100 transition-colors"
+                                  >
+                                    <Check
+                                      size={18}
+                                      className="text-green-600"
+                                    />
+                                    <span className="text-sm font-medium text-green-700">
+                                      OCR 분석 완료 (클릭하여 확인)
+                                    </span>
+                                  </button>
+                                )}
+                                {ocrStatus.status === 'error' && (
+                                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <AlertCircle
+                                        size={18}
+                                        className="text-red-600"
+                                      />
+                                      <span className="text-sm font-medium text-red-700">
+                                        OCR 분석 실패: {ocrStatus.error}
+                                      </span>
+                                    </div>
+                                    <button
+                                      onClick={() =>
+                                        removeOcrStatus(ocrStatus.id)
+                                      }
+                                      className="text-red-400 hover:text-red-600"
+                                    >
+                                      <X size={16} />
+                                    </button>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                            {ocrStatus.status === 'completed' && (
-                              <button
-                                onClick={() => setViewingOcrId(ocrStatus.id)}
-                                className="w-full bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-3 hover:bg-green-100 transition-colors"
-                              >
-                                <Check size={18} className="text-green-600" />
-                                <span className="text-sm font-medium text-green-700">OCR 분석 완료 (클릭하여 확인)</span>
-                              </button>
-                            )}
-                            {ocrStatus.status === 'error' && (
-                              <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                  <AlertCircle size={18} className="text-red-600" />
-                                  <span className="text-sm font-medium text-red-700">
-                                    OCR 분석 실패: {ocrStatus.error}
-                                  </span>
-                                </div>
-                                <button
-                                  onClick={() => removeOcrStatus(ocrStatus.id)}
-                                  className="text-red-400 hover:text-red-600"
-                                >
-                                  <X size={16} />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                            ),
+                          )}
+                        </div>
+                      )}
 
                     <div className="flex-1 flex flex-col min-h-0 relative">
                       {diariesLoading ? (
                         <div className="flex-1 flex items-center justify-center">
-                          <div className="text-gray-400 text-sm">일기 불러오는 중...</div>
+                          <div className="text-gray-400 text-sm">
+                            일기 불러오는 중...
+                          </div>
                         </div>
                       ) : diaries.length === 0 ? (
                         <div className="flex-1 flex items-center justify-center">
-                          <div className="text-gray-400 text-sm">등록된 일기가 없습니다.</div>
+                          <div className="text-gray-400 text-sm">
+                            등록된 일기가 없습니다.
+                          </div>
                         </div>
                       ) : (
                         getPaginatedData(
@@ -764,13 +830,21 @@ export default function StudentManagementPage() {
                             className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0"
                           >
                             <div className="flex justify-between items-center mb-4 shrink-0 relative">
-                              <div className="flex items-center gap-2" ref={datePickerRef}>
+                              <div
+                                className="flex items-center gap-2"
+                                ref={datePickerRef}
+                              >
                                 <button
-                                  onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
+                                  onClick={() =>
+                                    setIsDatePickerOpen(!isDatePickerOpen)
+                                  }
                                   className="font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded text-xs flex items-center gap-1 hover:bg-orange-200 transition-colors"
                                 >
                                   {diary.date}
-                                  <ChevronDown size={12} className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`} />
+                                  <ChevronDown
+                                    size={12}
+                                    className={`transition-transform ${isDatePickerOpen ? 'rotate-180' : ''}`}
+                                  />
                                 </button>
 
                                 {isDatePickerOpen && (
@@ -801,19 +875,10 @@ export default function StudentManagementPage() {
                               </p>
                             </div>
                             {diary.aiAnalysis && (
-                              <div className="bg-purple-50 rounded-lg p-3 border border-purple-100 shrink-0 flex items-start gap-3 h-32">
-                                <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
-                                  <Star size={14} />
-                                </div>
-                                <div className="overflow-y-auto h-full">
-                                  <span className="text-sm font-bold text-purple-700 block mb-0.5">
-                                    AI 감정 분석 ({diary.aiEmotion || '분석중'})
-                                  </span>
-                                  <span className="text-sm text-purple-900 leading-relaxed">
-                                    {diary.aiAnalysis}
-                                  </span>
-                                </div>
-                              </div>
+                              <AiAnalysisBlock
+                                emotion={diary.aiEmotion}
+                                analysis={diary.aiAnalysis}
+                              />
                             )}
                           </div>
                         ))
@@ -874,11 +939,15 @@ export default function StudentManagementPage() {
                     <div className="flex-1 flex flex-col gap-3 overflow-hidden">
                       {observationsLoading ? (
                         <div className="flex-1 flex items-center justify-center">
-                          <div className="text-gray-400 text-sm">관찰일지 불러오는 중...</div>
+                          <div className="text-gray-400 text-sm">
+                            관찰일지 불러오는 중...
+                          </div>
                         </div>
                       ) : observations.length === 0 ? (
                         <div className="flex-1 flex items-center justify-center">
-                          <div className="text-gray-400 text-sm">등록된 관찰일지가 없습니다.</div>
+                          <div className="text-gray-400 text-sm">
+                            등록된 관찰일지가 없습니다.
+                          </div>
                         </div>
                       ) : (
                         getPaginatedData(
@@ -962,27 +1031,42 @@ export default function StudentManagementPage() {
                   <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2">
                     <MessageCircle size={16} className="text-orange-500" /> 상담
                     일지 목록
-                    {meetings.some(m => m.status !== 'COMPLETED') && (
-                      <span className="text-[10px] text-orange-500 font-normal">(분석 중인 기록 있음)</span>
+                    {meetings.some((m) => m.status !== 'COMPLETED') && (
+                      <span className="text-[10px] text-orange-500 font-normal">
+                        (분석 중인 기록 있음)
+                      </span>
                     )}
                   </h2>
                   <button
-                    onClick={() => selectedStudentId && fetchMeetings(selectedStudentId)}
+                    onClick={() =>
+                      selectedStudentId && fetchMeetings(selectedStudentId)
+                    }
                     disabled={meetingsLoading}
                     className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50"
                     title="새로고침"
                   >
-                    <RefreshCw size={14} className={meetingsLoading ? 'animate-spin text-gray-400' : 'text-gray-600'} />
+                    <RefreshCw
+                      size={14}
+                      className={
+                        meetingsLoading
+                          ? 'animate-spin text-gray-400'
+                          : 'text-gray-600'
+                      }
+                    />
                   </button>
                 </div>
                 <div className="flex-1 flex flex-col gap-3 overflow-hidden">
                   {meetingsLoading ? (
                     <div className="flex-1 flex items-center justify-center">
-                      <div className="text-gray-400 text-sm">상담 기록 불러오는 중...</div>
+                      <div className="text-gray-400 text-sm">
+                        상담 기록 불러오는 중...
+                      </div>
                     </div>
                   ) : meetings.length === 0 ? (
                     <div className="flex-1 flex items-center justify-center">
-                      <div className="text-gray-400 text-sm">등록된 상담 기록이 없습니다.</div>
+                      <div className="text-gray-400 text-sm">
+                        등록된 상담 기록이 없습니다.
+                      </div>
                     </div>
                   ) : (
                     getPaginatedData(
@@ -1162,7 +1246,12 @@ function OcrUploadModal({
   if (!isOpen) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="활동지 OCR 업로드" size="lg">
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="활동지 OCR 업로드"
+      size="lg"
+    >
       <div className="space-y-6 text-center py-2">
         {!studentId && (
           <div className="bg-yellow-50 text-yellow-700 p-3 rounded-lg text-sm flex items-center justify-center gap-2">
@@ -1229,7 +1318,9 @@ function OcrUploadModal({
           <Button
             onClick={handleUpload}
             disabled={!file || !studentId}
-            className={!file || !studentId ? 'opacity-50 cursor-not-allowed' : ''}
+            className={
+              !file || !studentId ? 'opacity-50 cursor-not-allowed' : ''
+            }
           >
             <ImageIcon size={16} className="mr-2" />
             {file ? '업로드 및 분석' : '이미지 선택 필요'}
@@ -1279,14 +1370,18 @@ function OcrResultModal({
       const { saveDiaryFromDraft } = await import('@/api/diaryApi');
       const finalContent = result.needsReview
         ? editedContent
-        : (editedContent !== result.draftContent ? editedContent : undefined);
+        : editedContent !== result.draftContent
+          ? editedContent
+          : undefined;
       await saveDiaryFromDraft(result.draftId, finalContent);
 
       toast.success('일기가 성공적으로 저장되었습니다!');
       onDiarySaved?.();
     } catch (err: any) {
       console.error('일기 저장 실패:', err);
-      setError(err.response?.data?.message || '일기 저장 중 오류가 발생했습니다.');
+      setError(
+        err.response?.data?.message || '일기 저장 중 오류가 발생했습니다.',
+      );
     } finally {
       setIsSaving(false);
     }
@@ -1296,11 +1391,17 @@ function OcrResultModal({
 
   const confidencePercent = Math.round(result.llmConfidence * 100);
   const sentimentLabel =
-    result.sentiment === 'POSITIVE' ? '긍정' :
-    result.sentiment === 'NEGATIVE' ? '부정' : '중립';
+    result.sentiment === 'POSITIVE'
+      ? '긍정'
+      : result.sentiment === 'NEGATIVE'
+        ? '부정'
+        : '중립';
   const sentimentColor =
-    result.sentiment === 'POSITIVE' ? 'text-green-600' :
-    result.sentiment === 'NEGATIVE' ? 'text-red-600' : 'text-gray-600';
+    result.sentiment === 'POSITIVE'
+      ? 'text-green-600'
+      : result.sentiment === 'NEGATIVE'
+        ? 'text-red-600'
+        : 'text-gray-600';
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="OCR 분석 결과" size="lg">
@@ -1309,13 +1410,17 @@ function OcrResultModal({
           <div className="flex items-center gap-4">
             <div className="text-sm">
               <span className="text-gray-500">신뢰도: </span>
-              <span className={`font-bold ${confidencePercent >= 80 ? 'text-green-600' : 'text-orange-500'}`}>
+              <span
+                className={`font-bold ${confidencePercent >= 80 ? 'text-green-600' : 'text-orange-500'}`}
+              >
                 {confidencePercent}%
               </span>
             </div>
             <div className="text-sm">
               <span className="text-gray-500">감정: </span>
-              <span className={`font-bold ${sentimentColor}`}>{sentimentLabel}</span>
+              <span className={`font-bold ${sentimentColor}`}>
+                {sentimentLabel}
+              </span>
             </div>
           </div>
           {result.needsReview && (
@@ -1365,7 +1470,10 @@ function OcrResultModal({
           <Button variant="ghost" onClick={onClose}>
             취소
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || !editedContent.trim()}>
+          <Button
+            onClick={handleSave}
+            disabled={isSaving || !editedContent.trim()}
+          >
             {isSaving ? '저장 중...' : '일기 저장'}
           </Button>
         </div>
@@ -1389,12 +1497,19 @@ function ObservationWriteModal({
   const [selectedCategory, setSelectedCategory] = useState<string>('교우관계');
   const [content, setContent] = useState('');
   const [observationDate, setObservationDate] = useState(
-    new Date().toISOString().split('T')[0]
+    new Date().toISOString().split('T')[0],
   );
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const CATEGORIES = ['학습태도', '교우관계', '생활습관', '건강상태', '사건사고', '기타'];
+  const CATEGORIES = [
+    '학습태도',
+    '교우관계',
+    '생활습관',
+    '건강상태',
+    '사건사고',
+    '기타',
+  ];
 
   const resetForm = () => {
     setSelectedCategory('교우관계');
@@ -1422,7 +1537,8 @@ function ObservationWriteModal({
     setError(null);
 
     try {
-      const { createObservationLog, CATEGORY_TO_ENUM } = await import('@/api/obsLogApi');
+      const { createObservationLog, CATEGORY_TO_ENUM } =
+        await import('@/api/obsLogApi');
       const categoryEnum = CATEGORY_TO_ENUM[selectedCategory] || 'NONE';
 
       await createObservationLog(studentId, {
@@ -1480,16 +1596,11 @@ function ObservationWriteModal({
           </div>
         </div>
         <div className="flex justify-end pt-2">
-          <Button
-            onClick={handleSave}
-            disabled={isSaving}
-          >
+          <Button onClick={handleSave} disabled={isSaving}>
             {isSaving ? '저장 중...' : '저장하기'}
           </Button>
         </div>
-        {error && (
-          <p className="text-red-500 text-xs text-center">{error}</p>
-        )}
+        {error && <p className="text-red-500 text-xs text-center">{error}</p>}
       </div>
     </Modal>
   );
@@ -1574,7 +1685,8 @@ function CounselingDetailView({
     setSaveMessage(null);
 
     try {
-      const { createMeetingLog, updateMeetingLog } = await import('@/api/diaryApi');
+      const { createMeetingLog, updateMeetingLog } =
+        await import('@/api/diaryApi');
 
       // 1. DB에 저장
       if (savedLog) {
@@ -1585,7 +1697,9 @@ function CounselingDetailView({
 
       // 2. PDF 생성 및 다운로드 (html2canvas 사용으로 한글 지원)
       const studentName = selectedStudent?.studentName || '학생';
-      const dateStr = currentMeeting?.date?.replace(/\./g, '') || new Date().toISOString().split('T')[0].replace(/-/g, '');
+      const dateStr =
+        currentMeeting?.date?.replace(/\./g, '') ||
+        new Date().toISOString().split('T')[0].replace(/-/g, '');
       const fileName = `상담일지_${studentName}_${dateStr}.pdf`;
 
       // 임시 컨테이너 생성
@@ -1641,7 +1755,10 @@ function CounselingDetailView({
       const imgHeight = canvas.height;
 
       // 이미지 비율 계산
-      const ratio = Math.min(pdfWidth / (imgWidth / 2), pdfHeight / (imgHeight / 2));
+      const ratio = Math.min(
+        pdfWidth / (imgWidth / 2),
+        pdfHeight / (imgHeight / 2),
+      );
       const imgX = (pdfWidth - (imgWidth / 2) * ratio) / 2;
       const imgY = 0;
 
@@ -1650,7 +1767,14 @@ function CounselingDetailView({
 
       if (scaledHeight <= pdfHeight) {
         // 한 페이지에 들어가는 경우
-        pdf.addImage(imgData, 'PNG', imgX, imgY, (imgWidth / 2) * ratio, scaledHeight);
+        pdf.addImage(
+          imgData,
+          'PNG',
+          imgX,
+          imgY,
+          (imgWidth / 2) * ratio,
+          scaledHeight,
+        );
       } else {
         // 여러 페이지로 분할
         let remainingHeight = imgHeight;
@@ -1667,8 +1791,14 @@ function CounselingDetailView({
           if (sliceCtx) {
             sliceCtx.drawImage(
               canvas,
-              0, sourceY, imgWidth, sliceHeight,
-              0, 0, imgWidth, sliceHeight
+              0,
+              sourceY,
+              imgWidth,
+              sliceHeight,
+              0,
+              0,
+              imgWidth,
+              sliceHeight,
             );
 
             const sliceImgData = sliceCanvas.toDataURL('image/png');
@@ -1677,7 +1807,14 @@ function CounselingDetailView({
             if (sourceY > 0) {
               pdf.addPage();
             }
-            pdf.addImage(sliceImgData, 'PNG', imgX, 0, (imgWidth / 2) * ratio, sliceScaledHeight);
+            pdf.addImage(
+              sliceImgData,
+              'PNG',
+              imgX,
+              0,
+              (imgWidth / 2) * ratio,
+              sliceScaledHeight,
+            );
           }
 
           sourceY += sliceHeight;
@@ -1724,7 +1861,9 @@ function CounselingDetailView({
           {selectedStudent?.studentName} 학생 상담 기록
         </h2>
         {currentMeeting?.date && (
-          <span className="text-xs text-gray-400 ml-auto">{currentMeeting.date}</span>
+          <span className="text-xs text-gray-400 ml-auto">
+            {currentMeeting.date}
+          </span>
         )}
       </div>
 
@@ -1763,7 +1902,9 @@ function CounselingDetailView({
                     >
                       <div
                         className={`text-[10px] font-bold mb-1 ${
-                          utt.speakerRole === 'TEACHER' ? 'text-orange-600' : 'text-orange-100'
+                          utt.speakerRole === 'TEACHER'
+                            ? 'text-orange-600'
+                            : 'text-orange-100'
                         }`}
                       >
                         {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
@@ -1930,7 +2071,11 @@ function CounselingDetailView({
                       className="flex-1 py-2 px-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:hover:bg-orange-500 rounded-lg text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Save size={14} />
-                      {isSaving ? '저장 중...' : savedLog ? '수정 저장' : '저장'}
+                      {isSaving
+                        ? '저장 중...'
+                        : savedLog
+                          ? '수정 저장'
+                          : '저장'}
                     </button>
                   </div>
 
@@ -1982,7 +2127,7 @@ function MiniCalendar({
   });
 
   const availableDateSet = new Set(
-    diaries.map((d) => format(parseDateString(d.date), 'yyyy-MM-dd'))
+    diaries.map((d) => format(parseDateString(d.date), 'yyyy-MM-dd')),
   );
 
   const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
@@ -2020,12 +2165,16 @@ function MiniCalendar({
           const isSelected = isSameDay(day, currentDate);
 
           // Find original format date string to return
-          const originalDateStr = diaries.find(d => format(parseDateString(d.date), 'yyyy-MM-dd') === dateStr)?.date;
+          const originalDateStr = diaries.find(
+            (d) => format(parseDateString(d.date), 'yyyy-MM-dd') === dateStr,
+          )?.date;
 
           return (
             <button
               key={dateStr}
-              onClick={() => isAvailable && originalDateStr && onSelectDate(originalDateStr)}
+              onClick={() =>
+                isAvailable && originalDateStr && onSelectDate(originalDateStr)
+              }
               disabled={!isAvailable}
               className={`
                 h-8 w-8 flex items-center justify-center rounded-full transition-colors
@@ -2043,6 +2192,54 @@ function MiniCalendar({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// AI 분석 결과를 접고 펼칠 수 있는 컴포넌트
+function AiAnalysisBlock({
+  emotion,
+  analysis,
+}: {
+  emotion: string;
+  analysis: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div
+      className={`border border-purple-100 rounded-xl overflow-hidden shrink-0 transition-all duration-300 ${isOpen ? 'bg-purple-50/50' : 'bg-white'}`}
+    >
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between p-3 hover:bg-purple-50 transition-colors"
+      >
+        <div className="flex items-center gap-2">
+          <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
+            <Star size={14} />
+          </div>
+          <span className="text-sm font-bold text-purple-700">
+            AI 심리 분석 결과
+          </span>
+          <span className="text-xs font-medium text-purple-600 bg-white px-2 py-0.5 rounded-full border border-purple-100 shadow-sm">
+            {emotion || '분석중'}
+          </span>
+        </div>
+        {isOpen ? (
+          <ChevronUp size={16} className="text-purple-400" />
+        ) : (
+          <ChevronDown size={16} className="text-purple-400" />
+        )}
+      </button>
+
+      {/* 펼쳐졌을 때 보이는 내용 */}
+      {isOpen && (
+        <div className="px-3 pb-3 pt-0 animate-in slide-in-from-top-2 duration-200">
+          <div className="p-3 bg-white/60 rounded-lg text-sm text-purple-900 leading-relaxed border border-purple-100/50 whitespace-pre-wrap">
+            {analysis}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
