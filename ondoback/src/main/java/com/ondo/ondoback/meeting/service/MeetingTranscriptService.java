@@ -174,6 +174,7 @@ public class MeetingTranscriptService {
 
             // 문장 단위 저장
             for (SttUtterance s : sttResults) {
+                log.warn("utterance time: {}", s.getStartSec());
                 long absoluteStartMs = audioStartEpoch + (long) (s.getStartSec() * 1000);
                 int durationMs = (int) ((s.getEndSec() - s.getStartSec()) * 1000);
 
