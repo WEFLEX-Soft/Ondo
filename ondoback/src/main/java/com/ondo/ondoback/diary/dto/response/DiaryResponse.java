@@ -18,6 +18,7 @@ public class DiaryResponse {
     private Mood mood;
     private Mood aiEmotion;
     private String aiAnalysis;
+    private Double ondo;
 
     public static DiaryResponse from(Diary d) {
         return new DiaryResponse(
@@ -28,7 +29,8 @@ public class DiaryResponse {
                 d.getWrittenDate(),
                 d.getMood(),
                 d.getAiEmotion(),
-                d.getAiAnalysis()
+                d.getAiAnalysis(),
+                d.getOndo()
         );
     }
 }

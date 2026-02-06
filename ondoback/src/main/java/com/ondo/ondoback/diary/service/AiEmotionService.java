@@ -5,7 +5,6 @@ import com.ondo.ondoback.diary.domain.Diary;
 import com.ondo.ondoback.diary.domain.Mood;
 import com.ondo.ondoback.diary.repository.DiaryRepository;
 import com.ondo.ondoback.student.domain.Student;
-import com.ondo.ondoback.student.repository.OndoRepository;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +26,6 @@ public class AiEmotionService {
     private static final String GMS_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions";
     private final DiaryRepository diaryRepository;
     private final StudentRepository studentRepository;
-    private final OndoRepository ondoRepository;
     private final RestTemplate restTemplate;
     @Value("${gms.api.key}")
     private String gmsApiKey;
@@ -146,13 +144,15 @@ public class AiEmotionService {
             ondo = 50.0;
         }
 
-        diary.updateAiAnalysis(aiEmotion, analysis, content);
+        diary.updateAiAnalysis(aiEmotion, analysis, content, ondo);
         diaryRepository.save(diary);
-        long count = diaryRepository.findDiariesByStudentId(studentId).stream().count();
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new NotFoundException("없는 학생 입니다."));
-        student.updateOndoAverage(ondo, count);
-        ondoRepository.save(studentId, ondo);
+        double averageOndo = diaryRepository.findDiariesByStudentId(studentId).stream()
+                .mapToDouble(Diary::getOndo)
+                .average()
+                .orElse(50.0);
+        student.updateOndoAverage(averageOndo);
 
 
         log.info("AI 감정분석 완료 (diaryId={}, emotion={}, analysis={}, score={})", diary.getId(), aiEmotion, analysis, score);

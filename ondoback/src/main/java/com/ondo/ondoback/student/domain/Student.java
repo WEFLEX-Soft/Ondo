@@ -108,8 +108,7 @@ public class Student extends BaseTimeEntity {
         return s;
     }
 
-    public double updateOndoAverage(Double current, Long count) {
-        this.ondo = ((this.ondo * (count - 1)) + current) / count;
-        return this.ondo;
+    public void updateOndoAverage(Double ondo) {
+        this.ondo = ondo;
     }
 }
