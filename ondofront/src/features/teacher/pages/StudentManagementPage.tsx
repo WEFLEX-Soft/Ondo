@@ -16,6 +16,7 @@ import {
   getDay,
 } from 'date-fns';
 import { getStudentDetail, type StudentDetail } from '@/api/teacherApi';
+import type { CategorySummary } from '@/api/diaryApi';
 import { toast } from '@/stores/toastStore';
 import { useOcrStore } from '@/stores/ocrStore';
 
@@ -1621,9 +1622,7 @@ function CounselingDetailView({
   const currentMeeting = meetings.find((m) => m.id === viewingCounselingId);
 
   // 아코디언 상태
-  const [expandedSections, setExpandedSections] = useState({
-    main: true,
-    sub: false,
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     memo: false,
   });
 
@@ -1652,7 +1651,7 @@ function CounselingDetailView({
   }, [viewingCounselingId]);
 
   // 아코디언 토글
-  const toggleSection = (section: 'main' | 'sub' | 'memo') => {
+  const toggleSection = (section: string) => {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
@@ -1994,7 +1993,7 @@ function CounselingDetailView({
             {currentMeeting?.status === 'COMPLETED' ? (
               <>
                 {/* 카테고리별 요약 - 아코디언 */}
-                {currentMeeting?.categories?.map((cat, index) => (
+                {currentMeeting?.categories?.map((cat: CategorySummary, index: number) => (
                   <div key={index} className="border border-purple-200 rounded-lg overflow-hidden">
                     <button
                       onClick={() => toggleSection(`cat-${index}`)}
