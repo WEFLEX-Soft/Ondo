@@ -1686,6 +1686,13 @@ function CounselingDetailView({
       const { createMeetingLog, updateMeetingLog } =
         await import('@/api/diaryApi');
 
+      //나눔고딕 웹폰트 로드
+      const fontLink = document.createElement('link');
+      fontLink.href =
+        'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap';
+      fontLink.rel = 'stylesheet';
+      document.head.appendChild(fontLink);
+
       // 1. DB에 저장
       if (savedLog) {
         await updateMeetingLog(viewingCounselingId, draftContent);
@@ -1703,11 +1710,12 @@ function CounselingDetailView({
       // 임시 컨테이너 생성
       const tempContainer = document.createElement('div');
       // pdf 내용 디자인
-tempContainer.innerHTML = `
+      tempContainer.innerHTML = `
   <div style="
     width: 100%;
-    font-family: 'Malgun Gothic','Noto Sans KR','Apple SD Gothic Neo',sans-serif;
+    font-family: 'Nanum Gothic', sans-serif;
     color: #111827;
+    line-height: 1.8;
   ">
 
     <!-- 제목 -->
@@ -1725,25 +1733,25 @@ tempContainer.innerHTML = `
 
     <!-- 기본 정보 박스 -->
     <div style="
-      border:1px solid #d1d5db;
       background:#f9fafb;
-      padding:14px 16px;
+      padding:16px 18px;
       font-size:13px;
-      line-height:1.8;
       margin-bottom:24px;
     ">
-      <div style="display:flex;">
-        <div style="width:70px; font-weight:600;">학생명</div>
-        <div>${studentName}</div>
-      </div>
-      <div style="display:flex;">
-        <div style="width:70px; font-weight:600;">상담일</div>
-        <div>${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}</div>
-      </div>
-      <div style="display:flex;">
-        <div style="width:70px; font-weight:600;">상담자</div>
-        <div>담임교사</div>
-      </div>
+      <table style="width:100%; border-collapse:collapse;">
+        <tr>
+          <td style="width:70px; font-weight:600; vertical-align:top;">학생명</td>
+          <td>${studentName}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600; vertical-align:top;">상담일</td>
+          <td>${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600; vertical-align:top;">상담자</td>
+          <td>담임교사</td>
+        </tr>
+      </table>
     </div>
 
     <!-- 상담 내용 제목 -->
@@ -1764,11 +1772,9 @@ tempContainer.innerHTML = `
 
     <!-- 본문 박스 -->
     <div style="
-      border:1px solid #d1d5db;
       background:#f9fafb;
-      padding:18px 20px;
+      padding:20px;
       font-size:13px;
-      line-height:1.9;
       white-space:pre-wrap;
       word-break:keep-all;
       min-height:320px;
@@ -1788,7 +1794,10 @@ tempContainer.innerHTML = `
 
   </div>
 `;
+
       document.body.appendChild(tempContainer);
+      // 폰트 대기
+      await document.fonts.ready;
 
       // html2canvas로 캡처
       const canvas = await html2canvas(tempContainer, {
