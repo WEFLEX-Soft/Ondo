@@ -154,13 +154,30 @@ const MeetingPage = () => {
 
         const fetchStudentData = async () => {
             try {
-                // 학생 기본 정보 (학생 목록에서 이름 가져오기)
-                const student = students.find(s => s.studentId.toString() === selectedStudentId);
-                if (student) {
-                    setStudentInfo({
-                        name: student.name,
-                        studentNumber: 0, // TODO: API에서 가져오기
-                    });
+                // 학생 상세 정보 API 호출
+                try {
+                    const studentDetailRes = await apiClient.get(`/students/${selectedStudentId}`);
+                    const detail = studentDetailRes.data?.data;
+                    if (detail) {
+                        setStudentInfo({
+                            name: detail.studentName,
+                            studentNumber: detail.studentNumber || 0,
+                            birth: detail.birthDate,
+                            phone: detail.parentPhoneNumber,
+                            allergy: detail.allergy,
+                            profileImageUrl: detail.profileImageUrl,
+                        });
+                    }
+                } catch (error) {
+                    console.error("학생 상세 정보 조회 실패:", error);
+                    // fallback: 학생 목록에서 이름만 가져오기
+                    const student = students.find(s => s.studentId.toString() === selectedStudentId);
+                    if (student) {
+                        setStudentInfo({
+                            name: student.name,
+                            studentNumber: 0,
+                        });
+                    }
                 }
 
                 // 이전 상담 기록 조회
@@ -198,14 +215,6 @@ const MeetingPage = () => {
                     console.error("이전 상담 기록 조회 실패:", error);
                     setPreviousMeetings([]);
                 }
-
-                // 자기소개서 (TODO: 실제 API 연동)
-                setIntroItems([
-                    { id: 1, question: '좋아하는 음식은?', answer: '치킨, 피자', checked: false },
-                    { id: 2, question: '나의 장점은?', answer: '달리기를 잘하고 친구 이야기를 잘 들어줍니다.', checked: false },
-                    { id: 3, question: '올해 목표는?', answer: '줄넘기 2단 뛰기 10개 성공하기!', checked: false },
-                    { id: 4, question: '선생님께 한마디', answer: '재미있는 체육 시간 많이 만들어주세요.', checked: false },
-                ]);
 
                 // 관찰일지 조회
                 try {
@@ -290,18 +299,13 @@ const MeetingPage = () => {
         birth?: string;
         phone?: string;
         allergy?: string;
+        profileImageUrl?: string;
     } | undefined>(undefined);
     const [previousMeetings, setPreviousMeetings] = useState<Array<{
         id: number;
         date: string;
         category: string;
         summary: string;
-    }>>([]);
-    const [introItems, setIntroItems] = useState<Array<{
-        id: number;
-        question: string;
-        answer: string;
-        checked: boolean;
     }>>([]);
     const [aiRecommendations, setAiRecommendations] = useState<string[]>([]);
     const [observationLogs, setObservationLogs] = useState<Array<{
@@ -861,14 +865,8 @@ const MeetingPage = () => {
             onMemoChange={setMemo}
             studentInfo={studentInfo}
             previousMeetings={previousMeetings}
-            introItems={introItems}
             aiRecommendations={aiRecommendations}
             observationLogs={observationLogs}
-            onIntroItemCheck={(id, checked) => {
-                setIntroItems(prev => prev.map(item =>
-                    item.id === id ? { ...item, checked } : item
-                ));
-            }}
         />
         {showLeaveModal && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
