@@ -1706,6 +1706,11 @@ function CounselingDetailView({
 
       // 임시 컨테이너 생성
       const tempContainer = document.createElement('div');
+      tempContainer.style.width = '595px';
+      tempContainer.style.padding = '40px';
+      tempContainer.style.boxSizing = 'border-box';
+      tempContainer.style.position = 'absolute';
+      tempContainer.style.left = '-9999px';
       // pdf 내용 디자인
       tempContainer.innerHTML = `
   <div style="
