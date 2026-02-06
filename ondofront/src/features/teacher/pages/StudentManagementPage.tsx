@@ -1982,7 +1982,7 @@ function CounselingDetailView({
         </div>
 
         {/* 우측: AI 분석 & 상담일지 */}
-        <div className="w-96 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden shrink-0">
+        <div className="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 shrink-0">
             <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
               <Star size={14} className="text-purple-500" />
