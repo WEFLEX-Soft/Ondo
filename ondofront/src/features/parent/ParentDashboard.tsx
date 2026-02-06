@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video, Calendar, Bell, MessageCircle, Star, User } from 'lucide-react';
+import { Video, Calendar, Bell, MessageCircle, ChevronRight, ChevronLeft, Star, User } from 'lucide-react';
 import { noticeApi } from '@/api/noticeApi';
 import { getParentSchedules, type ClassSchedule } from '@/api/scheduleApi';
 import { getFamilyRelation, type FamilyRelationResponse } from '@/api/parentApi';
@@ -36,6 +36,14 @@ export default function ParentDashboard() {
   const [openModal, setOpenModal] = useState(false);
   const [selectedCounsel, setSelectedCounsel] = useState<any | null>(null);
   const [meetings, setMeetings] = useState<any[]>([]);
+
+  const prevNotice = () => {
+    if (noticeIdx > 0) setNoticeIdx((p) => p - 1);
+  };
+
+  const nextNotice = () => {
+    if (noticeIdx < notices.length - 1) setNoticeIdx((p) => p + 1);
+  };
 
   // 1. 가족 관계 조회 (초기 로딩)
   useEffect(() => {
@@ -81,7 +89,7 @@ export default function ParentDashboard() {
           to: today,
           category: 'COUNSELING',
         });
-        
+
         // 오늘 날짜의 상담 찾기
         const counseling = schedules.find((s) => s.date === today);
         setTodayCounseling(counseling || null);
@@ -93,12 +101,12 @@ export default function ParentDashboard() {
 
           const startTime = new Date(now);
           startTime.setHours(startH, startM, 0, 0);
-          
+
           const endTime = new Date(now);
           endTime.setHours(endH, endM, 0, 0);
 
           // 입장 가능 시간: 시작 5분 전 ~ 종료 시간
-          const fiveMinBeforeStart = new Date(startTime.getTime() - 5 * 60000); 
+          const fiveMinBeforeStart = new Date(startTime.getTime() - 5 * 60000);
 
           if (now >= fiveMinBeforeStart && now <= endTime) {
             setIsCounselingActive(true);
@@ -172,7 +180,7 @@ export default function ParentDashboard() {
     <div className="min-h-[calc(100vh-100px)] px-8 py-8 bg-gray-50">
       <div className="mb-10 rounded-[36px] bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100 p-8 ring-1 ring-orange-200 shadow-sm">
         <div className="grid grid-cols-[120px_1fr_auto] gap-8 items-center">
-          
+
           {/* 프로필 이미지 영역 */}
           <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-orange-100 shadow-md bg-white flex items-center justify-center">
             {familyInfo?.profileImageUrl ? (
@@ -204,7 +212,7 @@ export default function ParentDashboard() {
                 <Video size={18} className="text-orange-500" />
                 오늘의 상담
               </div>
-              
+
               {todayCounseling ? (
                 <div className="text-sm text-gray-600 flex flex-col gap-1 mt-1">
                   <div className="font-bold text-orange-600">
@@ -228,7 +236,7 @@ export default function ParentDashboard() {
                 </div>
               )}
             </div>
-            
+
             {/* 입장 버튼: 상담이 있고 + 활성화 시간에만 노출 */}
             {todayCounseling && isCounselingActive && (
               <button
@@ -238,7 +246,7 @@ export default function ParentDashboard() {
                 입장
               </button>
             )}
-            
+
             {/* 상담은 있지만 시간이 아닐 경우 비활성화 버튼 */}
             {todayCounseling && !isCounselingActive && (
               <button
@@ -254,17 +262,31 @@ export default function ParentDashboard() {
 
       {/* 메인 콘텐츠 그리드 */}
       <div className="grid grid-cols-[360px_1fr] gap-8">
-        
+
         {/* 좌측 패널: 알림장 & 시간표 */}
         <div className="flex flex-col gap-8">
-          
+
           {/* 알림장 */}
           <div className="bg-white rounded-3xl p-6 shadow-sm">
-            <h2 className="font-bold flex items-center gap-2 mb-4">
-              <Bell size={18} className="text-orange-500" />
-              알림장
-            </h2>
 
+            {/* 제목 + 우측 버튼 한 줄 정렬 */}
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold flex items-center gap-2">
+                <Bell size={18} className="text-orange-500" />
+                알림장
+              </h2>
+
+              {notices.length > 1 && (
+                <div className="flex gap-2">
+                  <button onClick={prevNotice} className="p-1 rounded hover:bg-gray-100">
+                    <ChevronLeft size={20} />
+                  </button>
+                  <button onClick={nextNotice} className="p-1 rounded hover:bg-gray-100">
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+              )}
+            </div>
             {notices.length === 0 ? (
               <div className="py-12 text-center text-sm text-gray-400">
                 등록된 알림장이 없습니다.
@@ -298,19 +320,6 @@ export default function ParentDashboard() {
                   </div>
                 </div>
 
-                {notices.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-4">
-                    {notices.map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setNoticeIdx(idx)}
-                        className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                          idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
               </>
             )}
           </div>

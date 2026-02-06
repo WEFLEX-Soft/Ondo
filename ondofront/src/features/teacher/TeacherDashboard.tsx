@@ -160,14 +160,15 @@ export default function TeacherDashboard() {
 
       getStudentOndo(currentClassId)
         .then(async (data: StudentOndo[]) => {
-          // [수정] 전체 데이터를 학번 순으로 정렬하여 저장 (모달 등에서 사용)
-          const sortedData = data.sort(
+          // [수정 1] 전체 학생 목록 (상담 드롭다운용) -> 학번 순 정렬 (원본 보존을 위해 복사 후 정렬)
+          const sortedData = [...data].sort(
             (a, b) => a.studentNumber - b.studentNumber,
           );
           setAllStudents(sortedData);
 
-          // [기존 로직 유지] recentOndo가 null인 학생 필터링 (카드 뷰용)
-          const validStudents = sortedData.filter((s) => s.recentOndo !== null);
+          // [수정 2] 오늘의 집중 케어 (카드 뷰용) -> 백엔드 순서 그대로 사용 (data 원본 사용)
+          // 기존 코드에서 sortedData를 사용하던 것을 data로 변경
+          const validStudents = data.filter((s) => s.recentOndo !== null);
 
           const studentsWithDiary = await Promise.all(
             validStudents.map(async (student) => {
@@ -632,8 +633,45 @@ export default function TeacherDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 좌측 컬럼 */}
         <div className="lg:col-span-8 space-y-6">
+          {/* [위치 변경] 공지사항(알림장) 섹션을 일정 위로 이동 */}
+          <div className="flex gap-4">
+            <button
+              onClick={handleWriteNoticeClick}
+              className="flex-1 bg-white hover:bg-blue-50/50 rounded-[28px] p-5 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
+            >
+              <div className="text-left">
+                <h3 className="text-lg font-bold text-gray-800 group-hover:text-blue-600">
+                  알림장 작성
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  오늘의 알림장 작성하기
+                </p>
+              </div>
+              <div className="w-12 h-12 bg-blue-100/50 rounded-full flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                <PenLine size={24} />
+              </div>
+            </button>
+            <button
+              onClick={() => setIsNoticeListOpen(true)}
+              className="flex-1 bg-white hover:bg-gray-50 rounded-[28px] p-5 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
+            >
+              <div className="text-left">
+                <h3 className="text-lg font-bold text-gray-800">
+                  이번 주 알림장
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  발송된 내역 확인하기
+                </p>
+              </div>
+              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 group-hover:scale-110 transition-transform">
+                <List size={24} />
+              </div>
+            </button>
+          </div>
+
           {/* 이번 주 일정 */}
-          <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 flex flex-col h-[400px]">
+          {/* [수정] h-[400px] 고정 높이 제거, min-h-[400px]로 변경하여 자동 확장되도록 함 */}
+          <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 flex flex-col min-h-[400px]">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="bg-orange-100 p-2 rounded-lg text-orange-600">
@@ -681,9 +719,10 @@ export default function TeacherDashboard() {
               })}
             </div>
 
-            <div className="h-[320px] space-y-2 overflow-y-auto custom-scrollbar px-4 pr-2">
+            {/* [수정] h-[320px], overflow-y-auto 제거하여 내용만큼 늘어나도록 변경 */}
+            <div className="space-y-2 px-4 pr-2">
               {currentScheduleList.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-gray-400 py-8">
+                <div className="h-40 flex flex-col items-center justify-center text-gray-400 py-8">
                   <CalendarIcon size={32} className="mb-2 opacity-20" />
                   <p className="text-sm">등록된 일정이 없습니다.</p>
                 </div>
@@ -786,42 +825,6 @@ export default function TeacherDashboard() {
                 })
               )}
             </div>
-          </div>
-
-          {/* 공지사항 */}
-          <div className="flex gap-4">
-            <button
-              onClick={handleWriteNoticeClick}
-              className="flex-1 bg-white hover:bg-blue-50/50 rounded-[28px] p-5 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
-            >
-              <div className="text-left">
-                <h3 className="text-lg font-bold text-gray-800 group-hover:text-blue-600">
-                  알림장 작성
-                </h3>
-                <p className="text-xs text-gray-400 mt-1">
-                  오늘의 알림장 작성하기
-                </p>
-              </div>
-              <div className="w-12 h-12 bg-blue-100/50 rounded-full flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                <PenLine size={24} />
-              </div>
-            </button>
-            <button
-              onClick={() => setIsNoticeListOpen(true)}
-              className="flex-1 bg-white hover:bg-gray-50 rounded-[28px] p-5 shadow-sm border border-gray-100 flex items-center justify-between transition-all group"
-            >
-              <div className="text-left">
-                <h3 className="text-lg font-bold text-gray-800">
-                  이번 주 알림장
-                </h3>
-                <p className="text-xs text-gray-400 mt-1">
-                  발송된 내역 확인하기
-                </p>
-              </div>
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 group-hover:scale-110 transition-transform">
-                <List size={24} />
-              </div>
-            </button>
           </div>
         </div>
 

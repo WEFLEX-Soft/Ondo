@@ -597,19 +597,17 @@ export default function StudentManagementPage() {
                 setSelectedStudentId(student.studentId);
                 setViewingCounselingId(null);
               }}
-              className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${
-                selectedStudentId === student.studentId
-                  ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
-                  : 'hover:bg-gray-50 text-gray-600 border border-transparent'
-              }`}
+              className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${selectedStudentId === student.studentId
+                ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
+                : 'hover:bg-gray-50 text-gray-600 border border-transparent'
+                }`}
             >
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${
-                    selectedStudentId === student.studentId
-                      ? 'bg-white text-orange-600'
-                      : 'bg-gray-100 text-gray-400'
-                  }`}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${selectedStudentId === student.studentId
+                    ? 'bg-white text-orange-600'
+                    : 'bg-gray-100 text-gray-400'
+                    }`}
                 >
                   {student.studentNumber}
                 </div>
@@ -659,11 +657,10 @@ export default function StudentManagementPage() {
               setActiveTab('BASIC');
               setViewingCounselingId(null);
             }}
-            className={`px-6 py-4 font-bold text-sm transition-all relative flex items-center justify-center gap-2 ${
-              activeTab === 'BASIC'
-                ? 'text-orange-600'
-                : 'text-gray-400 hover:text-gray-600'
-            }`}
+            className={`px-6 py-4 font-bold text-sm transition-all relative flex items-center justify-center gap-2 ${activeTab === 'BASIC'
+              ? 'text-orange-600'
+              : 'text-gray-400 hover:text-gray-600'
+              }`}
           >
             <User size={16} /> 기본 정보
             {activeTab === 'BASIC' && (
@@ -675,11 +672,10 @@ export default function StudentManagementPage() {
               setActiveTab('COUNSELING');
               setViewingCounselingId(null);
             }}
-            className={`px-6 py-4 font-bold text-sm transition-all relative flex items-center justify-center gap-2 ${
-              activeTab === 'COUNSELING'
-                ? 'text-orange-600'
-                : 'text-gray-400 hover:text-gray-600'
-            }`}
+            className={`px-6 py-4 font-bold text-sm transition-all relative flex items-center justify-center gap-2 ${activeTab === 'COUNSELING'
+              ? 'text-orange-600'
+              : 'text-gray-400 hover:text-gray-600'
+              }`}
           >
             <MessageCircle size={16} /> 상담 일지
             {activeTab === 'COUNSELING' && (
@@ -1571,11 +1567,10 @@ function ObservationWriteModal({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
-                  selectedCategory === cat
-                    ? 'bg-orange-50 border-orange-200 text-orange-600 font-bold'
-                    : 'border-gray-200 text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600'
-                }`}
+                className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${selectedCategory === cat
+                  ? 'bg-orange-50 border-orange-200 text-orange-600 font-bold'
+                  : 'border-gray-200 text-gray-600 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-600'
+                  }`}
               >
                 {cat}
               </button>
@@ -1689,6 +1684,13 @@ function CounselingDetailView({
       const { createMeetingLog, updateMeetingLog } =
         await import('@/api/diaryApi');
 
+      //나눔고딕 웹폰트 로드
+      const fontLink = document.createElement('link');
+      fontLink.href =
+        'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap';
+      fontLink.rel = 'stylesheet';
+      document.head.appendChild(fontLink);
+
       // 1. DB에 저장
       if (savedLog) {
         await updateMeetingLog(viewingCounselingId, draftContent);
@@ -1705,32 +1707,95 @@ function CounselingDetailView({
 
       // 임시 컨테이너 생성
       const tempContainer = document.createElement('div');
-      tempContainer.style.cssText = `
-        position: fixed;
-        left: -9999px;
-        top: 0;
-        width: 595px;
-        padding: 40px;
-        background: white;
-        font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-        box-sizing: border-box;
-      `;
-
-      // 내용 HTML 구성
+      // pdf 내용 디자인
       tempContainer.innerHTML = `
-        <div style="text-align: center; margin-bottom: 20px;">
-          <h1 style="font-size: 24px; font-weight: bold; margin: 0; color: #333;">상담일지</h1>
-        </div>
-        <hr style="border: none; border-top: 2px solid #e5e7eb; margin-bottom: 20px;" />
-        <div style="font-size: 14px; line-height: 1.8; color: #374151; white-space: pre-wrap; word-break: keep-all;">
-          ${draftContent.replace(/\n/g, '<br/>')}
-        </div>
-        <div style="margin-top: 40px; text-align: right; font-size: 12px; color: #9ca3af;">
-          생성일: ${new Date().toLocaleDateString('ko-KR')}
-        </div>
-      `;
+  <div style="
+    width: 100%;
+    font-family: 'Nanum Gothic', sans-serif;
+    color: #111827;
+    line-height: 1.8;
+  ">
+
+    <!-- 제목 -->
+    <div style="text-align:center; margin-bottom:28px;">
+      <h1 style="
+        font-size:24px;
+        font-weight:700;
+        letter-spacing:2px;
+        margin:0 0 10px 0;
+      ">
+        상담일지
+      </h1>
+      <div style="height:2px; background:#f59e0b; width:100%;"></div>
+    </div>
+
+    <!-- 기본 정보 박스 -->
+    <div style="
+      background:#f9fafb;
+      padding:16px 18px;
+      font-size:13px;
+      margin-bottom:24px;
+    ">
+      <table style="width:100%; border-collapse:collapse;">
+        <tr>
+          <td style="width:70px; font-weight:600; vertical-align:top;">학생명</td>
+          <td>${studentName}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600; vertical-align:top;">상담일</td>
+          <td>${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600; vertical-align:top;">상담자</td>
+          <td>담임교사</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- 상담 내용 제목 -->
+    <div style="
+      font-size:15px;
+      font-weight:700;
+      margin:28px 0 8px 0;
+    ">
+      상담 내용
+    </div>
+
+    <!-- 주황 구분선 -->
+    <div style="
+      height:1.5px;
+      background:#fb923c;
+      margin-bottom:12px;
+    "></div>
+
+    <!-- 본문 박스 -->
+    <div style="
+      background:#f9fafb;
+      padding:20px;
+      font-size:13px;
+      white-space:pre-wrap;
+      word-break:keep-all;
+      min-height:320px;
+    ">
+      ${(draftContent || '').replace(/\n/g, '<br/>')}
+    </div>
+
+    <!-- 하단 서명 -->
+    <div style="
+      margin-top:40px;
+      text-align:right;
+      font-size:13px;
+      line-height:1.8;
+    ">
+      ${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}
+    </div>
+
+  </div>
+`;
 
       document.body.appendChild(tempContainer);
+      // 폰트 대기
+      await document.fonts.ready;
 
       // html2canvas로 캡처
       const canvas = await html2canvas(tempContainer, {
@@ -1895,18 +1960,16 @@ function CounselingDetailView({
                     className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
-                        utt.speakerRole === 'TEACHER'
-                          ? 'bg-orange-500 text-white rounded-tr-sm'
-                          : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
-                      }`}
+                      className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${utt.speakerRole === 'TEACHER'
+                        ? 'bg-orange-500 text-white rounded-tr-sm'
+                        : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
+                        }`}
                     >
                       <div
-                        className={`text-[10px] font-bold mb-1 ${
-                          utt.speakerRole === 'TEACHER'
-                            ? 'text-orange-100'
-                            : 'text-orange-600'
-                        }`}
+                        className={`text-[10px] font-bold mb-1 ${utt.speakerRole === 'TEACHER'
+                          ? 'text-orange-100'
+                          : 'text-orange-600'
+                          }`}
                       >
                         {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
                       </div>
@@ -2047,11 +2110,10 @@ function CounselingDetailView({
                   {/* 저장 메시지 */}
                   {saveMessage && (
                     <div
-                      className={`text-xs text-center py-1 rounded ${
-                        saveMessage.includes('실패')
-                          ? 'text-red-600 bg-red-50'
-                          : 'text-green-600 bg-green-50'
-                      }`}
+                      className={`text-xs text-center py-1 rounded ${saveMessage.includes('실패')
+                        ? 'text-red-600 bg-red-50'
+                        : 'text-green-600 bg-green-50'
+                        }`}
                     >
                       {saveMessage}
                     </div>
@@ -2144,10 +2206,9 @@ function MiniCalendar({
               className={`
                 h-8 w-8 flex items-center justify-center rounded-full transition-colors
                 ${isSelected ? 'bg-orange-500 text-white font-bold' : ''}
-                ${
-                  !isSelected && isAvailable
-                    ? 'hover:bg-orange-100 text-gray-800 font-bold cursor-pointer'
-                    : ''
+                ${!isSelected && isAvailable
+                  ? 'hover:bg-orange-100 text-gray-800 font-bold cursor-pointer'
+                  : ''
                 }
                 ${!isAvailable && !isSelected ? 'text-gray-300 cursor-default' : ''}
               `}

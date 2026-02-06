@@ -8,7 +8,6 @@ import com.ondo.ondoback.classroom.dto.response.ClassroomResponse;
 import com.ondo.ondoback.classroom.dto.response.OndoStudentResponse;
 import com.ondo.ondoback.classroom.dto.response.SimpleStudentResponse;
 import com.ondo.ondoback.classroom.service.ClassroomService;
-import com.ondo.ondoback.student.dto.response.StudentDetailResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +59,8 @@ public class ClassroomController {
      - 가장 최근의 diary의 ai_emotion을 담아서
      */
     @GetMapping("/{classroomId}/ondo")
-    public ApiResponse<List<OndoStudentResponse>> todayOndo (@PathVariable Long classroomId, Authentication authentication) {
+    public ApiResponse<List<OndoStudentResponse>> todayOndo(@PathVariable Long classroomId, Authentication authentication) {
+
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
         Long myId = customUserDetails.getMemberId();
         List<OndoStudentResponse> res = classroomService.todayOndo(classroomId, myId);

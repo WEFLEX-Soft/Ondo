@@ -95,7 +95,7 @@ public class NoticeServiceImpl implements NoticeService {
         Classroom classroom = student.getClassroom();
 
 
-        return noticeRepository.findTop5ByClassroom_IdOrderByNoticeDateDesc(classroom.getId())
+        return noticeRepository.findByClassroom_IdOrderByNoticeDateDesc(classroom.getId())
                 .stream()
                 .map(NoticeResponse::from)
                 .toList();
