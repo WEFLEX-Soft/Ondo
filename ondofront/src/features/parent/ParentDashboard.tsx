@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video, Calendar, Bell, MessageCircle, Star, User } from 'lucide-react';
+import { Video, Calendar, Bell, MessageCircle, ChevronRight, ChevronLeft, Star, User } from 'lucide-react';
 import { noticeApi } from '@/api/noticeApi';
 import { getParentSchedules, type ClassSchedule } from '@/api/scheduleApi';
 import { getFamilyRelation, type FamilyRelationResponse } from '@/api/parentApi';
@@ -35,6 +35,14 @@ export default function ParentDashboard() {
   const [openModal, setOpenModal] = useState(false);
   const [selectedCounsel, setSelectedCounsel] = useState<any | null>(null);
   const [meetings, setMeetings] = useState<any[]>([]);
+
+  const prevNotice = () => {
+  if (noticeIdx > 0) setNoticeIdx((p) => p - 1);
+};
+
+const nextNotice = () => {
+  if (noticeIdx < notices.length - 1) setNoticeIdx((p) => p + 1);
+};
 
   // 1. 가족 관계 조회 (초기 로딩)
   useEffect(() => {
@@ -260,12 +268,26 @@ export default function ParentDashboard() {
         <div className="flex flex-col gap-8">
           
           {/* 알림장 */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm">
-            <h2 className="font-bold flex items-center gap-2 mb-4">
-              <Bell size={18} className="text-orange-500" />
-              알림장
-            </h2>
+<div className="bg-white rounded-3xl p-6 shadow-sm">
 
+  {/* 제목 + 우측 버튼 한 줄 정렬 */}
+  <div className="flex items-center justify-between mb-4">
+    <h2 className="font-bold flex items-center gap-2">
+      <Bell size={18} className="text-orange-500" />
+      알림장
+    </h2>
+
+    {notices.length > 1 && (
+      <div className="flex gap-2">
+        <button onClick={prevNotice} className="p-1 rounded hover:bg-gray-100">
+          <ChevronLeft size={20} />
+        </button>
+        <button onClick={nextNotice} className="p-1 rounded hover:bg-gray-100">
+          <ChevronRight size={20} />
+        </button>
+      </div>
+    )}
+  </div>
             {notices.length === 0 ? (
               <div className="py-12 text-center text-sm text-gray-400">
                 등록된 알림장이 없습니다.
@@ -299,19 +321,6 @@ export default function ParentDashboard() {
                   </div>
                 </div>
 
-                {notices.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-4">
-                    {notices.map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setNoticeIdx(idx)}
-                        className={`w-2.5 h-2.5 rounded-full transition-colors ${
-                          idx === noticeIdx ? 'bg-orange-500' : 'bg-gray-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
               </>
             )}
           </div>
