@@ -12,6 +12,7 @@ export interface FamilyRelationResponse {
   studentNumber: number;
   teacherName: string;
   parentId: number;
+  profileImageUrl: string | null;
 }
 
 /**
