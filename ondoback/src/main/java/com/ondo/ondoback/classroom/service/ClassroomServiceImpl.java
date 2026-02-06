@@ -15,6 +15,7 @@ import com.ondo.ondoback.member.repository.MemberRepository;
 import com.ondo.ondoback.student.domain.Student;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -82,16 +84,20 @@ public class ClassroomServiceImpl implements ClassroomService {
 
                     Long studentId = student.getId();
                     Double ondo = student.getOndo();
-                    Optional<Diary> diary = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId);
+                    Optional<Diary> diary = diaryRepository.findTopByStudent_IdOrderByWrittenDateDescCreatedAtDesc(studentId);
                     String aiAnalysis = diary
                             .map(Diary::getAiAnalysis)
                             .orElse(null);
 
                     LocalDate today = LocalDate.now();
                     Double recentOndo = diary
-                            .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
+                            .filter(d -> {
+                                log.info("일기 날짜 : {}", d.getWrittenDate());
+                                return d.getWrittenDate().isAfter(today.minusDays(2));
+                            }) // 그저께(T-2)보다 이후면 오늘, 어제 포함
                             .map(Diary::getOndo)
                             .orElse(null);
+                    log.info("recent ondo : {}", recentOndo);
 
                     return new OndoStudentResponse(
                             studentId,

@@ -101,7 +101,7 @@ public class StudentServiceImpl implements StudentService {
         Member parent = familyRelation.getParent();
 
         LocalDate today = LocalDate.now();
-        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId)
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByWrittenDateDescCreatedAtDesc(studentId)
                 .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
                 .map(Diary::getOndo)
                 .orElse(null);
@@ -136,7 +136,7 @@ public class StudentServiceImpl implements StudentService {
         Member parent = familyRelation.getParent();
 
         LocalDate today = LocalDate.now();
-        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId)
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByWrittenDateDescCreatedAtDesc(studentId)
                 .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
                 .map(Diary::getOndo)
                 .orElse(null);
@@ -223,7 +223,7 @@ public class StudentServiceImpl implements StudentService {
         Member parent = familyRelation.getParent();
 
         LocalDate today = LocalDate.now();
-        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(student.getId())
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByWrittenDateDescCreatedAtDesc(student.getId())
                 .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
                 .map(Diary::getOndo)
                 .orElse(null);
