@@ -51,10 +51,15 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+let isSessionExpired = false;
 // 응답 인터셉터
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (isSessionExpired) {
+      return Promise.reject(error);
+    }
+
     const originalRequest = error.config;
 
     // config가 없거나, 재발급 요청 자체가 실패한 경우 바로 reject
@@ -92,11 +97,19 @@ apiClient.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           return apiClient(originalRequest);
         } catch (reissueError) {
+          if (isSessionExpired) {
+             return Promise.reject(reissueError);
+          }
+          isSessionExpired = true;
           // 재발급 실패 시 처리 (완전한 로그아웃)
           isRefreshing = false;
           refreshSubscribers = []; // 대기열 비우기
+          
+          localStorage.removeItem('auth-storage'); // zustand persist 기본 키 이름
+
           useAuthStore.getState().logout();
-          window.location.href = '/login';
+          alert('세션이 만료되었습니다. 다시 로그인해주세요.');
+          window.location.replace('/login'); // replace가 history를 남기지 않아 더 깔끔함
           return Promise.reject(reissueError);
         }
       } else {
