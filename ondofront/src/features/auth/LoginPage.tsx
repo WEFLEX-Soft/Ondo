@@ -76,10 +76,14 @@ export default function LoginPage() {
         {/* 로고 영역 */}
         <div className="text-center space-y-2 animate-in slide-in-from-bottom-4 duration-500">
           <div className="inline-flex justify-center items-center w-16 h-16 bg-primary-100 rounded-2xl mb-4 shadow-inner">
-            <span className="text-3xl">🌡️</span>
+            <img 
+              src="/ondoLogo.png" 
+              alt="Logo" 
+              className="w-10 h-10 object-contain" 
+            />
           </div>
           <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            온도 (On-Do)<span className="text-primary-500">.</span>
+            온도<span className="text-primary-500">.</span>
           </h1>
           <p className="text-gray-500 text-sm font-medium">
             교사와 학생, 학부모의 따뜻한 소통 공간
