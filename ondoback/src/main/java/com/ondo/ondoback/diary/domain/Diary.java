@@ -43,6 +43,8 @@ public class Diary extends BaseTimeEntity {
     @Column(name = "ai_analysis", columnDefinition = "TEXT")
     private String aiAnalysis;
 
+    private Double ondo;
+
     // 생성자
     private Diary(Student student, Classroom classroom, String content, LocalDate writtenDate, Mood mood) {
         this.student = student;      // Member -> Student
@@ -58,9 +60,10 @@ public class Diary extends BaseTimeEntity {
     }
 
     // AI 감정분석 결과 업데이트
-    public void updateAiAnalysis(Mood aiEmotion, String aiAnalysis, String content) {
+    public void updateAiAnalysis(Mood aiEmotion, String aiAnalysis, String content, Double ondo) {
         this.aiEmotion = aiEmotion;
         this.aiAnalysis = aiAnalysis;
         this.content = content;
+        this.ondo = ondo;
     }
 }

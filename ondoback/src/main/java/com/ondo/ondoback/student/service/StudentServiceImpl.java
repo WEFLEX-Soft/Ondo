@@ -7,6 +7,8 @@ import com.ondo.ondoback._global.exception.ForbiddenException;
 import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.classroom.domain.Classroom;
 import com.ondo.ondoback.classroom.repository.ClassroomRepository;
+import com.ondo.ondoback.diary.domain.Diary;
+import com.ondo.ondoback.diary.repository.DiaryRepository;
 import com.ondo.ondoback.familyRelation.domain.FamilyRelation;
 import com.ondo.ondoback.familyRelation.repository.FamilyRelationRepository;
 import com.ondo.ondoback.member.domain.Member;
@@ -19,7 +21,6 @@ import com.ondo.ondoback.student.dto.request.CreateStudentRequest;
 import com.ondo.ondoback.student.dto.request.UpdateStudentRequest;
 import com.ondo.ondoback.student.dto.response.CreateStudentResponse;
 import com.ondo.ondoback.student.dto.response.StudentDetailResponse;
-import com.ondo.ondoback.student.repository.OndoRepository;
 import com.ondo.ondoback.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +49,7 @@ public class StudentServiceImpl implements StudentService {
     private final S3Uploader s3Uploader;
 
     private final FamilyRelationRepository familyRelationRepository;
-    private final OndoRepository ondoRepository;
+    private final DiaryRepository diaryRepository;
 
     @Override
     public CreateStudentResponse registerStudent(CreateStudentRequest request, Long myId) {
@@ -98,9 +100,11 @@ public class StudentServiceImpl implements StudentService {
                 .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
         Member parent = familyRelation.getParent();
 
-        Double recentOndo = ondoRepository.findRecentOndo(studentId)
-                .map(Double::parseDouble)
-                .orElseGet(() -> null);
+        LocalDate today = LocalDate.now();
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId)
+                .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
+                .map(Diary::getOndo)
+                .orElse(null);
 
         return StudentDetailResponse.of(student, parent, recentOndo);
     }
@@ -131,9 +135,11 @@ public class StudentServiceImpl implements StudentService {
                 .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
         Member parent = familyRelation.getParent();
 
-        Double recentOndo = ondoRepository.findRecentOndo(studentId)
-                .map(Double::parseDouble)
-                .orElseGet(() -> null);
+        LocalDate today = LocalDate.now();
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(studentId)
+                .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
+                .map(Diary::getOndo)
+                .orElse(null);
 
         return StudentDetailResponse.of(student, parent, recentOndo);
     }
@@ -216,9 +222,11 @@ public class StudentServiceImpl implements StudentService {
                 .orElseThrow(() -> new NotFoundException("가족이 없습니다."));
         Member parent = familyRelation.getParent();
 
-        Double recentOndo = ondoRepository.findRecentOndo(student.getId())
-                .map(Double::parseDouble)
-                .orElseGet(() -> null);
+        LocalDate today = LocalDate.now();
+        Double recentOndo = diaryRepository.findTopByStudent_IdOrderByCreatedAtDesc(student.getId())
+                .filter(d -> d.getWrittenDate().isAfter(today.minusDays(2))) // 그저께(T-2)보다 이후면 오늘, 어제 포함
+                .map(Diary::getOndo)
+                .orElse(null);
 
         return StudentDetailResponse.of(student, parent, recentOndo);
     }
