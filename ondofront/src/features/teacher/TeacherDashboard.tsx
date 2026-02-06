@@ -34,6 +34,7 @@ import {
   ChevronDown,
   ChevronUp,
   Save,
+  Smile,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 
@@ -139,7 +140,10 @@ export default function TeacherDashboard() {
   const [allStudents, setAllStudents] = useState<StudentOndo[]>([]);
   // 온도 카드용 학생 목록 (필터링됨)
   const [ondoStudents, setOndoStudents] = useState<
-    (StudentOndo & { recentDiaryContent?: string })[]
+    (StudentOndo & {
+      recentDiaryContent?: string;
+      recentAiAnalysis?: string;
+    })[]
   >([]);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -178,11 +182,16 @@ export default function TeacherDashboard() {
                   sortedDiaries.length > 0
                     ? sortedDiaries[0].content
                     : undefined;
+                const recentAiAnalysis =
+                  sortedDiaries.length > 0 && sortedDiaries[0].aiAnalysis
+                    ? sortedDiaries[0].aiAnalysis
+                    : undefined;
 
                 return {
                   ...student,
                   ondo: student.recentOndo,
                   recentDiaryContent: recentContent,
+                  recentAiAnalysis: recentAiAnalysis,
                 };
               } catch (e) {
                 return {
@@ -854,121 +863,146 @@ export default function TeacherDashboard() {
                 className="flex gap-6 overflow-x-auto pb-10 pt-4 px-6 -mx-6 snap-x snap-mandatory scroll-smooth"
                 style={{ scrollbarWidth: 'none' }}
               >
-                {ondoStudents.map((student) => {
-                  const isFlipped = flippedCardIds.has(student.studentId);
-                  const borderClass = getOndoColor(student.ondo);
-                  const badgeClass = getOndoBadgeColor(student.ondo);
+                {ondoStudents.length > 0 ? (
+                  ondoStudents.map((student) => {
+                    const isFlipped = flippedCardIds.has(student.studentId);
+                    const borderClass = getOndoColor(student.ondo);
+                    const badgeClass = getOndoBadgeColor(student.ondo);
 
-                  return (
-                    <div
-                      key={student.studentId}
-                      onClick={() => toggleFlip(student.studentId)}
-                      className="relative w-[180px] h-[240px] shrink-0 cursor-pointer group/card perspective-1000 snap-center"
-                      style={{ perspective: '1000px' }}
-                    >
+                    return (
                       <div
-                        className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
-                        style={{
-                          transformStyle: 'preserve-3d',
-                          transform: isFlipped
-                            ? 'rotateY(180deg)'
-                            : 'rotateY(0deg)',
-                        }}
+                        key={student.studentId}
+                        onClick={() => toggleFlip(student.studentId)}
+                        className="relative w-[180px] h-[240px] shrink-0 cursor-pointer group/card perspective-1000 snap-center"
+                        style={{ perspective: '1000px' }}
                       >
-                        {/* 앞면 */}
                         <div
-                          className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] overflow-hidden bg-white shadow-xl border-[6px] ${borderClass} flex flex-col transition-all duration-300`}
+                          className={`relative w-full h-full duration-500 preserve-3d transition-all ${isFlipped ? 'rotate-y-180' : ''}`}
                           style={{
-                            backfaceVisibility: 'hidden',
-                            zIndex: isFlipped ? 0 : 1,
+                            transformStyle: 'preserve-3d',
+                            transform: isFlipped
+                              ? 'rotateY(180deg)'
+                              : 'rotateY(0deg)',
                           }}
                         >
-                          {student.profileImageUrl ? (
-                            <img
-                              src={student.profileImageUrl}
-                              alt={student.studentName}
-                              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-110"
-                            />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                              <User size={80} className="text-gray-300" />
-                            </div>
-                          )}
-                          <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
-                            <div className="flex items-end justify-between">
-                              <div className="text-left">
-                                <h4 className="text-white text-xl font-bold tracking-tight drop-shadow-lg">
-                                  {student.studentName}
-                                </h4>
+                          {/* 앞면 */}
+                          <div
+                            className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] overflow-hidden bg-white shadow-xl border-[6px] ${borderClass} flex flex-col transition-all duration-300`}
+                            style={{
+                              backfaceVisibility: 'hidden',
+                              zIndex: isFlipped ? 0 : 1,
+                            }}
+                          >
+                            {student.profileImageUrl ? (
+                              <img
+                                src={student.profileImageUrl}
+                                alt={student.studentName}
+                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-110"
+                              />
+                            ) : (
+                              <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                                <User size={80} className="text-gray-300" />
                               </div>
-                              <div
-                                className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
-                              >
-                                <span className="text-white font-black text-sm">
-                                  {student.ondo.toFixed(1)}
-                                </span>
-                                <span className="text-white text-[10px] font-bold">
-                                  °C
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        {/* 뒷면 */}
-                        <div
-                          className="absolute inset-0 w-full h-full backface-hidden rounded-[24px] bg-white p-5 shadow-xl border-2 border-gray-100 flex flex-col justify-between"
-                          style={{
-                            backfaceVisibility: 'hidden',
-                            transform: 'rotateY(180deg)',
-                            zIndex: isFlipped ? 1 : 0,
-                          }}
-                        >
-                          <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-                            <div className="flex items-center justify-between mb-3 shrink-0">
-                              <h4 className="text-base font-bold text-gray-800 truncate">
-                                {student.studentName}
-                              </h4>
-                              <span
-                                className={`text-xs font-bold text-white px-2.5 py-1 rounded-full shadow-sm ${badgeClass}`}
-                              >
-                                {student.ondo.toFixed(1)}°C
-                              </span>
-                            </div>
-                            <div className="flex-1 bg-gray-50 p-3 rounded-xl border border-gray-100 overflow-y-auto custom-scrollbar relative">
-                              {student.recentDiaryContent ? (
-                                <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-wrap font-medium">
-                                  {student.recentDiaryContent}
-                                </p>
-                              ) : (
-                                <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
-                                  <FileText size={24} className="opacity-20" />
-                                  <span className="text-[10px]">
-                                    작성된 일기가 없습니다
+                            )}
+                            <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
+                              <div className="flex items-end justify-between">
+                                <div className="text-left">
+                                  <h4 className="text-white text-xl font-bold tracking-tight drop-shadow-lg">
+                                    {student.studentName}
+                                  </h4>
+                                </div>
+                                <div
+                                  className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
+                                >
+                                  <span className="text-white font-black text-sm">
+                                    {student.ondo.toFixed(1)}
+                                  </span>
+                                  <span className="text-white text-[10px] font-bold">
+                                    °C
                                   </span>
                                 </div>
-                              )}
+                              </div>
                             </div>
                           </div>
-                          <div className="mt-3 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate('/teacher/students', {
-                                  state: { studentId: student.studentId },
-                                });
-                              }}
-                              className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-black active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                              <span>학생 정보 상세</span>
-                              <ChevronRight size={14} />
-                            </button>
+                          {/* 뒷면 */}
+                          <div
+                            className="absolute inset-0 w-full h-full backface-hidden rounded-[24px] bg-white p-5 shadow-xl border-2 border-gray-100 flex flex-col justify-between"
+                            style={{
+                              backfaceVisibility: 'hidden',
+                              transform: 'rotateY(180deg)',
+                              zIndex: isFlipped ? 1 : 0,
+                            }}
+                          >
+                            <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                              <div className="flex items-center justify-between mb-3 shrink-0">
+                                <h4 className="text-base font-bold text-gray-800 truncate">
+                                  {student.studentName}
+                                </h4>
+                                <span
+                                  className={`text-xs font-bold text-white px-2.5 py-1 rounded-full shadow-sm ${badgeClass}`}
+                                >
+                                  {student.ondo.toFixed(1)}°C
+                                </span>
+                              </div>
+                              <div className="flex-1 bg-gray-50 p-3 rounded-xl border border-gray-100 overflow-y-auto custom-scrollbar relative">
+                                {student.recentAiAnalysis ? (
+                                  <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-wrap font-medium">
+                                    <span className="block mb-1 text-orange-500 font-bold">
+                                      ✨ AI 마음 분석
+                                    </span>
+                                    {student.recentAiAnalysis}
+                                  </p>
+                                ) : (
+                                  <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
+                                    <FileText
+                                      size={24}
+                                      className="opacity-20"
+                                    />
+                                    <span className="text-[10px]">
+                                      {student.recentDiaryContent
+                                        ? 'AI 분석 대기 중입니다'
+                                        : '작성된 일기가 없습니다'}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="mt-3 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate('/teacher/students', {
+                                    state: { studentId: student.studentId },
+                                  });
+                                }}
+                                className="w-full py-2.5 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-black active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <span>학생 정보 상세</span>
+                                <ChevronRight size={14} />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
+                    );
+                  })
+                ) : (
+                  // Empty State Card
+                  <div className="w-full flex items-center justify-center h-[240px]">
+                    <div className="flex flex-col items-center gap-3 text-gray-400">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Smile size={32} className="text-gray-400" />
+                      </div>
+                      <p className="font-bold text-gray-500">
+                        집중 케어 대상 학생이 없습니다
+                      </p>
+                      <p className="text-xs">
+                        우리 반 아이들의 마음 온도가 따뜻하네요! ☀️
+                      </p>
                     </div>
-                  );
-                })}
+                  </div>
+                )}
               </div>
               <button
                 onClick={scrollRight}
@@ -1002,7 +1036,9 @@ export default function TeacherDashboard() {
                       {student.name[0]}
                     </div>
                     <span className="font-bold text-gray-700 text-xs truncate">
-                      {student.studentNumber ? `${student.studentNumber}. ` : ''}
+                      {student.studentNumber
+                        ? `${student.studentNumber}. `
+                        : ''}
                       {student.name}
                     </span>
                   </div>
