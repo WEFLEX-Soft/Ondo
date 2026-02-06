@@ -160,14 +160,15 @@ export default function TeacherDashboard() {
 
       getStudentOndo(currentClassId)
         .then(async (data: StudentOndo[]) => {
-          // [수정] 전체 데이터를 학번 순으로 정렬하여 저장 (모달 등에서 사용)
-          const sortedData = data.sort(
+          // [수정 1] 전체 학생 목록 (상담 드롭다운용) -> 학번 순 정렬 (원본 보존을 위해 복사 후 정렬)
+          const sortedData = [...data].sort(
             (a, b) => a.studentNumber - b.studentNumber,
           );
           setAllStudents(sortedData);
 
-          // [기존 로직 유지] recentOndo가 null인 학생 필터링 (카드 뷰용)
-          const validStudents = sortedData.filter((s) => s.recentOndo !== null);
+          // [수정 2] 오늘의 집중 케어 (카드 뷰용) -> 백엔드 순서 그대로 사용 (data 원본 사용)
+          // 기존 코드에서 sortedData를 사용하던 것을 data로 변경
+          const validStudents = data.filter((s) => s.recentOndo !== null);
 
           const studentsWithDiary = await Promise.all(
             validStudents.map(async (student) => {
