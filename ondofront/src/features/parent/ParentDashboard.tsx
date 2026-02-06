@@ -5,6 +5,7 @@ import { noticeApi } from '@/api/noticeApi';
 import { getParentSchedules, type ClassSchedule } from '@/api/scheduleApi';
 import { getFamilyRelation, type FamilyRelationResponse } from '@/api/parentApi';
 import { getParentDashboard, type ParentDashboardResponse } from '@/api/dashboardApi';
+import type { CategorySummary } from '@/api/diaryApi';
 
 // 시간표 더미 데이터
 const TIME_TABLE = [
@@ -128,8 +129,8 @@ export default function ParentDashboard() {
         result.map(async (m) => {
           const content = await getMeetingContent(m.id);
           let summaryText = '(분석 중...)';
-          if (content?.firstSummary) {
-            summaryText = content.firstSummary;
+          if (content?.categories && content.categories.length > 0) {
+            summaryText = content.categories[0].summary;
           } else if (m.memo) {
             summaryText = m.memo;
           }
@@ -140,10 +141,8 @@ export default function ParentDashboard() {
             type: '학부모',
             method: '화상',
             summary: summaryText,
-            secondSummary: content?.secondSummary || null,
-            category: content?.firstCategory || m.category,
-            secondCategory: content?.secondCategory || null,
-            status: content?.firstSummary ? 'COMPLETED' : 'PROCESSING',
+            categories: content?.categories || null,
+            status: content?.categories ? 'COMPLETED' : 'PROCESSING',
           };
         }),
       );
@@ -420,35 +419,18 @@ export default function ParentDashboard() {
             </div>
 
             <div className="p-8 max-h-[60vh] overflow-y-auto space-y-6 custom-scrollbar">
-              <div className="bg-purple-50 border border-purple-100 rounded-2xl p-6 relative">
-                <div className="flex gap-2 mb-3 relative z-10">
-                  <span className="text-xs bg-purple-100 text-purple-700 px-2.5 py-1 rounded-md font-bold tracking-tight">
-                    주요 주제
-                  </span>
-                  <span className="font-bold text-purple-900 text-lg">
-                    {selectedCounsel?.category}
-                  </span>
-                </div>
-                <p className="text-base text-purple-900 leading-relaxed relative z-10">
-                  {selectedCounsel?.summary}
-                </p>
-              </div>
-
-              {selectedCounsel?.secondCategory && (
-                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-6">
-                  <div className="flex gap-2 mb-3">
-                    <span className="text-xs bg-gray-200 text-gray-600 px-2.5 py-1 rounded-md font-bold tracking-tight">
-                      부가 주제
-                    </span>
-                    <span className="font-bold text-gray-800 text-lg">
-                      {selectedCounsel?.secondCategory}
+              {selectedCounsel?.categories?.map((cat: CategorySummary, index: number) => (
+                <div key={index} className="bg-purple-50 border border-purple-100 rounded-2xl p-6 relative">
+                  <div className="flex gap-2 mb-3 relative z-10">
+                    <span className="font-bold text-purple-900 text-lg">
+                      {cat.category}
                     </span>
                   </div>
-                  <p className="text-base text-gray-700 leading-relaxed">
-                    {selectedCounsel?.secondSummary}
+                  <p className="text-base text-purple-900 leading-relaxed relative z-10">
+                    {cat.summary}
                   </p>
                 </div>
-              )}
+              ))}
             </div>
 
             <div className="px-8 py-6 border-t border-gray-100 flex justify-end bg-gray-50/50">

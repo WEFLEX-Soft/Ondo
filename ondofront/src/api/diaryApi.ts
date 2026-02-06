@@ -166,13 +166,15 @@ export const getMeetingLog = async (meetingId: number): Promise<MeetingLog | nul
 };
 
 // AI 요약 내용 타입
+export interface CategorySummary {
+  category: string;
+  summary: string;
+}
+
 export interface MeetingContentResponse {
   meetingContentId: number;
   meetingId: number;
-  firstCategory: string | null;
-  secondCategory: string | null;
-  firstSummary: string | null;
-  secondSummary: string | null;
+  categories: CategorySummary[] | null;
   createdAt: string;
   updatedAt: string;
 }
