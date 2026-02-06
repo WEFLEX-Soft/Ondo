@@ -1,6 +1,6 @@
 import { LocalVideoTrack, RemoteTrackPublication, Room } from "livekit-client";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, User, Calendar, MessageCircle, FileText, Sparkles, Check, ClipboardList } from "lucide-react";
+import { ChevronDown, ChevronUp, User, Calendar, FileText, Sparkles, ClipboardList } from "lucide-react";
 import VideoComponent from "../components/VideoComponent";
 import AudioComponent from "../components/AudioComponent";
 
@@ -12,14 +12,6 @@ interface PreviousMeeting {
     summary: string;
 }
 
-// 자기소개서 항목 타입
-interface IntroItem {
-    id: number;
-    question: string;
-    answer: string;
-    checked: boolean;
-}
-
 // 학생 기본정보 타입
 interface StudentInfo {
     name: string;
@@ -27,6 +19,7 @@ interface StudentInfo {
     birth?: string;
     phone?: string;
     allergy?: string;
+    profileImageUrl?: string;
 }
 
 // 관찰일지 타입
@@ -65,10 +58,8 @@ interface MeetingRoomProps {
     // 새로운 props (선택적)
     studentInfo?: StudentInfo;
     previousMeetings?: PreviousMeeting[];
-    introItems?: IntroItem[];
     aiRecommendations?: string[];
     observationLogs?: ObservationLog[];
-    onIntroItemCheck?: (id: number, checked: boolean) => void;
 }
 
 export const MeetingRoom = ({
@@ -87,10 +78,8 @@ export const MeetingRoom = ({
     userRole,
     studentInfo,
     previousMeetings = [],
-    introItems = [],
     aiRecommendations = [],
     observationLogs = [],
-    onIntroItemCheck
 }: MeetingRoomProps) => {
 
     console.log("MeetingRoom render - localTrack:", localTrack);
@@ -103,29 +92,11 @@ export const MeetingRoom = ({
     const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
         meetings: false,
         observation: true,
-        intro: false,
         ai: true
     });
 
     const toggleSection = (section: string) => {
         setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
-    };
-
-    // 체크박스 로컬 상태 (props로 관리 안 할 경우)
-    const [localChecked, setLocalChecked] = useState<{ [key: number]: boolean }>({});
-
-    const handleCheck = (id: number) => {
-        if (onIntroItemCheck) {
-            const currentChecked = introItems.find(i => i.id === id)?.checked ?? false;
-            onIntroItemCheck(id, !currentChecked);
-        } else {
-            setLocalChecked(prev => ({ ...prev, [id]: !prev[id] }));
-        }
-    };
-
-    const isChecked = (item: IntroItem) => {
-        if (onIntroItemCheck) return item.checked;
-        return localChecked[item.id] ?? false;
     };
 
     return (
@@ -271,9 +242,17 @@ export const MeetingRoom = ({
                     {/* 학생 기본정보 카드 */}
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
                         <div className="flex items-center gap-3 mb-3">
-                            <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-                                <User size={24} className="text-orange-600" />
-                            </div>
+                            {studentInfo?.profileImageUrl ? (
+                                <img
+                                    src={studentInfo.profileImageUrl}
+                                    alt={studentInfo?.name || studentName}
+                                    className="w-12 h-12 rounded-full object-cover border-2 border-orange-200"
+                                />
+                            ) : (
+                                <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                    <User size={24} className="text-orange-600" />
+                                </div>
+                            )}
                             <div>
                                 <h3 className="font-bold text-gray-900">{studentInfo?.name || studentName}</h3>
                                 <p className="text-xs text-gray-500">
@@ -352,53 +331,6 @@ export const MeetingRoom = ({
                                             </div>
                                             <p className="text-xs text-gray-700 line-clamp-3">{log.content}</p>
                                         </div>
-                                    ))
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* 자기소개서 (체크박스) */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                        <button
-                            onClick={() => toggleSection('intro')}
-                            className="w-full p-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
-                        >
-                            <span className="font-bold text-gray-900 flex items-center gap-2 text-sm">
-                                <MessageCircle size={16} className="text-green-500" /> 자기소개서
-                            </span>
-                            {openSections.intro ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                        </button>
-                        {openSections.intro && (
-                            <div className="px-4 pb-4 space-y-2 max-h-60 overflow-y-auto">
-                                {introItems.length === 0 ? (
-                                    <p className="text-xs text-gray-400 text-center py-2">자기소개서 항목이 없습니다.</p>
-                                ) : (
-                                    introItems.map((item) => (
-                                        <label
-                                            key={item.id}
-                                            className={`block bg-gray-50 rounded-lg p-3 border cursor-pointer transition-all ${
-                                                isChecked(item) ? 'border-green-300 bg-green-50' : 'border-gray-100 hover:border-gray-200'
-                                            }`}
-                                        >
-                                            <div className="flex items-start gap-2">
-                                                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center mt-0.5 shrink-0 transition-colors ${
-                                                    isChecked(item) ? 'bg-green-500 border-green-500' : 'border-gray-300'
-                                                }`}>
-                                                    {isChecked(item) && <Check size={12} className="text-white" />}
-                                                </div>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isChecked(item)}
-                                                    onChange={() => handleCheck(item.id)}
-                                                    className="hidden"
-                                                />
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-[10px] font-medium text-gray-500 mb-0.5">{item.question}</p>
-                                                    <p className={`text-xs ${isChecked(item) ? 'text-green-700' : 'text-gray-700'}`}>{item.answer}</p>
-                                                </div>
-                                            </div>
-                                        </label>
                                     ))
                                 )}
                             </div>
