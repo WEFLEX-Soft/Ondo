@@ -194,11 +194,12 @@ const MeetingPage = () => {
                             try {
                                 const contentRes = await apiClient.get(`/meeting-content/${m.id}`, { baseURL: '/api' });
                                 const content = contentRes.data?.data;
+                                const firstCat = content?.categories?.[0];
                                 return {
                                     id: m.id,
                                     date: m.createdAt ? new Date(m.createdAt).toLocaleDateString('ko-KR') : '',
-                                    category: content?.firstCategory || '상담',
-                                    summary: content?.firstSummary || m.memo || '(요약 없음)'
+                                    category: firstCat?.category || '상담',
+                                    summary: firstCat?.summary || m.memo || '(요약 없음)'
                                 };
                             } catch {
                                 return {

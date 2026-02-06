@@ -1,5 +1,6 @@
 package com.ondo.ondoback.meeting.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ondo.ondoback._global.ApiResponse;
 import com.ondo.ondoback._global.exception.NotFoundException;
 import com.ondo.ondoback.meeting.domain.Meeting;
@@ -9,10 +10,11 @@ import com.ondo.ondoback.meeting.dto.response.MeetingContentResponse;
 import com.ondo.ondoback.meeting.repository.MeetingContentRepository;
 import com.ondo.ondoback.meeting.repository.MeetingRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
+@Slf4j
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -24,6 +26,8 @@ public class MeetingContentServiceImpl implements MeetingContentService {
     private final SttService sttService;
     private final UtteranceAssembler utteranceAssembler;
 
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
     @Override
     public ApiResponse<MeetingContentResponse> save(MeetingContentRequest request) {
         Meeting meeting = meetingRepository.findById(request.getMeetingId()).orElse(null);
@@ -31,15 +35,15 @@ public class MeetingContentServiceImpl implements MeetingContentService {
             throw new NotFoundException("상담 기록이 존재하지 않습니다");
         }
 
-        MeetingContent content = MeetingContent.of(
-                meeting,
-                request.getFirstCategory(),
-                request.getSecondCategory(),
-                request.getFirstSummary(),
-                request.getSecondSummary()
-        );
-        MeetingContent saved = meetingContentRepository.save(content);
-        return ApiResponse.ok(MeetingContentResponse.from(saved));
+        try {
+            String categoriesJson = objectMapper.writeValueAsString(request.getCategories());
+            MeetingContent content = MeetingContent.of(meeting, categoriesJson);
+            MeetingContent saved = meetingContentRepository.save(content);
+            return ApiResponse.ok(MeetingContentResponse.from(saved));
+        } catch (Exception e) {
+            log.error("MeetingContent 저장 실패", e);
+            throw new RuntimeException("상담 내용 저장 실패", e);
+        }
     }
 
     @Override

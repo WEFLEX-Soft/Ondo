@@ -4,13 +4,21 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 public class AiSummaryResponse {
-    String primaryCategory;
-    String secondaryCategory;
-    String primarySummary;
-    String secondarySummary;
+
+    List<CategorySummary> categories;
+
+    @Getter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CategorySummary {
+        String category;
+        String summary;
+    }
 }
 

@@ -3,7 +3,6 @@ package com.ondo.ondoback.meeting.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ondo.ondoback.meeting.domain.MeetingContent;
 import com.ondo.ondoback.meeting.domain.MeetingUtterance;
-import com.ondo.ondoback.meeting.domain.enums.MeetingCategory;
 import com.ondo.ondoback.meeting.dto.response.AiSummaryResponse;
 import com.ondo.ondoback.meeting.repository.MeetingContentRepository;
 import com.ondo.ondoback.meeting.repository.MeetingRepository;
@@ -98,22 +97,17 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
             AiSummaryResponse aiSummary =
                     objectMapper.readValue(jsonResponse, AiSummaryResponse.class);
 
-            // 6️⃣ 기존 엔티티 UPDATE (🔥 INSERT 절대 아님)
-            meetingContent.updateAiSummary(
-                    MeetingCategory.from(aiSummary.getPrimaryCategory()),
-                    MeetingCategory.from(aiSummary.getSecondaryCategory()),
-                    aiSummary.getPrimarySummary(),
-                    aiSummary.getSecondarySummary()
-            );
+            // JSON 문자열로 변환해서 저장
+            String categoriesJson = objectMapper.writeValueAsString(aiSummary.getCategories());
+            meetingContent.updateCategorySummaries(categoriesJson);
 
             // ⚠️ @Transactional 이므로 save() 호출 안 해도 UPDATE 됨
             // meetingContentRepository.save(meetingContent);
 
             log.info(
-                    "AI 미팅 요약 완료 (meetingId={}, firstCategory={}, secondCategory={})",
+                    "AI 미팅 요약 완료 (meetingId={}, categories{})",
                     meetingId,
-                    aiSummary.getPrimaryCategory(),
-                    aiSummary.getSecondaryCategory()
+                    categoriesJson
             );
 
         } catch (Exception e) {
@@ -170,15 +164,20 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
         sb.append("- 상담유형: 학부모 화상상담\n\n");
 
         // AI 분석 결과
-        if (content != null) {
+        if (content != null && content.getCategorySummaries() != null) {
             sb.append("## AI 분석 결과\n");
-            if (content.getFirstCategory() != null) {
-                sb.append("- 주요주제: ").append(content.getFirstCategory()).append("\n");
-                sb.append("- 주요내용: ").append(content.getFirstSummary()).append("\n");
-            }
-            if (content.getSecondCategory() != null) {
-                sb.append("- 부가주제: ").append(content.getSecondCategory()).append("\n");
-                sb.append("- 부가내용: ").append(content.getSecondSummary()).append("\n");
+            try {
+                ObjectMapper mapper = new ObjectMapper();
+                List<Map<String, String>> categories = mapper.readValue(
+                        content.getCategorySummaries(),
+                        new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, String>>>() {}
+                );
+                for (Map<String, String> cat : categories) {
+                    sb.append("- ").append(cat.get("category")).append(": ")
+                            .append(cat.get("summary")).append("\n");
+                }
+            } catch (Exception e) {
+                log.warn("카테고리 파싱 실패", e);
             }
             sb.append("\n");
         }
@@ -253,41 +252,36 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
                 
                 [분석 지침]
                 1. 아래 6개의 카테고리 중에서
-                   상담의 중심이 되는 주 카테고리 1개와
-                   보조적인 부 카테고리 1개를 선택하라.
-                
-                   - 학습
-                   - 생활
-                   - 친구
-                   - 진로
-                   - 가정
-                   - 민원
-                
+                    대화에 언급된 모든 카테고리를 빠짐없이 선택하라.
+                    하나의 대화에서 여러 주제가 다뤄질 수 있으므로 모두 포함하라.
+                   - 학습: 성적, 공부, 과제, 수업 참여, 독해, 요약, 시험 등
+                   - 생활: 등교, 일상, 규칙, 집중력, 학교 생활 등
+                   - 친구: 또래 관계, 갈등, 친구 사귀기 등
+                   - 진로: 꿈, 관심 분야, 적성, 진학 등
+                   - 가정: 가정환경, 부모님, 가정에서의 생활 습관, 루틴 등
+                   - 민원: 불만, 요청사항, 건의 등
+
                 2. 각 카테고리에 대해 상담 내용을 요약하라.
                    요약 문장에는 해당 판단의 근거가 자연스럽게 포함되어야 한다.
                 
                 [출력 제약 사항]
                 1. 응답은 반드시 유효한 JSON 포맷이어야 한다.
                 2. 마크다운, 설명 문장, 추가 텍스트를 절대 포함하지 마라.
-                3. JSON 키는 아래 4개만 사용하라.
-                   - primaryCategory
-                   - secondaryCategory
-                   - primarySummary
-                   - secondarySummary
+                3. 대화에 언급된 카테고리만 포함하라(최소 1개, 최대 6개)
                 4. 요약에는 줄바꿈 문자(\\n)를 사용하여 가독성 있게 작성하라.
                 5. 각 요약은 최대 3줄 이내로 작성하라.
                 6. 대화 스크립트에 명확한 근거가 없는 카테고리는 선택하지 마라.
                 
                 [응답 예시]
-                {
-                  "primaryCategory": "학습",
-                  "secondaryCategory": "가정",
-                  "primarySummary": "요약 내용",
-                  "secondarySummary": "요약 내용"
-                }
-                """.formatted(content);
+              {
+                "categories": [
+                  {"category": "학습", "summary": "수학 성적이 향상되었습니다."},
+                  {"category": "친구", "summary": "서준이와 친하게 지내고 있습니다."},
+                  {"category": "가정", "summary": "취침 시간 조절이 필요합니다."}
+                ]
+              }
+              """.formatted(content);
     }
-
 
     private String callGmsApi(String prompt) {
         HttpHeaders headers = new HttpHeaders();
@@ -321,22 +315,16 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
             AiSummaryResponse aiSummary =
                     objectMapper.readValue(response, AiSummaryResponse.class);
 
-            //  Enum 변환 + Entity 반영
-            meetingContent.updateAiSummary(
-                    MeetingCategory.from(aiSummary.getPrimaryCategory()),
-                    MeetingCategory.from(aiSummary.getSecondaryCategory()),
-                    aiSummary.getPrimarySummary(),
-                    aiSummary.getSecondarySummary()
-            );
+            String categoriesJson = objectMapper.writeValueAsString(aiSummary.getCategories());
+            meetingContent.updateCategorySummaries(categoriesJson);
 
             // 저장
             meetingContentRepository.save(meetingContent);
 
             log.info(
-                    "AI 미팅 요약 저장 완료 (meetingId={}, firstCategory={}, secondCategory={})",
+                    "AI 미팅 요약 저장 완료 (meetingId={}, categories={})",
                     meetingContent.getMeeting().getId(),
-                    aiSummary.getPrimaryCategory(),
-                    aiSummary.getSecondaryCategory()
+                    categoriesJson
             );
 
         } catch (Exception e) {
@@ -391,14 +379,26 @@ public class MeetingSummaryServiceImpl implements MeetingSummaryService {
             StringBuilder meetingSummaries = new StringBuilder();
             for (Meeting m : recentMeetings) {
                 MeetingContent content = meetingContentRepository.findByMeeting_Id(m.getId()).orElse(null);
-                if (content != null && content.getFirstSummary() != null) {
-                    meetingSummaries.append("- [")
-                            .append(m.getCreatedAt().toLocalDate())
-                            .append("] ")
-                            .append(content.getFirstCategory() != null ? content.getFirstCategory() : "")
-                            .append(": ")
-                            .append(content.getFirstSummary())
-                            .append("\n");
+                if (content != null && content.getCategorySummaries() != null) {
+                    try {
+                        ObjectMapper mapper = new ObjectMapper();
+                        List<Map<String, String>> categories = mapper.readValue(
+                                content.getCategorySummaries(),
+                                new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, String>>>() {
+                                }
+                        );
+                        for (Map<String, String> cat : categories) {
+                            meetingSummaries.append("- [")
+                                    .append(m.getCreatedAt().toLocalDate())
+                                    .append("] ")
+                                    .append(cat.get("category"))
+                                    .append(": ")
+                                    .append(cat.get("summary"))
+                                    .append("\n");
+                        }
+                    } catch (Exception e) {
+                        log.warn("카테고리 파싱 실패", e);
+                    }
                 }
             }
 

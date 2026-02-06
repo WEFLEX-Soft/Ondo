@@ -414,8 +414,8 @@ export default function StudentManagementPage() {
 
           if (content) {
             analysisStatus = 'COMPLETED';
-            if (content.firstSummary) {
-              summaryText = content.firstSummary;
+            if (content.categories && content.categories.length > 0) {
+              summaryText = content.categories[0].summary;
             } else {
               summaryText = '분석할 내용이 부족합니다.';
             }
@@ -432,9 +432,7 @@ export default function StudentManagementPage() {
             type: '학부모',
             method: '화상',
             summary: summaryText,
-            secondSummary: content?.secondSummary || null,
-            category: content?.firstCategory || m.category,
-            secondCategory: content?.secondCategory || null,
+            categories: content?.categories || null,
             status: analysisStatus,
           };
         }),
@@ -1995,67 +1993,31 @@ function CounselingDetailView({
           <div className="flex-1 p-3 overflow-y-auto space-y-3">
             {currentMeeting?.status === 'COMPLETED' ? (
               <>
-                {/* 주요 주제 - 아코디언 */}
-                {currentMeeting?.category && (
-                  <div className="border border-purple-200 rounded-lg overflow-hidden">
+                {/* 카테고리별 요약 - 아코디언 */}
+                {currentMeeting?.categories?.map((cat, index) => (
+                  <div key={index} className="border border-purple-200 rounded-lg overflow-hidden">
                     <button
-                      onClick={() => toggleSection('main')}
+                      onClick={() => toggleSection(`cat-${index}`)}
                       className="w-full px-3 py-2 bg-purple-50 flex items-center justify-between hover:bg-purple-100 transition-colors"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-purple-600 bg-purple-100 px-2 py-0.5 rounded">
-                          주요 주제
-                        </span>
-                        <span className="font-bold text-purple-800 text-sm">
-                          {currentMeeting.category}
-                        </span>
-                      </div>
-                      {expandedSections.main ? (
+                      <span className="font-bold text-purple-800 text-sm">
+                        {cat.category}
+                      </span>
+                      {expandedSections[`cat-${index}`] ? (
                         <ChevronUp size={16} className="text-purple-500" />
                       ) : (
                         <ChevronDown size={16} className="text-purple-500" />
                       )}
                     </button>
-                    {expandedSections.main && currentMeeting?.summary && (
+                    {expandedSections[`cat-${index}`] && (
                       <div className="px-3 py-2 bg-white border-t border-purple-100">
                         <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
-                          {currentMeeting.summary}
+                          {cat.summary}
                         </p>
                       </div>
                     )}
                   </div>
-                )}
-
-                {/* 부가 주제 - 아코디언 */}
-                {currentMeeting?.secondCategory && (
-                  <div className="border border-gray-200 rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => toggleSection('sub')}
-                      className="w-full px-3 py-2 bg-gray-50 flex items-center justify-between hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                          부가 주제
-                        </span>
-                        <span className="font-bold text-gray-700 text-sm">
-                          {currentMeeting.secondCategory}
-                        </span>
-                      </div>
-                      {expandedSections.sub ? (
-                        <ChevronUp size={16} className="text-gray-500" />
-                      ) : (
-                        <ChevronDown size={16} className="text-gray-500" />
-                      )}
-                    </button>
-                    {expandedSections.sub && currentMeeting?.secondSummary && (
-                      <div className="px-3 py-2 bg-white border-t border-gray-100">
-                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                          {currentMeeting.secondSummary}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
+                ))}
 
                 {/* 상담 메모 - 아코디언 */}
                 {currentMeeting?.memo && (
