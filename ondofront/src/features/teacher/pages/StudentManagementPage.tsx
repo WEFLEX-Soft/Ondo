@@ -1702,116 +1702,92 @@ function CounselingDetailView({
 
       // 임시 컨테이너 생성
       const tempContainer = document.createElement('div');
-      tempContainer.style.cssText = `
-  position: fixed;
-  left: -9999px;
-  top: 0;
-  width: 595px;
-  padding: 50px;
-  background: linear-gradient(135deg, #fdfbfb 0%, #f7f7f7 100%);
-  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-  box-sizing: border-box;
-`;
-
       // pdf 내용 디자인
-      tempContainer.innerHTML = `
-        <div style="
-          width: 100%;
-          font-family: 'Malgun Gothic','Noto Sans KR','Apple SD Gothic Neo',sans-serif;
-          color: #111827;
-        ">
+tempContainer.innerHTML = `
+  <div style="
+    width: 100%;
+    font-family: 'Malgun Gothic','Noto Sans KR','Apple SD Gothic Neo',sans-serif;
+    color: #111827;
+  ">
 
-          <!-- 제목 -->
-          <div style="text-align:center; margin-bottom:28px;">
-            <h1 style="
-              font-size:24px;
-              font-weight:700;
-              letter-spacing:2px;
-              margin:0 0 10px 0;
-            ">
-              상담일지
-            </h1>
-            <div style="height:2px; background:#f59e0b; width:100%;"></div>
-          </div>
+    <!-- 제목 -->
+    <div style="text-align:center; margin-bottom:28px;">
+      <h1 style="
+        font-size:24px;
+        font-weight:700;
+        letter-spacing:2px;
+        margin:0 0 10px 0;
+      ">
+        상담일지
+      </h1>
+      <div style="height:2px; background:#f59e0b; width:100%;"></div>
+    </div>
 
-          <!-- 기본 정보 박스 -->
-          <div style="
-            border:1px solid #d1d5db;
-            background:#f9fafb;
-            padding:14px 16px;
-            font-size:13px;
-            line-height:1.8;
-            margin-bottom:24px;
-          ">
-            <div style="display:flex;">
-              <div style="width:70px; font-weight:600;">학생명</div>
-              <div>홍길동</div>
-            </div>
-            <div style="display:flex;">
-              <div style="width:70px; font-weight:600;">상담일</div>
-              <div>2026. 02. 06.</div>
-            </div>
-            <div style="display:flex;">
-              <div style="width:70px; font-weight:600;">상담자</div>
-              <div>담임교사 차지윤</div>
-            </div>
-          </div>
+    <!-- 기본 정보 박스 -->
+    <div style="
+      border:1px solid #d1d5db;
+      background:#f9fafb;
+      padding:14px 16px;
+      font-size:13px;
+      line-height:1.8;
+      margin-bottom:24px;
+    ">
+      <div style="display:flex;">
+        <div style="width:70px; font-weight:600;">학생명</div>
+        <div>${studentName}</div>
+      </div>
+      <div style="display:flex;">
+        <div style="width:70px; font-weight:600;">상담일</div>
+        <div>${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}</div>
+      </div>
+      <div style="display:flex;">
+        <div style="width:70px; font-weight:600;">상담자</div>
+        <div>담임교사</div>
+      </div>
+    </div>
 
-          <!-- 상담 내용 제목 -->
-          <div style="
-            font-size:15px;
-            font-weight:700;
-            margin:28px 0 8px 0;
-          ">
-            상담 내용
-          </div>
+    <!-- 상담 내용 제목 -->
+    <div style="
+      font-size:15px;
+      font-weight:700;
+      margin:28px 0 8px 0;
+    ">
+      상담 내용
+    </div>
 
-          <!-- 주황 구분선 -->
-          <div style="
-            height:1.5px;
-            background:#fb923c;
-            margin-bottom:12px;
-          "></div>
+    <!-- 주황 구분선 -->
+    <div style="
+      height:1.5px;
+      background:#fb923c;
+      margin-bottom:12px;
+    "></div>
 
-          <!-- 본문 박스 -->
-          <div style="
-            border:1px solid #d1d5db;
-            background:#f9fafb;
-            padding:18px 20px;
-            font-size:13px;
-            line-height:1.9;
-            white-space:pre-wrap;
-            word-break:keep-all;
-            min-height:320px;
-          ">
-      1) 상담 배경
-      - 최근 친구 관계에서 갈등이 발생하여 정서 상태 확인 및 갈등 해결 방법을 안내함.
+    <!-- 본문 박스 -->
+    <div style="
+      border:1px solid #d1d5db;
+      background:#f9fafb;
+      padding:18px 20px;
+      font-size:13px;
+      line-height:1.9;
+      white-space:pre-wrap;
+      word-break:keep-all;
+      min-height:320px;
+    ">
+      ${(draftContent || '').replace(/\n/g, '<br/>')}
+    </div>
 
-      2) 상담 내용
-      - 친구가 장난을 받아주지 않아 속상했다고 말함.
-      - 상황을 다시 설명해보게 하며, 상대방의 입장을 생각해보도록 지도함.
-      - 갈등 상황에서 사용할 수 있는 표현(“나는 ~해서 속상했어”)을 연습함.
+    <!-- 하단 서명 -->
+    <div style="
+      margin-top:40px;
+      text-align:right;
+      font-size:13px;
+      line-height:1.8;
+    ">
+      ${currentMeeting?.date || new Date().toLocaleDateString('ko-KR')}
+    </div>
 
-      3) 상담 결과 및 추후 지도
-      - 감정을 언어로 표현하는 데에는 참여도가 높았으며, 이후 행동 개선을 약속함.
-      - 동일 상황 재발 시 즉시 교사에게 도움을 요청하도록 안내함.
-      - 1주 후 교실 생활 관찰 후 추가 면담 여부 결정 예정.
-          </div>
-
-          <!-- 하단 서명 -->
-          <div style="
-            margin-top:40px;
-            text-align:right;
-            font-size:13px;
-            line-height:1.8;
-          ">
-            2026. 02. 06.<br/>
-            ○○초등학교 담임  (인)
-          </div>
-
-        </div>
-      `;
-
+  </div>
+`;
       document.body.appendChild(tempContainer);
 
       // html2canvas로 캡처
