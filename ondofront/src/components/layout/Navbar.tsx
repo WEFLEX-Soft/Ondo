@@ -151,6 +151,12 @@ export const Navbar = () => {
                 to={role === 'student' ? '/students' : `/${role}`}
                 className="flex items-center gap-2"
               >
+                <img 
+                  src="/ondoLogo.png" 
+                  alt="Service Logo" 
+                  className="h-7 w-auto object-contain" 
+                />
+
                 <span className="text-2xl font-extrabold tracking-tight text-gray-900">
                   온도<span className="text-primary-500">.</span>
                 </span>
