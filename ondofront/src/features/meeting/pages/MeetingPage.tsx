@@ -664,6 +664,26 @@ const MeetingPage = () => {
         };
     }, [room]);
 
+    // 컴포넌트 unmount 시 Room 정리 (다른 페이지로 이동 시)
+    useEffect(() => {
+        return () => {
+            if (room) {
+                console.log("컴포넌트 unmount - Room disconnect");
+                room.disconnect();
+            }
+            // 녹음 전용 스트림 정리
+            if (recordingStreamRef.current) {
+                recordingStreamRef.current.getTracks().forEach(track => track.stop());
+                recordingStreamRef.current = null;
+            }
+            // 믹싱용 AudioContext 정리
+            if (mixedAudioContextRef.current) {
+                mixedAudioContextRef.current.close();
+                mixedAudioContextRef.current = null;
+            }
+        };
+    }, [room]);
+
     const toggleMute = useCallback(async () => {
         if (!room) return;
         const nextMuted = !isMuted;
