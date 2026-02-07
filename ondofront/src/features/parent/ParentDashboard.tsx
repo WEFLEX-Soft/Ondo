@@ -137,8 +137,15 @@ export default function ParentDashboard() {
         result.map(async (m) => {
           const content = await getMeetingContent(m.id);
           let summaryText = '(분석 중...)';
+          let categoryLabel: string | null = null;
+
           if (content?.categories && content.categories.length > 0) {
             summaryText = content.categories[0].summary;
+            const first = content.categories[0].category;
+            categoryLabel =
+              content.categories.length > 1
+                ? `${first} 외 ${content.categories.length - 1}건`
+                : first;
           } else if (m.memo) {
             summaryText = m.memo;
           }
@@ -150,6 +157,7 @@ export default function ParentDashboard() {
             method: '화상',
             summary: summaryText,
             categories: content?.categories || null,
+            category: categoryLabel,
             status: content?.categories ? 'COMPLETED' : 'PROCESSING',
           };
         }),
