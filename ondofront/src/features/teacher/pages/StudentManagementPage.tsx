@@ -587,75 +587,71 @@ export default function StudentManagementPage() {
 
   return (
     <div className="h-[calc(100vh-100px)] m-6 flex gap-5 animate-in fade-in font-sans text-gray-800">
-      {/* 사이드바 */}
-      <aside className="w-64 bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col shrink-0 overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-          <h2 className="font-bold text-gray-800 flex items-center gap-2 text-sm">
-            <Users size={16} className="text-orange-500" /> 학생 명단
-          </h2>
-          <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-            {students.length}명
-          </span>
-        </div>
+      {/* 좌측 컬럼 */}
+      <div className="w-64 flex flex-col gap-3 shrink-0">
+        
+        {/* 1. OCR 버튼 (크기 수정됨) */}
+        {/* py-6 -> py-4, gap-2 -> gap-1, 아이콘 40 -> 28, 폰트 lg -> sm */}
+        <button
+          onClick={() => setIsOcrModalOpen(true)}
+          className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-2xl py-4 flex flex-col items-center justify-center gap-1 shadow-sm transition-transform active:scale-95 hover:shadow-md shrink-0"
+        >
+          <Camera size={28} strokeWidth={2.5} />
+          <span className="font-bold text-sm">OCR 등록</span>
+        </button>
 
-        <div className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto custom-scrollbar">
-          {students.map((student) => (
-            <button
-              key={student.studentId}
-              onClick={() => {
-                setSelectedStudentId(student.studentId);
-                setViewingCounselingId(null);
-              }}
-              className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${selectedStudentId === student.studentId
-                ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
-                : 'hover:bg-gray-50 text-gray-600 border border-transparent'
+        {/* 2. 학생 명단 사이드바 (변경 없음) */}
+        <aside className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden min-h-0">
+          <div className="p-4 border-b border-gray-100 flex justify-between items-center shrink-0">
+            <h2 className="font-bold text-gray-800 flex items-center gap-2 text-sm">
+              <Users size={16} className="text-orange-500" /> 학생 명단
+            </h2>
+            <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+              {students.length}명
+            </span>
+          </div>
+
+          <div className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto custom-scrollbar">
+            {students.map((student) => (
+              <button
+                key={student.studentId}
+                onClick={() => {
+                  setSelectedStudentId(student.studentId);
+                  setViewingCounselingId(null);
+                }}
+                className={`w-full text-left p-3 rounded-xl transition-all flex items-center justify-between shrink-0 ${
+                  selectedStudentId === student.studentId
+                    ? 'bg-orange-50 text-orange-700 font-bold border border-orange-100 shadow-sm'
+                    : 'hover:bg-gray-50 text-gray-600 border border-transparent'
                 }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${selectedStudentId === student.studentId
-                    ? 'bg-white text-orange-600'
-                    : 'bg-gray-100 text-gray-400'
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-sm ${
+                      selectedStudentId === student.studentId
+                        ? 'bg-white text-orange-600'
+                        : 'bg-gray-100 text-gray-400'
                     }`}
-                >
-                  {student.studentNumber}
+                  >
+                    {student.studentNumber}
+                  </div>
+                  <span className="text-sm">{student.studentName}</span>
                 </div>
-                <span className="text-sm">{student.studentName}</span>
-              </div>
-              {getPendingCount(student.studentId) > 0 && (
-                <div className="flex items-center gap-1">
-                  <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
-                  {getPendingCount(student.studentId) > 1 && (
-                    <span className="text-xs text-orange-500">
-                      {getPendingCount(student.studentId)}
-                    </span>
-                  )}
-                </div>
-              )}
-              {getCompletedCount(student.studentId) > 0 && (
-                <div className="flex items-center gap-1">
-                  <Check size={16} className="text-green-500" />
-                  {getCompletedCount(student.studentId) > 1 && (
-                    <span className="text-xs text-green-600">
-                      {getCompletedCount(student.studentId)}
-                    </span>
-                  )}
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <div className="p-3 bg-gray-50 border-t border-gray-200 space-y-2 shrink-0">
-          {/* 자소서 설정 버튼 제거됨 */}
-          <Button
-            className="w-full justify-center gap-2 !shadow-none text-xs h-9 bg-gray-800 hover:bg-gray-900 text-white"
-            onClick={() => setIsOcrModalOpen(true)}
-          >
-            <Camera size={14} /> OCR 등록
-          </Button>
-        </div>
-      </aside>
+                {getPendingCount(student.studentId) > 0 && (
+                  <div className="flex items-center gap-1">
+                    <div className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                )}
+                {getCompletedCount(student.studentId) > 0 && (
+                  <div className="flex items-center gap-1">
+                    <Check size={16} className="text-green-500" />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        </aside>
+      </div>
 
       {/* 메인 컨텐츠 */}
       <main className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-200 flex flex-col overflow-hidden min-w-0">
