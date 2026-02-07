@@ -413,10 +413,17 @@ export default function StudentManagementPage() {
           let summaryText = '(분석 중...)';
           let analysisStatus: 'COMPLETED' | 'PROCESSING' = 'PROCESSING';
 
+          let categoryLabel: string | null = null;
+
           if (content) {
             analysisStatus = 'COMPLETED';
             if (content.categories && content.categories.length > 0) {
               summaryText = content.categories[0].summary;
+              const first = content.categories[0].category;
+              categoryLabel =
+                content.categories.length > 1
+                  ? `${first} 외 ${content.categories.length - 1}건`
+                  : first;
             } else {
               summaryText = '분석할 내용이 부족합니다.';
             }
@@ -434,6 +441,7 @@ export default function StudentManagementPage() {
             method: '화상',
             summary: summaryText,
             categories: content?.categories || null,
+            category: categoryLabel,
             status: analysisStatus,
           };
         }),
