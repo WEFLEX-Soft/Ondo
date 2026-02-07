@@ -11,7 +11,7 @@ type TrackInfo = {
     participantIdentity: string;
 };
 
-// 반 정보 타입 (백엔드 ClassroomSummaryResponse와 일치)
+// 반 정보 타입
 interface Classroom {
     id: number;
     name: string;
@@ -24,7 +24,7 @@ interface Classroom {
     myRole: string;
 }
 
-// 학생 정보 타입 (백엔드 StudentSummaryResponse와 일치)
+// 학생 정보 타입
 interface Student {
     studentId: number;
     name: string;
@@ -753,18 +753,18 @@ const MeetingPage = () => {
 
                         {/* 참여자 */}
                         <div className="bg-orange-50 rounded-xl p-4 mb-4">
-                        <p className="text-sm text-gray-600">참여자</p>
+                        <p className="text-sm text-gray-600">상담 생성자</p>
                         <p className="font-bold text-gray-800 mt-1">
-                            {participantName}
+                            담임 선생님
                         </p>
                         </div>
 
                         {/* 자녀 */}
                         {selectedStudentId && students.length > 0 && (
                         <div className="bg-amber-50 rounded-xl p-4 mb-6">
-                            <p className="text-sm text-gray-600">자녀</p>
+                            <p className="text-sm text-gray-600">상담 참여자</p>
                             <p className="font-bold text-gray-800 mt-1">
-                            {students.find(s => s.studentId.toString() === selectedStudentId)?.name}
+                            {students.find(s => s.studentId.toString() === selectedStudentId)?.name} 학생 학부모
                             </p>
                         </div>
                         )}
@@ -797,24 +797,24 @@ const MeetingPage = () => {
                 상담실 입장하기
             </h2>
             <p className="text-sm text-gray-500 mb-6">
-                상담을 시작할 학생을 선택해주세요.
+                상담 정보가 맞는지 확인해주세요.
             </p>
 
             {/* 참여자 */}
             <div className="bg-orange-50 rounded-xl p-4 mb-4">
-                <p className="text-sm text-gray-600">참여자</p>
+                <p className="text-sm text-gray-600">상담 생성자</p>
                 <p className="font-bold text-gray-800 mt-1">
-                    {participantName}
+                    {participantName} 선생님
                 </p>
                 </div>
 
             {/* 학생 선택 */}
             <div className="bg-amber-50 rounded-xl p-4 mb-6">
-                <p className="text-sm text-gray-500 mb-2">상담할 학생</p>
+                <p className="text-sm text-gray-500 mb-2">상담 참여자</p>
 
                 {students.length === 1 || (urlStudentId && students.some(s => s.studentId.toString() === urlStudentId)) ? (
                 <p className="font-bold text-gray-800 mt-1">
-                    {students.find(s => s.studentId.toString() === (selectedStudentId))?.name || ""}
+                    {students.find(s => s.studentId.toString() === (selectedStudentId))?.name || ""} 학생 학부모
                 </p>
                 ) : (
                 <select
