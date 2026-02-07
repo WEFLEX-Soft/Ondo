@@ -155,7 +155,6 @@ export default function TeacherDashboard() {
     if (currentClassId) {
       getUnwrittenDiaryStudents(currentClassId)
         .then((data) => {
-          // [수정] 학번 순 정렬
           const sorted = data.sort((a, b) => a.studentNumber - b.studentNumber);
           setUnwrittenStudents(sorted);
         })
@@ -163,14 +162,11 @@ export default function TeacherDashboard() {
 
       getStudentOndo(currentClassId)
         .then(async (data: StudentOndo[]) => {
-          // [수정 1] 전체 학생 목록 (상담 드롭다운용) -> 학번 순 정렬 (원본 보존을 위해 복사 후 정렬)
           const sortedData = [...data].sort(
             (a, b) => a.studentNumber - b.studentNumber,
           );
           setAllStudents(sortedData);
 
-          // [수정 2] 오늘의 집중 케어 (카드 뷰용) -> 백엔드 순서 그대로 사용 (data 원본 사용)
-          // 기존 코드에서 sortedData를 사용하던 것을 data로 변경
           const validStudents = data.filter((s) => s.recentOndo !== null);
 
           const studentsWithDiary = await Promise.all(
@@ -212,10 +208,13 @@ export default function TeacherDashboard() {
   }, [currentClassId]);
 
   // 일정 관련 상태
+  // 주간 이동을 위한 기준 날짜 (기본값: 오늘)
+  const [currentWeekBaseDate, setCurrentWeekBaseDate] = useState(new Date());
   const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>(
     getFormattedDate(new Date()),
   );
+  // 주간 날짜들을 State로 관리
   const [weekDates, setWeekDates] = useState(getWeekDates(new Date()));
 
   const [isAddScheduleOpen, setIsAddScheduleOpen] = useState(false);
@@ -256,6 +255,19 @@ export default function TeacherDashboard() {
     return () => clearInterval(timer);
   }, []);
 
+  // currentWeekBaseDate가 변경되면 weekDates를 갱신
+  useEffect(() => {
+    const newWeekDates = getWeekDates(currentWeekBaseDate);
+    setWeekDates(newWeekDates);
+  }, [currentWeekBaseDate]);
+
+  // weekDates나 currentClassId가 변경되면 일정을 다시 불러옴
+  useEffect(() => {
+    if (currentClassId && weekDates.length > 0) {
+      fetchScheduleList();
+    }
+  }, [weekDates, currentClassId]);
+
   const fetchNoticeList = async () => {
     if (!currentClassId) return;
     try {
@@ -279,14 +291,12 @@ export default function TeacherDashboard() {
       }
     };
     fetchDashboard();
-    fetchScheduleList();
   }, [setCurrentClassId]);
 
   useEffect(() => {
     if (currentClassId) fetchNoticeList();
   }, [currentClassId]);
 
-  // 알림장 모달이 닫힐 때 상태 초기화
   useEffect(() => {
     if (!isNoticeListOpen) {
       setNoticePageDate(new Date());
@@ -305,6 +315,19 @@ export default function TeacherDashboard() {
     } catch (error) {
       console.error('일정 불러오기 실패:', error);
     }
+  };
+
+  // 주간 이동 핸들러
+  const handlePrevWeek = () => {
+    const newDate = new Date(currentWeekBaseDate);
+    newDate.setDate(newDate.getDate() - 7);
+    setCurrentWeekBaseDate(newDate);
+  };
+
+  const handleNextWeek = () => {
+    const newDate = new Date(currentWeekBaseDate);
+    newDate.setDate(newDate.getDate() + 7);
+    setCurrentWeekBaseDate(newDate);
   };
 
   const scrollLeft = () => {
@@ -339,7 +362,6 @@ export default function TeacherDashboard() {
 
     let targetStudentId = 0;
     if (schedule.category === 'COUNSELING' && (schedule as any).studentName) {
-      // [수정] ondoStudents(필터링됨) 대신 allStudents(전체)에서 검색
       const foundStudent = allStudents.find(
         (s) => s.studentName === (schedule as any).studentName,
       );
@@ -359,7 +381,6 @@ export default function TeacherDashboard() {
   };
 
   const handleStudentSelect = (studentId: number) => {
-    // [수정] allStudents에서 검색
     const student = allStudents.find((s) => s.studentId === studentId);
     if (student) {
       setNewSchedule((prev) => ({
@@ -375,7 +396,6 @@ export default function TeacherDashboard() {
     }
   };
 
-  // 시/분 분리 선택 핸들러
   const handleTimeChange = (
     type: 'start' | 'end',
     part: 'hour' | 'minute',
@@ -393,19 +413,16 @@ export default function TeacherDashboard() {
   };
 
   const handleSaveSchedule = async () => {
-    // 1. 프론트엔드단에서 시간 중복 체크
     const newStart = timeToMinutes(newSchedule.startTime);
     const newEnd = timeToMinutes(newSchedule.endTime);
 
-    // 현재 로드된 일정(schedules) 중에서 날짜가 같은 일정 확인
     const isOverlapping = schedules.some((s) => {
       if (s.date !== newSchedule.date) return false;
-      if (isEditMode && s.id === editingId) return false; // 수정 중인 본인은 제외
+      if (isEditMode && s.id === editingId) return false;
 
       const sStart = timeToMinutes(s.startTime);
       const sEnd = timeToMinutes(s.endTime);
 
-      // 시간 겹침 공식: (일정1 시작 < 일정2 종료) && (일정1 종료 > 일정2 시작)
       return newStart < sEnd && newEnd > sStart;
     });
 
@@ -434,7 +451,6 @@ export default function TeacherDashboard() {
       setIsAddScheduleOpen(false);
     } catch (error: any) {
       console.error('일정 저장 실패:', error);
-      // 백엔드에서 409 Conflict 등을 내려주는 경우에도 대비
       if (
         error.response?.status === 409 ||
         error.response?.data?.message?.includes('overlap')
@@ -458,7 +474,6 @@ export default function TeacherDashboard() {
     }
   };
 
-  // 알림장 작성 클릭 핸들러 (1일 1회 제한)
   const handleWriteNoticeClick = () => {
     const today = getFormattedDate(new Date());
     const hasTodayNotice = notices.some((n) => n.noticeDate === today);
@@ -478,7 +493,6 @@ export default function TeacherDashboard() {
       return;
     }
 
-    // 이중 체크 (저장 시점에도 확인)
     const today = getFormattedDate(new Date());
     const hasTodayNotice = notices.some((n) => n.noticeDate === today);
     if (hasTodayNotice) {
@@ -503,9 +517,6 @@ export default function TeacherDashboard() {
     }
   };
 
-  // 삭제 함수 제거됨 (handleDeleteNotice)
-
-  // 알림장 수정 핸들러
   const handleUpdateNotice = async (notice: NoticeResponse) => {
     if (!currentClassId) return;
     if (!editNoticeContent.trim()) {
@@ -537,7 +548,6 @@ export default function TeacherDashboard() {
     });
   };
 
-  // 알림장 주간 조회 핸들러
   const handlePrevNoticeWeek = () => {
     const newDate = new Date(noticePageDate);
     newDate.setDate(noticePageDate.getDate() - 7);
@@ -562,7 +572,6 @@ export default function TeacherDashboard() {
   const startEditNotice = (notice: NoticeResponse) => {
     setEditingNoticeId(notice.noticeId);
     setEditNoticeContent(notice.text);
-    // 수정 시 자동으로 펼치기
     setExpandedNoticeIds((prev) => new Set(prev).add(notice.noticeId));
   };
 
@@ -578,7 +587,6 @@ export default function TeacherDashboard() {
     .filter((s) => s.date === selectedDate)
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
-  // 렌더링용 헬퍼: "09:00" -> {h:"09", m:"00"}
   const parseTime = (timeStr: string) => {
     const [h, m] = timeStr.split(':');
     return { h, m };
@@ -587,7 +595,6 @@ export default function TeacherDashboard() {
   const start = parseTime(newSchedule.startTime);
   const end = parseTime(newSchedule.endTime);
 
-  // 알림장 필터링 로직
   const noticeWeek = getWeekDates(noticePageDate);
   const noticeWeekDates = noticeWeek.map((d) => d.fullDate);
   const filteredNotices = notices
@@ -621,13 +628,13 @@ export default function TeacherDashboard() {
             })}
           </span>
           <div className="w-[1px] h-4 bg-gray-300"></div>
+          {/* 초 단위 제거 (second 옵션 없음) */}
           <span className="flex items-center gap-1.5 text-gray-800 font-bold tabular-nums">
             <Clock size={16} />
             {currentTime.toLocaleTimeString('ko-KR', {
               hour12: true,
               hour: '2-digit',
               minute: '2-digit',
-              second: '2-digit',
             })}
           </span>
         </div>
@@ -636,7 +643,6 @@ export default function TeacherDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 좌측 컬럼 */}
         <div className="lg:col-span-8 space-y-6">
-          {/* [위치 변경] 공지사항(알림장) 섹션을 일정 위로 이동 */}
           <div className="flex gap-4">
             <button
               onClick={handleWriteNoticeClick}
@@ -673,16 +679,28 @@ export default function TeacherDashboard() {
           </div>
 
           {/* 이번 주 일정 */}
-          {/* [수정] h-[400px] 고정 높이 제거, min-h-[400px]로 변경하여 자동 확장되도록 함 */}
           <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 flex flex-col min-h-[400px]">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="bg-orange-100 p-2 rounded-lg text-orange-600">
                   <CalendarIcon size={20} />
                 </div>
-                <h3 className="text-lg font-bold text-gray-800">
-                  이번 주 일정
-                </h3>
+                {/* 주간 이동 버튼 */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handlePrevWeek}
+                    className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <h3 className="text-lg font-bold text-gray-800">주간 일정</h3>
+                  <button
+                    onClick={handleNextWeek}
+                    className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
               </div>
               <button
                 onClick={openAddModal}
@@ -731,6 +749,18 @@ export default function TeacherDashboard() {
               ) : (
                 currentScheduleList.map((schedule) => {
                   const displayType = CATEGORY_REVERSE_MAP[schedule.category];
+
+                  // [시간 파싱 로직]
+                  const now = new Date();
+                  const cleanEndTime =
+                    schedule.endTime.length > 5
+                      ? schedule.endTime.substring(0, 5)
+                      : schedule.endTime;
+                  const scheduleEnd = new Date(
+                    `${schedule.date}T${cleanEndTime}:00`,
+                  );
+                  const isPassed = now > scheduleEnd;
+
                   return (
                     <div
                       key={schedule.id}
@@ -742,11 +772,12 @@ export default function TeacherDashboard() {
                             ? 'AM'
                             : 'PM'}
                         </span>
+                        {/* 화면 표시용 시간 자르기 (초 제거) */}
                         <span className="block text-sm font-bold text-gray-800">
-                          {schedule.startTime}
+                          {schedule.startTime.substring(0, 5)}
                         </span>
                         <span className="block text-[10px] text-gray-400">
-                          ~ {schedule.endTime}
+                          ~ {schedule.endTime.substring(0, 5)}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0 pl-2">
@@ -783,12 +814,15 @@ export default function TeacherDashboard() {
                         {schedule.category === 'COUNSELING' && (
                           <button
                             onClick={(e) => {
+                              // 지난 일정이면 클릭 차단
+                              if (isPassed) return;
                               e.stopPropagation();
-                              // [수정] 전체 학생 목록(allStudents)에서 검색
                               let targetStudentId = 0;
-                              if (schedule.studentName) {
+                              if ((schedule as any).studentName) {
                                 const found = allStudents.find(
-                                  (s) => s.studentName === schedule.studentName,
+                                  (s) =>
+                                    s.studentName ===
+                                    (schedule as any).studentName,
                                 );
                                 if (found) targetStudentId = found.studentId;
                               }
@@ -796,31 +830,40 @@ export default function TeacherDashboard() {
                                 `/teacher/meeting?classroomId=${currentClassId}&studentId=${targetStudentId}`,
                               );
                             }}
-                            className="px-2 py-1 bg-white border border-purple-200 text-purple-600 rounded-lg text-[10px] font-bold hover:bg-purple-50 transition-colors shadow-sm"
+                            // 버튼 비활성화
+                            disabled={isPassed}
+                            className={`px-2 py-1 border rounded-lg text-[10px] font-bold transition-colors shadow-sm ${
+                              isPassed
+                                ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
+                                : 'bg-white border-purple-200 text-purple-600 hover:bg-purple-50'
+                            }`}
                           >
-                            상담 입장
+                            {isPassed ? '상담 종료' : '상담 입장'}
                           </button>
                         )}
-                        <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(schedule);
-                            }}
-                            className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600"
-                          >
-                            <PenLine size={14} />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteSchedule(schedule.id);
-                            }}
-                            className="p-1.5 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
+                        {/* 시간이 지난 일정은 수정/삭제 아이콘 숨김 */}
+                        {!isPassed && (
+                          <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditModal(schedule);
+                              }}
+                              className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600"
+                            >
+                              <PenLine size={14} />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteSchedule(schedule.id);
+                              }}
+                              className="p-1.5 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -836,13 +879,11 @@ export default function TeacherDashboard() {
           <div className="relative">
             <div className="px-1 mb-2">
               <div className="flex items-center gap-2">
-                {/* 툴팁 그룹 추가 */}
                 <div className="relative group">
                   <AlertCircle
                     className="text-red-500 cursor-pointer"
                     size={24}
                   />
-                  {/* 툴팁 내용 */}
                   <div className="absolute left-0 top-full mt-2 w-64 p-3 bg-gray-900/95 text-white text-xs rounded-xl shadow-xl z-50 hidden group-hover:block backdrop-blur-sm border border-white/10 whitespace-pre-line leading-relaxed">
                     AI 감정 분석 결과를 바탕으로, 오늘의 하루일지 온도가 낮은
                     학생부터 확인할 수 있습니다. 온도가 낮으면 파란계열, 높으면
@@ -899,7 +940,6 @@ export default function TeacherDashboard() {
                               zIndex: isFlipped ? 0 : 1,
                             }}
                           >
-                            {/* 내부 콘텐츠를 감싸는 흰색 영역 추가 */}
                             <div className="relative w-full h-full bg-white rounded-[19px] overflow-hidden">
                               {student.profileImageUrl ? (
                                 <img
@@ -913,7 +953,6 @@ export default function TeacherDashboard() {
                                 </div>
                               )}
 
-                              {/* 하단 그라데이션 텍스트 영역 */}
                               <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
                                 <div className="flex items-end justify-between">
                                   <div className="text-left">
@@ -965,10 +1004,7 @@ export default function TeacherDashboard() {
                                   </p>
                                 ) : (
                                   <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
-                                    <FileText
-                                      size={24}
-                                      className="opacity-20"
-                                    />
+                                    <FileText size={24} className="opacity-20" />
                                     <span className="text-[10px]">
                                       {student.recentDiaryContent
                                         ? 'AI 분석 대기 중입니다'
@@ -999,7 +1035,6 @@ export default function TeacherDashboard() {
                     );
                   })
                 ) : (
-                  // Empty State Card
                   <div className="w-full flex items-center justify-center h-[240px]">
                     <div className="flex flex-col items-center gap-3 text-gray-400">
                       <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
@@ -1047,9 +1082,7 @@ export default function TeacherDashboard() {
                       {student.name[0]}
                     </div>
                     <span className="font-bold text-gray-700 text-xs truncate">
-                      {student.studentNumber
-                        ? `${student.studentNumber}. `
-                        : ''}
+                      {student.studentNumber ? `${student.studentNumber}. ` : ''}
                       {student.name}
                     </span>
                   </div>
@@ -1064,7 +1097,7 @@ export default function TeacherDashboard() {
         </div>
       </div>
 
-      {/* 일정 추가/수정 */}
+      {/* 일정 추가 */}
       <Modal
         isOpen={isAddScheduleOpen}
         onClose={() => setIsAddScheduleOpen(false)}
@@ -1072,7 +1105,6 @@ export default function TeacherDashboard() {
         size="md"
       >
         <div className="space-y-4">
-          {/* 분류 선택 */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1">
               분류
@@ -1101,7 +1133,6 @@ export default function TeacherDashboard() {
             </select>
           </div>
 
-          {/* 날짜 선택 */}
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1">
               날짜
@@ -1116,7 +1147,6 @@ export default function TeacherDashboard() {
             />
           </div>
 
-          {/* 상담일 때 학생 선택 드롭다운 노출 */}
           {newSchedule.type === '상담' && (
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-1">
@@ -1128,7 +1158,6 @@ export default function TeacherDashboard() {
                 onChange={(e) => handleStudentSelect(Number(e.target.value))}
               >
                 <option value={0}>학생을 선택해주세요</option>
-                {/* [수정] ondoStudents 대신 allStudents(전체 목록) 사용하여 모든 학생 표시 */}
                 {allStudents.map((student) => (
                   <option key={student.studentId} value={student.studentId}>
                     {student.studentName} ({student.studentNumber}번)
@@ -1153,7 +1182,6 @@ export default function TeacherDashboard() {
             />
           </div>
 
-          {/* 시간 선택 */}
           <div className="flex gap-4">
             <div className="flex-1">
               <label className="block text-sm font-bold text-gray-700 mb-1">
@@ -1310,7 +1338,6 @@ export default function TeacherDashboard() {
           </button>
         </div>
 
-        {/* 높이를 h-[420px]로 고정하여 5개 정도의 아이템이 꽉 차게 보이도록 설정 */}
         <div className="space-y-3 h-[420px] overflow-y-auto custom-scrollbar">
           {filteredNotices.length === 0 ? (
             <div className="text-center py-8 text-gray-400">
@@ -1327,7 +1354,6 @@ export default function TeacherDashboard() {
                   key={notice.noticeId}
                   className="rounded-2xl bg-white border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow"
                 >
-                  {/* 헤더 (날짜 및 토글) */}
                   <div
                     onClick={() => toggleNoticeExpand(notice.noticeId)}
                     className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
@@ -1354,7 +1380,6 @@ export default function TeacherDashboard() {
                     </div>
                   </div>
 
-                  {/* 내용 (펼쳐졌을 때) */}
                   {isExpanded && (
                     <div className="px-4 pb-4 pt-0 border-t border-gray-50 bg-gray-50/30">
                       {isEditing ? (
