@@ -57,16 +57,19 @@ const HOURS = Array.from({ length: 18 }, (_, i) =>
 const MINUTES = ['00', '10', '20', '30', '40', '50'];
 
 const getOndoColor = (temp: number) => {
-  // 0~20: 파랑
-  if (temp <= 20) return 'border-blue-500 shadow-blue-200/50';
-  // 21~40: 초록
-  if (temp <= 40) return 'border-green-500 shadow-green-200/50';
-  // 41~60: 노랑
-  if (temp <= 60) return 'border-yellow-400 shadow-yellow-200/50';
-  // 61~80: 주황
-  if (temp <= 80) return 'border-orange-500 shadow-orange-200/50';
-  // 81~100: 빨강
-  return 'border-red-500 shadow-red-200/50';
+  if (temp <= 20)
+    return 'bg-gradient-to-br from-blue-600 via-blue-400 to-cyan-200 shadow-blue-200/50';
+
+  if (temp <= 40)
+    return 'bg-gradient-to-br from-teal-600 via-teal-400 to-emerald-200 shadow-teal-200/50';
+
+  if (temp <= 60)
+    return 'bg-gradient-to-br from-yellow-500 via-amber-400 to-yellow-100 shadow-yellow-200/50';
+
+  if (temp <= 80)
+    return 'bg-gradient-to-br from-orange-600 via-orange-500 to-pink-300 shadow-orange-200/50';
+
+  return 'bg-gradient-to-br from-red-600 via-rose-500 to-pink-200 shadow-red-200/50';
 };
 
 const getOndoBadgeColor = (temp: number) => {
@@ -719,7 +722,6 @@ export default function TeacherDashboard() {
               })}
             </div>
 
-            {/* [수정] h-[320px], overflow-y-auto 제거하여 내용만큼 늘어나도록 변경 */}
             <div className="space-y-2 px-4 pr-2">
               {currentScheduleList.length === 0 ? (
                 <div className="h-40 flex flex-col items-center justify-center text-gray-400 py-8">
@@ -843,7 +845,8 @@ export default function TeacherDashboard() {
                   {/* 툴팁 내용 */}
                   <div className="absolute left-0 top-full mt-2 w-64 p-3 bg-gray-900/95 text-white text-xs rounded-xl shadow-xl z-50 hidden group-hover:block backdrop-blur-sm border border-white/10 whitespace-pre-line leading-relaxed">
                     AI 감정 분석 결과를 바탕으로, 오늘의 하루일지 온도가 낮은
-                    학생부터 확인할 수 있습니다.
+                    학생부터 확인할 수 있습니다. 온도가 낮으면 파란계열, 높으면
+                    빨간계열로 나타납니다.
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800">
@@ -890,42 +893,47 @@ export default function TeacherDashboard() {
                         >
                           {/* 앞면 */}
                           <div
-                            className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] overflow-hidden bg-white shadow-xl border-[6px] ${borderClass} flex flex-col transition-all duration-300`}
+                            className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] shadow-xl flex flex-col transition-all duration-300 p-[5px] ${borderClass}`}
                             style={{
                               backfaceVisibility: 'hidden',
                               zIndex: isFlipped ? 0 : 1,
                             }}
                           >
-                            {student.profileImageUrl ? (
-                              <img
-                                src={student.profileImageUrl}
-                                alt={student.studentName}
-                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-110"
-                              />
-                            ) : (
-                              <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                                <User size={80} className="text-gray-300" />
-                              </div>
-                            )}
-                            <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
-                              <div className="flex items-end justify-between">
-                                <div className="text-left">
-                                  <h4 className="text-white text-xl font-bold tracking-tight drop-shadow-lg">
-                                    {student.studentName}
-                                  </h4>
+                            {/* 내부 콘텐츠를 감싸는 흰색 영역 추가 */}
+                            <div className="relative w-full h-full bg-white rounded-[19px] overflow-hidden">
+                              {student.profileImageUrl ? (
+                                <img
+                                  src={student.profileImageUrl}
+                                  alt={student.studentName}
+                                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/card:scale-110"
+                                />
+                              ) : (
+                                <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                                  <User size={80} className="text-gray-300" />
                                 </div>
-                                <div
-                                  className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
-                                >
-                                  <span className="text-white font-black text-sm">
-                                    {student.ondo.toFixed(1)}
-                                  </span>
-                                  <span className="text-white text-[10px] font-bold">
-                                    °C
-                                  </span>
+                              )}
+
+                              {/* 하단 그라데이션 텍스트 영역 */}
+                              <div className="absolute bottom-0 left-0 w-full p-4 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-12">
+                                <div className="flex items-end justify-between">
+                                  <div className="text-left">
+                                    <h4 className="text-white text-xl font-bold tracking-tight drop-shadow-lg">
+                                      {student.studentName}
+                                    </h4>
+                                  </div>
+                                  <div
+                                    className={`px-2.5 py-1 rounded-xl shadow-lg flex items-center gap-1 border border-white/30 backdrop-blur-md ${badgeClass}`}
+                                  >
+                                    <span className="text-white font-black text-sm">
+                                      {student.ondo.toFixed(1)}
+                                    </span>
+                                    <span className="text-white text-[10px] font-bold">
+                                      °C
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
+                            </div>{' '}
                           </div>
                           {/* 뒷면 */}
                           <div
