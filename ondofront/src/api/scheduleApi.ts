@@ -41,8 +41,6 @@ export interface GetParentScheduleParams {
   category?: ScheduleCategory;
 }
 
-//API 함수
-
 // 일정 목록 조회
 export const getSchedules = async (
   params: GetScheduleParams,

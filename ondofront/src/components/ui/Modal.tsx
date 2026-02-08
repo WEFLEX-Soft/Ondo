@@ -24,7 +24,6 @@ export const Modal = ({
   children,
   size = 'md',
 }: ModalProps) => {
-  // 모달이 열려 있을 때 뒤쪽 스크롤 막음
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';

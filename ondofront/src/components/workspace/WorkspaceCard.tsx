@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom';
 import { Building, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 
-// 이 컴포넌트가 받을 데이터의 모양 정의
 interface Workspace {
   id: number;
   name: string;
@@ -10,15 +9,14 @@ interface Workspace {
   teacher: {
     username: string;
   };
-  myRole: string; // "TEACHER", "PARENT", "STUDENT"
-  role: 'teacher' | 'parent' | 'student'; // 로그인한 사용자의 실제 역할
+  myRole: string;
+  role: 'teacher' | 'parent' | 'student';
 }
 
 interface WorkspaceCardProps {
   workspace: Workspace;
 }
 
-// 역할에 따른 부가 정보와 스타일
 const roleDetails: { [key: string]: { color: string; prefix: string } } = {
   TEACHER: { color: 'bg-primary-500 text-white', prefix: '담임교사' },
   PARENT: { color: 'bg-green-500 text-white', prefix: '학부모' },
@@ -31,13 +29,12 @@ const WorkspaceCard = ({ workspace }: WorkspaceCardProps) => {
   const { setCurrentClassId } = useAuthStore();
 
   const handleCardClick = () => {
-    // 반 ID를 스토어에 저장
     setCurrentClassId(workspace.id);
     // 로그인한 사람의 전체 역할(workspace.role)에 따라 대시보드로 이동
     if (workspace.role === 'teacher') {
       navigate('/teacher');
     } else if (workspace.role === 'student') {
-      navigate('/students'); // '/student' -> '/students'로 수정
+      navigate('/students');
     } else if (workspace.role === 'parent') {
       navigate('/parent');
     }

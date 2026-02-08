@@ -111,8 +111,6 @@ export default function SignupPage() {
         confirmPassword: data.confirmPassword,
         token: verificationToken,
         role: data.role,
-        // name, phone은 백엔드 RegisterRequest에 없으면 생략될 수 있습니다.
-        // 현재 RegisterRequest에는 email, password, confirmPassword, token만 보임
       });
 
       alert('회원가입 완료! 로그인 페이지로 이동합니다.');
@@ -213,16 +211,13 @@ export default function SignupPage() {
 
             {/* 이메일 & 인증 버튼 */}
             <div className="flex flex-col gap-1.5">
-              {/* 1. 라벨을 Input 컴포넌트 밖으로 뺍니다. */}
               <label className="text-sm font-semibold text-gray-700">
                 이메일 (아이디)
               </label>
 
-              {/* 2. items-end 대신 items-start를 사용하여 상단 정렬을 맞춥니다. */}
               <div className="flex items-start gap-2">
                 <div className="flex-1">
                   <Input
-                    // label 속성을 제거합니다 (위에서 직접 렌더링하므로)
                     type="email"
                     placeholder="teacher@school.edu"
                     error={errors.email?.message}
@@ -236,7 +231,6 @@ export default function SignupPage() {
                   type="button"
                   onClick={handleSendEmail}
                   disabled={isVerified}
-                  // 3. 버튼 높이를 Input과 동일한 h-12로 맞추고, 불필요한 마진(mb-1)을 제거합니다.
                   className="h-12 w-24 shrink-0"
                 >
                   {isEmailSent ? '재전송' : '인증'}

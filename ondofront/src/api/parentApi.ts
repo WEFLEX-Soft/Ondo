@@ -16,7 +16,7 @@ export interface FamilyRelationResponse {
 }
 
 /**
- * 학부모가 자녀의 계정 ID를 통해 가족 관계 연결을 요청합니다.
+ * 학부모가 자녀의 계정 ID를 통해 가족 관계 연결을 요청
  * @param childAccountId - 연결할 자녀의 계정 ID
  */
 export const connectFamilyRelation = async (childAccountId: string): Promise<void> => {
@@ -24,9 +24,7 @@ export const connectFamilyRelation = async (childAccountId: string): Promise<voi
   await apiClient.post('/familyRelation', requestBody);
 };
 
-/**
- * 연결된 자녀 목록을 조회합니다.
- */
+// 연결된 자녀 목록을 조회
 export const getFamilyRelation = async (): Promise<FamilyRelationResponse[]> => {
   const response = await apiClient.get('/familyRelation');
   return response.data.data;

@@ -38,7 +38,6 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 
-// 타입 정의
 interface Student {
   studentId: number;
   name: string;
@@ -139,9 +138,9 @@ export default function TeacherDashboard() {
   const [unwrittenStudents, setUnwrittenStudents] = useState<
     UnwrittenStudent[]
   >([]);
-  // 전체 학생 목록 (상담 일정 추가용, 정렬됨)
+  // 전체 학생 목록
   const [allStudents, setAllStudents] = useState<StudentOndo[]>([]);
-  // 온도 카드용 학생 목록 (필터링됨)
+  // 온도 카드용 학생 목록
   const [ondoStudents, setOndoStudents] = useState<
     (StudentOndo & {
       recentDiaryContent?: string;
@@ -608,7 +607,6 @@ export default function TeacherDashboard() {
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-6 font-sans">
-      {/* 상단 헤더 */}
       <div className="flex justify-between items-start px-2">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -628,7 +626,6 @@ export default function TeacherDashboard() {
             })}
           </span>
           <div className="w-[1px] h-4 bg-gray-300"></div>
-          {/* 초 단위 제거 (second 옵션 없음) */}
           <span className="flex items-center gap-1.5 text-gray-800 font-bold tabular-nums">
             <Clock size={16} />
             {currentTime.toLocaleTimeString('ko-KR', {
@@ -641,7 +638,6 @@ export default function TeacherDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* 좌측 컬럼 */}
         <div className="lg:col-span-8 space-y-6">
           <div className="flex gap-4">
             <button
@@ -678,14 +674,12 @@ export default function TeacherDashboard() {
             </button>
           </div>
 
-          {/* 이번 주 일정 */}
           <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 flex flex-col min-h-[400px]">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="bg-orange-100 p-2 rounded-lg text-orange-600">
                   <CalendarIcon size={20} />
                 </div>
-                {/* 주간 이동 버튼 */}
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handlePrevWeek}
@@ -749,8 +743,6 @@ export default function TeacherDashboard() {
               ) : (
                 currentScheduleList.map((schedule) => {
                   const displayType = CATEGORY_REVERSE_MAP[schedule.category];
-
-                  // [시간 파싱 로직]
                   const now = new Date();
                   const cleanEndTime =
                     schedule.endTime.length > 5
@@ -772,7 +764,6 @@ export default function TeacherDashboard() {
                             ? 'AM'
                             : 'PM'}
                         </span>
-                        {/* 화면 표시용 시간 자르기 (초 제거) */}
                         <span className="block text-sm font-bold text-gray-800">
                           {schedule.startTime.substring(0, 5)}
                         </span>
@@ -814,7 +805,6 @@ export default function TeacherDashboard() {
                         {schedule.category === 'COUNSELING' && (
                           <button
                             onClick={(e) => {
-                              // 지난 일정이면 클릭 차단
                               if (isPassed) return;
                               e.stopPropagation();
                               let targetStudentId = 0;
@@ -830,7 +820,6 @@ export default function TeacherDashboard() {
                                 `/teacher/meeting?classroomId=${currentClassId}&studentId=${targetStudentId}`,
                               );
                             }}
-                            // 버튼 비활성화
                             disabled={isPassed}
                             className={`px-2 py-1 border rounded-lg text-[10px] font-bold transition-colors shadow-sm ${
                               isPassed
@@ -841,7 +830,6 @@ export default function TeacherDashboard() {
                             {isPassed ? '상담 종료' : '상담 입장'}
                           </button>
                         )}
-                        {/* 시간이 지난 일정은 수정/삭제 아이콘 숨김 */}
                         {!isPassed && (
                           <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                             <button
@@ -873,9 +861,7 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        {/* 우측 컬럼: 집중 케어 등 */}
         <div className="lg:col-span-4 space-y-1">
-          {/* 오늘의 집중 케어 */}
           <div className="relative">
             <div className="px-1 mb-2">
               <div className="flex items-center gap-2">
@@ -932,7 +918,6 @@ export default function TeacherDashboard() {
                               : 'rotateY(0deg)',
                           }}
                         >
-                          {/* 앞면 */}
                           <div
                             className={`absolute inset-0 w-full h-full backface-hidden rounded-[24px] shadow-xl flex flex-col transition-all duration-300 p-[5px] ${borderClass}`}
                             style={{
@@ -974,7 +959,7 @@ export default function TeacherDashboard() {
                               </div>
                             </div>{' '}
                           </div>
-                          {/* 뒷면 */}
+
                           <div
                             className="absolute inset-0 w-full h-full backface-hidden rounded-[24px] bg-white p-5 shadow-xl border-2 border-gray-100 flex flex-col justify-between"
                             style={{
@@ -1097,7 +1082,6 @@ export default function TeacherDashboard() {
         </div>
       </div>
 
-      {/* 일정 추가 */}
       <Modal
         isOpen={isAddScheduleOpen}
         onClose={() => setIsAddScheduleOpen(false)}
@@ -1282,7 +1266,6 @@ export default function TeacherDashboard() {
         </div>
       </Modal>
 
-      {/* 공지사항 작성 */}
       <Modal
         isOpen={isWriteNoticeOpen}
         onClose={() => setIsWriteNoticeOpen(false)}
@@ -1313,7 +1296,6 @@ export default function TeacherDashboard() {
         </div>
       </Modal>
 
-      {/* 이번주 알림장 모달 */}
       <Modal
         isOpen={isNoticeListOpen}
         onClose={() => setIsNoticeListOpen(false)}

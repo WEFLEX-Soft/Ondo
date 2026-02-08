@@ -690,7 +690,6 @@ const MeetingPage = () => {
         const nextMuted = !isMuted;
         try {
             setIsMuted(nextMuted);
-            // setMicrophoneEnabled로 확실하게 음소거
             // 선생님 녹음은 clone된 트랙으로 계속됨, 학부모는 녹음 안 함
             await room.localParticipant.setMicrophoneEnabled(!nextMuted);
             console.log("음소거 상태:", nextMuted);
@@ -732,7 +731,7 @@ const MeetingPage = () => {
         );
     }
 
-    // 선택된 학생 이름 가져오기 (상담 화면에 표시용)
+    // 선택된 학생 이름 가져오기
     const selectedStudentName = students.find(s => s.studentId.toString() === selectedStudentId)?.name || "";
 
     // 입장 전 대기 화면
@@ -743,7 +742,6 @@ const MeetingPage = () => {
                 <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
                     <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl ring-1 ring-orange-100 text-center">
 
-                        {/* 타이틀 */}
                         <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
                         상담실 입장하기
                         </h2>
@@ -751,7 +749,6 @@ const MeetingPage = () => {
                         상담 시작 전 대기 화면입니다.
                         </p>
 
-                        {/* 참여자 */}
                         <div className="bg-orange-50 rounded-xl p-4 mb-4">
                         <p className="text-sm text-gray-600">상담 생성자</p>
                         <p className="font-bold text-gray-800 mt-1">
@@ -759,7 +756,6 @@ const MeetingPage = () => {
                         </p>
                         </div>
 
-                        {/* 자녀 */}
                         {selectedStudentId && students.length > 0 && (
                         <div className="bg-amber-50 rounded-xl p-4 mb-6">
                             <p className="text-sm text-gray-600">상담 참여자</p>
@@ -769,7 +765,6 @@ const MeetingPage = () => {
                         </div>
                         )}
 
-                        {/* 버튼 */}
                         <button
                         onClick={joinRoom}
                         disabled={!selectedStudentId}
@@ -792,7 +787,6 @@ const MeetingPage = () => {
         <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
             <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-lg border border-gray-100 text-center">
 
-            {/* 타이틀 */}
             <h2 className="text-2xl font-extrabold text-gray-800 mb-2">
                 상담실 입장하기
             </h2>
@@ -800,7 +794,6 @@ const MeetingPage = () => {
                 상담 정보가 맞는지 확인해주세요.
             </p>
 
-            {/* 참여자 */}
             <div className="bg-orange-50 rounded-xl p-4 mb-4">
                 <p className="text-sm text-gray-600">상담 생성자</p>
                 <p className="font-bold text-gray-800 mt-1">
@@ -808,7 +801,6 @@ const MeetingPage = () => {
                 </p>
                 </div>
 
-            {/* 학생 선택 */}
             <div className="bg-amber-50 rounded-xl p-4 mb-6">
                 <p className="text-sm text-gray-500 mb-2">상담 참여자</p>
 
@@ -846,7 +838,6 @@ const MeetingPage = () => {
                 )}
             </div>
 
-            {/* 버튼 */}
             <button
                 onClick={joinRoom}
                 disabled={!selectedStudentId}

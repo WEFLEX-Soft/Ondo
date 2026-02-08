@@ -27,7 +27,6 @@ import { apiClient } from '@/api/apiClient';
 import { useAuthStore } from '@/stores/authStore';
 import { useUiStore } from '@/stores/uiStore';
 
-// --- 타입 정의 ---
 interface StudentDashboardInfo {
   classroomId: number;
   teacherId: number;
@@ -55,7 +54,6 @@ const moodMapping = {
   bad: 'SAD',
 };
 
-// --- 컴포넌트 ---
 export default function StudentDashboard() {
   const { currentClassId, setCurrentClassId } = useAuthStore();
   const [studentInfo, setStudentInfo] = useState<StudentDashboardInfo | null>(
@@ -71,11 +69,11 @@ export default function StudentDashboard() {
   const [diaryStep, setDiaryStep] = useState<DiaryStep>('mood');
   const [diaryData, setDiaryData] = useState<{
     mood: DiaryMood | '';
-    q1_text: string; // 공부, 친구
-    q1_topic: string; // 공부1, 친구3 (감정 + 주제 선택지)
-    q2_choice: string; // "잘 된 것 같아", "즐거웠어" 등
-    q3_detail: string; // 최종 주관식 내용
-    content: string; // 자유 작성용
+    q1_text: string;
+    q1_topic: string;
+    q2_choice: string;
+    q3_detail: string;
+    content: string;
   }>({
     mood: '',
     q1_text: '',
@@ -87,7 +85,6 @@ export default function StudentDashboard() {
 
   const { setPageBgClass } = useUiStore();
 
-  // --- UI 배경색 관리 ---
   const moodStyles = {
     good: 'bg-green-50',
     neutral: 'bg-yellow-50',
@@ -99,20 +96,18 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     setPageBgClass(pageBgColor);
-    // 컴포넌트가 언마운트될 때 기본 배경색으로 되돌립니다.
     return () => {
       setPageBgClass('bg-gray-50');
     };
   }, [pageBgColor, setPageBgClass]);
 
-  // --- 데이터 로딩 ---
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
         const response = await apiClient.get('/dashboard/student');
         const data = response.data.data;
         setStudentInfo(data);
-        setCurrentClassId(data.classroomId); // 응답에서 받은 classroomId를 스토어에 저장
+        setCurrentClassId(data.classroomId);
       } catch (err) {
         console.error('학생 대시보드 정보 조회 실패:', err);
         setError('학생 정보를 불러오는 중 오류가 발생했습니다.');

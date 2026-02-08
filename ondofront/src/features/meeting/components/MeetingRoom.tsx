@@ -55,7 +55,6 @@ interface MeetingRoomProps {
     onLeaveRoom: () => void;
     onMemoChange: (text: string) => void;
     userRole: 'teacher' | 'parent' | 'student';
-    // 새로운 props (선택적)
     studentInfo?: StudentInfo;
     previousMeetings?: PreviousMeeting[];
     aiRecommendations?: string[];
@@ -88,7 +87,6 @@ export const MeetingRoom = ({
 
     const isTeacher = userRole === 'teacher';
 
-    // 아코디언 상태
     const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
         meetings: false,
         observation: true,
@@ -129,7 +127,7 @@ export const MeetingRoom = ({
                     {/* 비디오 영역 (16:9 비율) */}
                     <div className="relative bg-gray-900 overflow-hidden aspect-video">
 
-                        {/* 1. 상대방 화면 (배경 전체) */}
+                        {/* 상대방 화면 (배경 전체) */}
                         <div className="absolute inset-0 w-full h-full flex items-center justify-center">
                             {remoteTracks.length > 0 ? (
                                 remoteTracks.map((remoteTrack) =>
@@ -165,7 +163,7 @@ export const MeetingRoom = ({
                             )}
                         </div>
 
-                        {/* 2. 내 화면 (오른쪽 상단 오버레이) */}
+                        {/* 내 화면 (오른쪽 상단 오버레이) */}
                         <div className="absolute top-4 right-4 w-48 aspect-video bg-gray-800 rounded-xl overflow-hidden border-2 border-white/20 shadow-2xl z-20 group hover:scale-105 transition-transform duration-300">
                             {localTrack && !isCameraOff ? (
                                 <div className="w-full h-full [&>video]:w-full [&>video]:h-full [&>video]:object-cover">
@@ -273,7 +271,7 @@ export const MeetingRoom = ({
                         )}
                     </div>
 
-                    {/* 이전 상담 기록 (아코디언) */}
+                    {/* 이전 상담 기록 */}
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                         <button
                             onClick={() => toggleSection('meetings')}
@@ -304,7 +302,7 @@ export const MeetingRoom = ({
                         )}
                     </div>
 
-                    {/* 관찰일지 (아코디언) */}
+                    {/* 관찰일지 */}
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                         <button
                             onClick={() => toggleSection('observation')}

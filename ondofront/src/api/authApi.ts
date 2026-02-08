@@ -27,12 +27,9 @@ export interface LoginRequest {
   password: string;
 }
 
-// --- [API Functions] ---
-
 export const authApi = {
   // 인증번호 전송
   sendVerificationEmail: async (email: string) => {
-    // MemberController: @PostMapping("/email/send")
     const response = await apiClient.post(
       '/members/email-verifications/register',
       { email },
@@ -42,27 +39,23 @@ export const authApi = {
 
   // 인증번호 확인 (토큰 받아오기)
   confirmVerificationCode: async (data: EmailVerifyConfirmRequest) => {
-    // MemberController: @PostMapping("/email/verify")
-    // 응답에 아마 { token: "..." } 같은 값이 들어있을 것임
     const response = await apiClient.post(
       '/members/email-verifications/register/confirm',
       data,
     );
-    return response.data; // 여기서 받은 데이터를 확인해서 token을 추출해야 함
+    return response.data;
   },
 
   // 회원가입
   signup: async (data: RegisterRequest) => {
-    // MemberController: @PostMapping (root)
     const response = await apiClient.post('/members', data);
     return response.data;
   },
 
   // 로그인
   login: async (data: LoginRequest) => {
-    // AuthController: @PostMapping("/login")
     const response = await apiClient.post('/auth/login', data);
-    return response.data.data; // { accessToken: "...", refreshToken: "..." }
+    return response.data.data;
   },
 
   // 로그아웃
@@ -79,12 +72,12 @@ export const authApi = {
   // 내 정보 조회
   getMe: async () => {
     const response = await apiClient.get('/members/me');
-    return response.data.data; // { email, username, ... }
+    return response.data.data;
   },
 
   // 내 역할 조회
   getRole: async () => {
     const response = await apiClient.get('/members/me/role');
-    return response.data.data; // { role: "..." }
+    return response.data.data;
   },
 };

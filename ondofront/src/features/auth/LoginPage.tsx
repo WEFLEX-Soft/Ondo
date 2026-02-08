@@ -37,7 +37,6 @@ export default function LoginPage() {
     setLoginError(null);
     try {
       await login(data);
-      // 네비게이션 로직은 useEffect로 이동
     } catch (error) {
       console.error(error);
       setLoginError('아이디 또는 비밀번호가 올바르지 않습니다.');
@@ -46,7 +45,7 @@ export default function LoginPage() {
 
   // 인증 상태에 따른 리디렉션 처리
   useEffect(() => {
-    // 1. 로그인이 되었고(isAuthenticated), 유저 정보가 로드되었는지(user) 확인
+    // 로그인이 되었고(isAuthenticated), 유저 정보가 로드되었는지(user) 확인
     if (isAuthenticated && user) {
       console.log(`User Logged In: ${user.name} (${user.role})`);
 
@@ -58,7 +57,6 @@ export default function LoginPage() {
           navigate('/parent', { replace: true });
           break;
         case 'student':
-          // App.tsx 라우트 설정이 '/students'로 되어있으므로 주의
           navigate('/students', { replace: true });
           break;
         default:
@@ -73,7 +71,6 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 via-white to-orange-100 px-4">
       <div className="w-full max-w-[420px] space-y-8">
-        {/* 로고 영역 */}
         <div className="text-center space-y-2 animate-in slide-in-from-bottom-4 duration-500">
           <div className="inline-flex justify-center items-center w-16 h-16 bg-primary-100 rounded-2xl mb-4 shadow-inner">
             <img 

@@ -15,8 +15,8 @@ interface AuthState {
   refreshToken: string | null;
   user: User | null;
   isAuthenticated: boolean;
-  currentClassId: number | null; // 현재 선택된 반 ID
-  setCurrentClassId: (id: number | null) => void; // 반 ID 설정 함수
+  currentClassId: number | null;
+  setCurrentClassId: (id: number | null) => void;
   login: (data: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   setTokens: (accessToken: string, refreshToken: string) => void;
@@ -35,7 +35,7 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (data: LoginRequest) => {
         try {
-          // 1. 로그인 API 호출해서 토큰부터 받기
+          // 로그인 API 호출해서 토큰부터 받기
           const tokenResponse = await authApi.login(data);
           const { accessToken, refreshToken } = tokenResponse;
 
@@ -43,10 +43,10 @@ export const useAuthStore = create<AuthState>()(
             throw new Error('로그인 응답에 토큰이 없습니다.');
           }
 
-          // 2. 토큰을 먼저 스토어에 설정. 이래야 다음 API 호출 시 인증 가능.
+          // 토큰을 먼저 스토어에 설정. 이래야 다음 API 호출 시 인증 가능.
           set({ accessToken, refreshToken, isAuthenticated: true });
 
-          // 3. 역할 정보와 유저 정보를 동시에 요청
+          // 역할 정보와 유저 정보를 동시에 요청
           const [roleResponse, meResponse] = await Promise.all([
             authApi.getRole(),
             authApi.getMe(),
@@ -67,12 +67,12 @@ export const useAuthStore = create<AuthState>()(
           };
           
           const user: User = {
-            memberId: memberId, // meResponse에서 받은 memberId 사용 (API 명세에 따라 필드명 확인 필요)
-            name: username, // meResponse에서 받은 username 사용
+            memberId: memberId,
+            name: username,
             role: getFrontendRole(backendRole),
           };
 
-          // 4. 최종적으로 유저 정보 설정
+          // 최종적으로 유저 정보 설정
           set({ user });
 
           console.log(`로그인 성공: ${user.name}, 역할: ${user.role}`);

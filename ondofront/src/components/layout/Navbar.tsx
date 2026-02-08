@@ -7,11 +7,6 @@ import {
   LogOut,
   LayoutGrid,
   Users,
-  MessageCircle,
-  Settings,
-  Video,
-  CalendarDays,
-  House,
   Menu,
   X,
 } from 'lucide-react';
@@ -66,15 +61,11 @@ export const Navbar = () => {
   if (path.startsWith('/students')) {
     role = 'student';
     roleLabel = 'Student';
-    menus = []; // 학생 메뉴는 비워 둠
+    menus = [];
   } else if (path.startsWith('/parent')) {
     role = 'parent';
     roleLabel = 'Parents';
-    menus = [
-      // { name: '대시보드', path: '/parent', icon: House },
-      // // { name: '상담 일정', path: '/parent/schedule', icon: CalendarDays },
-      // { name: '화상 상담', path: '/parent/meeting', icon: Video },
-    ];
+    menus = [];
   } else {
     role = 'teacher';
     roleLabel = 'Teacher';
@@ -182,7 +173,6 @@ export const Navbar = () => {
 
             {/* 3. 오른쪽 영역 (Profile) */}
             <div className="flex-1 flex justify-end items-center gap-4">
-              {/* [수정 포인트] cursor-pointer 제거: 텍스트 부분은 클릭되지 않음을 명확히 함 */}
               <div className="hidden md:flex items-center gap-3">
                 <div className="text-right">
                   <p className="text-sm font-bold text-gray-900 truncate">
@@ -197,7 +187,6 @@ export const Navbar = () => {
                   </p>
                 </div>
 
-                {/* 아이콘 버튼에만 클릭 이벤트와 포인터 커서 적용 */}
                 <button
                   onClick={handleLogout}
                   className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-gray-100 cursor-pointer"
@@ -225,7 +214,7 @@ export const Navbar = () => {
           <div className="md:hidden border-t border-gray-100 bg-white absolute w-full left-0 shadow-lg">
             <nav className="p-4 space-y-2">{renderMenuItems(true)}</nav>
 
-            {/* 모바일 로그아웃 버튼 (통합됨) */}
+            {/* 모바일 로그아웃 버튼 */}
             <button
               onClick={handleLogout}
               className="w-full p-4 border-t border-gray-100 flex items-center justify-between hover:bg-gray-50 transition-colors"

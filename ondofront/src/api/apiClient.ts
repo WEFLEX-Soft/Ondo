@@ -28,7 +28,6 @@ const onRefreshed = (accessToken: string) => {
 apiClient.interceptors.request.use(
   (config) => {
     // 스토어를 거치지 않고 localStorage에서 직접 토큰을 꺼내는 방식
-    // (Zustand persist 미들웨어가 'auth-storage' 키로 저장)
     const storage = localStorage.getItem('auth-storage');
 
     if (storage) {
@@ -68,7 +67,6 @@ apiClient.interceptors.response.use(
     }
 
     // 401 에러이고, 재시도 요청이 아니며, 로그인 요청이 아닌 경우 재발급 시도
-    // (Nginx나 다른 필터가 에러 바디를 보내지 않는 경우를 대비해 isReissueRequired 체크 제거)
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
@@ -105,11 +103,11 @@ apiClient.interceptors.response.use(
           isRefreshing = false;
           refreshSubscribers = []; // 대기열 비우기
           
-          localStorage.removeItem('auth-storage'); // zustand persist 기본 키 이름
+          localStorage.removeItem('auth-storage');
 
           useAuthStore.getState().logout();
           alert('세션이 만료되었습니다. 다시 로그인해주세요.');
-          window.location.replace('/login'); // replace가 history를 남기지 않아 더 깔끔함
+          window.location.replace('/login');
           return Promise.reject(reissueError);
         }
       } else {
