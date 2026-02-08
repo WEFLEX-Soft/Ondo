@@ -741,7 +741,7 @@ export default function StudentManagementPage() {
                                   </span>
                                 </div>
                               </div>
-                              <div className="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap line-clamp-2 min-h-[2.5rem]">
+                              <div className="text-gray-800 text-sm leading-relaxed whitespace-pre-wrap min-h-[2.5rem]">
                                 {diary.content}
                               </div>
                               {diary.aiAnalysis && (
@@ -1070,9 +1070,14 @@ function AiAnalysisBlock({
   emotion: string;
   analysis: string;
 }) {
+  const [isOpen, setIsOpen] = useState(true);
+
   return (
     <div className="border border-purple-100 rounded-xl overflow-hidden shrink-0 bg-purple-50/50">
-      <div className="w-full flex items-center justify-between p-3 pb-2">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between p-3 pb-2 hover:bg-purple-100/50 transition-colors"
+      >
         <div className="flex items-center gap-2">
           <div className="bg-purple-100 p-1.5 rounded-md text-purple-600 shrink-0">
             <Star size={14} />
@@ -1084,12 +1089,19 @@ function AiAnalysisBlock({
             {emotion || '분석중'}
           </span>
         </div>
-      </div>
-      <div className="px-3 pb-3 pt-0">
-        <div className="p-3 bg-white/60 rounded-lg text-sm text-purple-900 leading-relaxed border border-purple-100/50 whitespace-pre-wrap">
-          {analysis}
+        {isOpen ? (
+          <ChevronUp size={16} className="text-purple-400" />
+        ) : (
+          <ChevronDown size={16} className="text-purple-400" />
+        )}
+      </button>
+      {isOpen && (
+        <div className="px-3 pb-3 pt-0 animate-in slide-in-from-top-1 duration-200">
+          <div className="p-3 bg-white/60 rounded-lg text-sm text-purple-900 leading-relaxed border border-purple-100/50 whitespace-pre-wrap">
+            {analysis}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
