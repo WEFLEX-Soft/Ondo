@@ -989,7 +989,10 @@ export default function TeacherDashboard() {
                                   </p>
                                 ) : (
                                   <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-2">
-                                    <FileText size={24} className="opacity-20" />
+                                    <FileText
+                                      size={24}
+                                      className="opacity-20"
+                                    />
                                     <span className="text-[10px]">
                                       {student.recentDiaryContent
                                         ? 'AI 분석 대기 중입니다'
@@ -1049,7 +1052,7 @@ export default function TeacherDashboard() {
             <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-gray-800">
-                  하루 일지 미작성 명단
+                  하루 일기 미작성 명단
                 </h3>
                 <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                   {unwrittenStudents.length}
@@ -1067,7 +1070,9 @@ export default function TeacherDashboard() {
                       {student.name[0]}
                     </div>
                     <span className="font-bold text-gray-700 text-xs truncate">
-                      {student.studentNumber ? `${student.studentNumber}. ` : ''}
+                      {student.studentNumber
+                        ? `${student.studentNumber}. `
+                        : ''}
                       {student.name}
                     </span>
                   </div>
