@@ -11,13 +11,13 @@ interface InputProps extends ComponentProps<'input'> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, success, className, type, ...props }, ref) => {
-    // 1. 비밀번호 보이기/숨기기 상태 관리
+    // 비밀번호 보이기/숨기기 상태 관리
     const [showPassword, setShowPassword] = useState(false);
 
-    // 2. 현재 입력 타입이 'password'인지 확인
+    // 현재 입력 타입이 'password'인지 확인
     const isPasswordType = type === 'password';
 
-    // 3. 실제 input에 적용할 type (비밀번호 보기 상태면 'text', 아니면 원래 type)
+    // 실제 input에 적용할 type (비밀번호 보기 상태면 'text', 아니면 원래 type)
     const currentType = isPasswordType && showPassword ? 'text' : type;
 
     return (
@@ -29,18 +29,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <div className="relative">
           <input
             ref={ref}
-            type={currentType} // 계산된 type 적용
+            type={currentType}
             className={twMerge(
               clsx(
                 'flex h-12 w-full rounded-xl border bg-white px-3 py-2 text-sm placeholder:text-gray-400 outline-none transition-all duration-200',
-                // 기본 상태
                 'border-gray-200 focus:border-primary-500 focus:ring-2 focus:ring-primary-100',
 
-                // 4. 우측 패딩 계산 (아이콘이 겹치지 않게 글자 영역 확보)
-                // - 비밀번호 타입이면서 + 에러/성공 아이콘도 있을 때 (아이콘 2개) -> pr-20 (약 80px)
                 isPasswordType && (error || success)
                   ? 'pr-20'
-                  : // - 비밀번호 타입이거나 OR 에러/성공 아이콘 중 하나만 있을 때 -> pr-10 (약 40px)
+                  :
                     isPasswordType || error || success
                     ? 'pr-10'
                     : '',
@@ -58,15 +55,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
 
-          {/* 우측 아이콘 영역 (flex로 아이콘 나란히 배치) */}
+          {/* 우측 아이콘 영역*/}
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-            {/* 5. 비밀번호 눈 모양 토글 버튼 */}
             {isPasswordType && (
               <button
-                type="button" // form submit 방지
+                type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1"
-                tabIndex={-1} // 탭 이동 시 포커스 건너뛰기 (선택 사항)
+                tabIndex={-1}
               >
                 {showPassword ? (
                   <EyeOff className="w-5 h-5" />
@@ -76,7 +72,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               </button>
             )}
 
-            {/* 6. 상태 아이콘 (성공/실패) - 에러/성공 시에만 표시 */}
             {(error || success) && (
               <div className="pointer-events-none select-none">
                 {error && <AlertCircle className="text-red-500 w-5 h-5" />}
@@ -88,7 +83,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           </div>
         </div>
 
-        {/* 높이 고정 (Layout Shift 방지) */}
         <div className="min-h-[1.25rem] px-1">
           {error ? (
             <p className="text-xs text-red-500 font-medium animate-in fade-in slide-in-from-top-1 duration-200">

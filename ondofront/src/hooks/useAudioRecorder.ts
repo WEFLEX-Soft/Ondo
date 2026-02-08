@@ -13,11 +13,11 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const onendedHandlerRef = useRef<(() => void) | null>(null);
     const isUserStopRef = useRef(false);
-    const hasStoppedRef = useRef(false); // 녹음이 의도적으로 중단됨
+    const hasStoppedRef = useRef(false); // 녹음이 의도적으로 중단
     const audioContextRef = useRef<AudioContext | null>(null);
     const prevStreamTrackRef = useRef<MediaStreamTrack | undefined>(undefined); // 이전 streamTrack 추적
     const memoRef = useRef<string>(''); // 메모를 저장할 Ref
-    const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각 (epoch ms)
+    const audioStartEpochRef = useRef<number>(0); // 녹음 시작 시각
     // save 완료 후 meetingId를 전달하기 위한 콜백
     const onSaveCompleteRef = useRef<((meetingId: number, blob: Blob, audioStartEpoch: number) => void) | null>(null);
     // 녹음 중단 시 blob 캡처 콜백 (S3 저장 여부와 무관하게 항상 호출)
@@ -42,7 +42,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
             const meetingId = await response.json();
             console.log("상담 데이터(녹음+메모) 저장 완료, meetingId:", meetingId);
 
-            // save 완료 콜백 호출 (transcript 처리용)
+            // save 완료 콜백 호출
             if (onSaveCompleteRef.current) {
                 onSaveCompleteRef.current(meetingId, blob, audioStartEpochRef.current);
                 onSaveCompleteRef.current = null;
@@ -52,12 +52,12 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         }
     }, [config]);
 
-    // ✅ 수정: 두 번째 인자로 memoText를 받도록 변경
+    // 두 번째 인자로 memoText를 받도록 변경
     const stopRecording = useCallback((saveFile: boolean = true, memoText: string = '') => {
         if (recorder && recorder.state !== 'inactive') {
             isUserStopRef.current = saveFile;
-            memoRef.current = memoText; // 전달받은 메모 업데이트
-            hasStoppedRef.current = true; // 의도적 중단 표시
+            memoRef.current = memoText;
+            hasStoppedRef.current = true;
             recorder.stop();
         }
     }, [recorder]);
@@ -98,11 +98,8 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
 
         mediaRecorder.onstop = () => {
             const today = new Date();
-            const dateStr = today.toISOString().split('T')[0]; // YYYY-MM-DD 형식
-            const timestamp = today.getTime(); // 중복 방지용 숫자
-
-            // 💡 파일명 조합 (원하는 대로 수정 가능)
-            // 예: 2024-05-22_student123_171638...webm
+            const dateStr = today.toISOString().split('T')[0];
+            const timestamp = today.getTime();
             const studentId = config?.studentId || 'unknown';
             const filename = `${dateStr}_${studentId}_${timestamp}.webm`;
 
@@ -114,7 +111,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
                 if (config?.onFileSaved) config.onFileSaved(audioBlob, filename);
             }
 
-            // blob 캡처 콜백 (S3 저장 여부와 무관)
+            // blob 캡처 콜백
             if (onBlobCapturedRef.current) {
                 onBlobCapturedRef.current(audioBlob, audioStartEpochRef.current);
                 onBlobCapturedRef.current = null;
@@ -141,7 +138,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         onendedHandlerRef.current = endHandler;
         streamTrack.addEventListener('ended', endHandler, { once: true });
 
-        audioStartEpochRef.current = Date.now(); // 녹음 시작 시각 기록
+        audioStartEpochRef.current = Date.now();
         mediaRecorder.start();
         setRecorder(mediaRecorder);
         setIsRecording(true);
@@ -159,7 +156,7 @@ export const useAudioRecorder = (streamTrack: MediaStreamTrack | undefined, conf
         }
         if (!streamTrack) {
             prevStreamTrackRef.current = undefined;
-            setSeconds(0);  // 녹음 시간 초기화
+            setSeconds(0);
         }
     }, [streamTrack]);
 

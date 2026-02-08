@@ -1562,7 +1562,9 @@ function CounselingDetailView({
 }) {
   const currentMeeting = meetings.find((m) => m.id === viewingCounselingId);
 
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+  const [expandedSections, setExpandedSections] = useState<
+    Record<string, boolean>
+  >({
     memo: false,
   });
 
@@ -1612,10 +1614,12 @@ function CounselingDetailView({
     setIsSaving(true);
     setSaveMessage(null);
     try {
-      const { createMeetingLog, updateMeetingLog } = await import('@/api/diaryApi');
+      const { createMeetingLog, updateMeetingLog } =
+        await import('@/api/diaryApi');
 
       const fontLink = document.createElement('link');
-      fontLink.href = 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap';
+      fontLink.href =
+        'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&display=swap';
       fontLink.rel = 'stylesheet';
       document.head.appendChild(fontLink);
 
@@ -1626,7 +1630,9 @@ function CounselingDetailView({
       }
 
       const studentName = selectedStudent?.studentName || '학생';
-      const dateStr = currentMeeting?.date?.replace(/\./g, '') || new Date().toISOString().split('T')[0].replace(/-/g, '');
+      const dateStr =
+        currentMeeting?.date?.replace(/\./g, '') ||
+        new Date().toISOString().split('T')[0].replace(/-/g, '');
       const fileName = `상담일지_${studentName}_${dateStr}.pdf`;
 
       const tempContainer = document.createElement('div');
@@ -1661,21 +1667,39 @@ function CounselingDetailView({
       document.body.appendChild(tempContainer);
       await document.fonts.ready;
 
-      const canvas = await html2canvas(tempContainer, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const canvas = await html2canvas(tempContainer, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
       document.body.removeChild(tempContainer);
 
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
       const imgData = canvas.toDataURL('image/png');
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       const imgWidth = canvas.width;
       const imgHeight = canvas.height;
-      const ratio = Math.min(pdfWidth / (imgWidth / 2), pdfHeight / (imgHeight / 2));
+      const ratio = Math.min(
+        pdfWidth / (imgWidth / 2),
+        pdfHeight / (imgHeight / 2),
+      );
       const imgX = (pdfWidth - (imgWidth / 2) * ratio) / 2;
       const scaledHeight = (imgHeight / 2) * ratio;
 
       if (scaledHeight <= pdfHeight) {
-        pdf.addImage(imgData, 'PNG', imgX, 0, (imgWidth / 2) * ratio, scaledHeight);
+        pdf.addImage(
+          imgData,
+          'PNG',
+          imgX,
+          0,
+          (imgWidth / 2) * ratio,
+          scaledHeight,
+        );
       } else {
         let remainingHeight = imgHeight;
         let sourceY = 0;
@@ -1687,11 +1711,28 @@ function CounselingDetailView({
           sliceCanvas.height = sliceHeight;
           const sliceCtx = sliceCanvas.getContext('2d');
           if (sliceCtx) {
-            sliceCtx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight);
+            sliceCtx.drawImage(
+              canvas,
+              0,
+              sourceY,
+              imgWidth,
+              sliceHeight,
+              0,
+              0,
+              imgWidth,
+              sliceHeight,
+            );
             const sliceImgData = sliceCanvas.toDataURL('image/png');
             const sliceScaledHeight = (sliceHeight / 2) * ratio;
             if (sourceY > 0) pdf.addPage();
-            pdf.addImage(sliceImgData, 'PNG', imgX, 0, (imgWidth / 2) * ratio, sliceScaledHeight);
+            pdf.addImage(
+              sliceImgData,
+              'PNG',
+              imgX,
+              0,
+              (imgWidth / 2) * ratio,
+              sliceScaledHeight,
+            );
           }
           sourceY += sliceHeight;
           remainingHeight -= sliceHeight;
@@ -1764,16 +1805,18 @@ function CounselingDetailView({
                     className={`flex ${utt.speakerRole === 'TEACHER' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${utt.speakerRole === 'TEACHER'
-                        ? 'bg-orange-500 text-white rounded-tr-sm'
-                        : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
-                        }`}
+                      className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
+                        utt.speakerRole === 'TEACHER'
+                          ? 'bg-orange-500 text-white rounded-tr-sm'
+                          : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'
+                      }`}
                     >
                       <div
-                        className={`text-[10px] font-bold mb-1 ${utt.speakerRole === 'TEACHER'
-                          ? 'text-orange-100'
-                          : 'text-orange-600'
-                          }`}
+                        className={`text-[10px] font-bold mb-1 ${
+                          utt.speakerRole === 'TEACHER'
+                            ? 'text-orange-100'
+                            : 'text-orange-600'
+                        }`}
                       >
                         {utt.speakerRole === 'TEACHER' ? '교사' : '학부모'}
                       </div>
@@ -1796,30 +1839,35 @@ function CounselingDetailView({
           <div className="flex-1 p-3 overflow-y-auto space-y-3">
             {currentMeeting?.status === 'COMPLETED' ? (
               <>
-                {currentMeeting?.categories?.map((cat: CategorySummary, index: number) => (
-                  <div key={index} className="border border-purple-200 rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => toggleSection(`cat-${index}`)}
-                      className="w-full px-3 py-2 bg-purple-50 flex items-center justify-between hover:bg-purple-100 transition-colors"
+                {currentMeeting?.categories?.map(
+                  (cat: CategorySummary, index: number) => (
+                    <div
+                      key={index}
+                      className="border border-purple-200 rounded-lg overflow-hidden"
                     >
-                      <span className="font-bold text-purple-800 text-sm">
-                        {cat.category}
-                      </span>
-                      {expandedSections[`cat-${index}`] ? (
-                        <ChevronUp size={16} className="text-purple-500" />
-                      ) : (
-                        <ChevronDown size={16} className="text-purple-500" />
+                      <button
+                        onClick={() => toggleSection(`cat-${index}`)}
+                        className="w-full px-3 py-2 bg-purple-50 flex items-center justify-between hover:bg-purple-100 transition-colors"
+                      >
+                        <span className="font-bold text-purple-800 text-sm">
+                          {cat.category}
+                        </span>
+                        {expandedSections[`cat-${index}`] ? (
+                          <ChevronUp size={16} className="text-purple-500" />
+                        ) : (
+                          <ChevronDown size={16} className="text-purple-500" />
+                        )}
+                      </button>
+                      {expandedSections[`cat-${index}`] && (
+                        <div className="px-3 py-2 bg-white border-t border-purple-100">
+                          <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
+                            {cat.summary}
+                          </p>
+                        </div>
                       )}
-                    </button>
-                    {expandedSections[`cat-${index}`] && (
-                      <div className="px-3 py-2 bg-white border-t border-purple-100">
-                        <p className="text-sm text-purple-900 leading-relaxed whitespace-pre-wrap">
-                          {cat.summary}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                    </div>
+                  ),
+                )}
 
                 {currentMeeting?.memo && (
                   <div className="border border-orange-200 rounded-lg overflow-hidden">
@@ -1897,7 +1945,11 @@ function CounselingDetailView({
                       className="flex-1 py-2 px-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:hover:bg-orange-500 rounded-lg text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Save size={14} />
-                      {isSaving ? '저장 중...' : savedLog ? '수정 저장' : '저장'}
+                      {isSaving
+                        ? '저장 중...'
+                        : savedLog
+                          ? '수정 저장'
+                          : '저장'}
                     </button>
                   </div>
 

@@ -1,13 +1,13 @@
 import { apiClient } from './apiClient';
 
-// 카테고리 타입 (백엔드 ObservationCategory와 일치)
+// 카테고리 타입
 export type ObservationCategory =
-  | 'STUDY'        // 학습
-  | 'LIFE'         // 생활태도
-  | 'RELATIONSHIP' // 교우관계
-  | 'HEALTH'       // 건강
-  | 'INCIDENT'     // 사건사고
-  | 'NONE';        // 없음
+  | 'STUDY'
+  | 'LIFE'
+  | 'RELATIONSHIP'
+  | 'HEALTH'
+  | 'INCIDENT'
+  | 'NONE';
 
 // 카테고리 한글 매핑
 export const CATEGORY_LABELS: Record<ObservationCategory, string> = {
@@ -42,7 +42,7 @@ export interface ObservationLogResponse {
 // 관찰일지 생성 요청 타입
 export interface ObservationLogCreateRequest {
   content: string;
-  observationDate: string; // 'YYYY-MM-DD' 형식
+  observationDate: string;
   category: ObservationCategory;
 }
 

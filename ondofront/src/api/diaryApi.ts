@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 
-// 학생 요약 타입 (백엔드 SimpleStudentResponse와 일치)
+// 학생 요약 타입
 export interface StudentSummary {
   studentId: number;
   studentNumber: number;
@@ -14,7 +14,7 @@ export const getStudentsInClass = async (classroomId: number): Promise<StudentSu
   return response.data.data;
 };
 
-// 일기 아이템 타입 (백엔드 DiaryResponse와 일치)
+// 일기 아이템 타입
 export interface DiaryItem {
   diaryId: number;
   studentId: number;
@@ -42,7 +42,6 @@ export interface DiaryDraftResponse {
   imageViewUrl: string;
   sentiment: string;
   emotions: Record<string, number>;
-  // 미완료 Draft 목록용 추가 필드
   studentId?: number;
   studentName?: string;
   createdAt?: string;
@@ -118,8 +117,6 @@ export const getUnwrittenDiaryStudents = async (classroomId: number): Promise<Un
   const response = await apiClient.get(`/diaries/teacher/today/${classroomId}`);
   return response.data.data;
 };
-
-// ========== 상담(Meeting) 관련 API ==========
 
 // 상담 기록 타입
 export interface MeetingRecord {

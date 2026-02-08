@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { apiClient } from "@/api/apiClient"; // apiClient를 사용한다고 가정
+import { apiClient } from "@/api/apiClient";
 import { useAuthStore } from "@/stores/authStore";
 
 // API 응답 데이터 타입 정의
@@ -74,10 +74,9 @@ export const MeetingResultPage = () => {
         }
         
         try {
-            // 상담일지 저장 (PUT 사용, 없으면 생성, 있으면 수정)
+            // 상담일지 저장
             await apiClient.put(`/meeting/log/${meetingId}`, { log }, { baseURL: '/api' });
             alert("상담일지가 성공적으로 저장되었습니다.");
-            // 저장 후 특정 페이지로 이동하는 로직 추가 가능 (예: history.push('/teacher/dashboard'))
         } catch (err) {
             console.error("저장 실패:", err);
             alert("상담일지 저장에 실패했습니다.");
@@ -94,7 +93,6 @@ export const MeetingResultPage = () => {
 
     return (
         <div className="flex h-screen bg-gray-100 p-6 gap-6 font-sans">
-            {/* [구역 1] 왼쪽: 상담 전문 (STT) */}
             <div className="w-1/2 bg-white rounded-2xl shadow-md flex flex-col overflow-hidden">
                 <div className="p-5 border-b border-gray-100 bg-gray-50">
                     <h2 className="text-xl font-bold text-gray-800">📜 상담 대화 전문 (STT)</h2>
@@ -102,7 +100,6 @@ export const MeetingResultPage = () => {
                 <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-gray-50/50">
                     {content?.stt.map((msg, idx) => {
                         console.log("msg:", msg, "speakerRole:", msg.speakerRole);
-                        // 교사 메시지는 오른쪽, 학부모 메시지는 왼쪽
                         const isMyMessage = msg.speakerRole === "TEACHER";
                         return (
                             <div key={idx} className={`flex flex-col ${isMyMessage ? "items-end" : "items-start"}`}>
@@ -120,10 +117,7 @@ export const MeetingResultPage = () => {
                 </div>
             </div>
 
-            {/* 오른쪽: 요약 + 상담일지 */}
             <div className="w-1/2 flex flex-col gap-6">
-                
-                {/* [구역 2] 오른쪽 상단: AI 요약 */}
                 <div className="flex-1 bg-white rounded-2xl shadow-md flex flex-col overflow-hidden">
                     <div className="p-5 border-b border-gray-100 bg-blue-50 flex justify-between items-center">
                         <h2 className="text-xl font-bold text-gray-800">🤖 AI 핵심 요약</h2>
@@ -136,7 +130,6 @@ export const MeetingResultPage = () => {
                     </div>
                 </div>
 
-                {/* [구역 3] 오른쪽 하단: 상담일지 작성 */}
                 <div className="flex-1 bg-white rounded-2xl shadow-md flex flex-col overflow-hidden">
                     <div className="p-5 border-b border-gray-100 bg-orange-50 flex justify-between items-center">
                         <h2 className="text-xl font-bold text-gray-800">📝 상담일지 작성</h2>

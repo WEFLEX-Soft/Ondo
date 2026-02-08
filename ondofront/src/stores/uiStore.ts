@@ -6,6 +6,6 @@ interface UiState {
 }
 
 export const useUiStore = create<UiState>((set) => ({
-  pageBgClass: 'bg-gray-50', // 기본 배경색
+  pageBgClass: 'bg-gray-50',
   setPageBgClass: (newClass: string) => set({ pageBgClass: newClass }),
 }));

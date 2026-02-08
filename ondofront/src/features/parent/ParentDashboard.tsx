@@ -22,7 +22,6 @@ export default function ParentDashboard() {
   // 상태 관리
   const [childId, setChildId] = useState<number | null>(null);
   const [familyInfo, setFamilyInfo] = useState<FamilyRelationResponse | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [dashboardInfo, setDashboardInfo] = useState<ParentDashboardResponse | null>(null);
 
   // 일정 / 알림장
@@ -45,7 +44,7 @@ export default function ParentDashboard() {
     if (noticeIdx < notices.length - 1) setNoticeIdx((p) => p + 1);
   };
 
-  // 1. 가족 관계 조회 (초기 로딩)
+  // 가족 관계 조회
   useEffect(() => {
     getFamilyRelation().then((data) => {
       if (data && data.length > 0) {
@@ -57,7 +56,7 @@ export default function ParentDashboard() {
     }).catch(console.error);
   }, []);
 
-  // 2. 자녀 ID 확정 후 상세 데이터 조회
+  // 자녀 ID 확정 후 상세 데이터 조회
   useEffect(() => {
     if (!childId) return;
 
@@ -74,7 +73,7 @@ export default function ParentDashboard() {
     fetchMeetings(childId);
   }, [childId]);
 
-  // 3. 상담 일정 조회 및 입장 버튼 활성화 체크 (1분마다 갱신)
+  // 상담 일정 조회 및 입장 버튼 활성화 체크 (1분마다 갱신)
   useEffect(() => {
     if (!childId) return;
 
@@ -95,7 +94,7 @@ export default function ParentDashboard() {
         setTodayCounseling(counseling || null);
 
         if (counseling) {
-          // 시간 파싱 (HH:mm 또는 HH:mm:ss)
+          // 시간 파싱
           const [startH, startM] = counseling.startTime.split(':').map(Number);
           const [endH, endM] = counseling.endTime.split(':').map(Number);
 
@@ -189,17 +188,14 @@ export default function ParentDashboard() {
       <div className="mb-10 rounded-[36px] bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100 p-8 ring-1 ring-orange-200 shadow-sm">
         <div className="grid grid-cols-[120px_1fr_auto] gap-8 items-center">
 
-          {/* 프로필 이미지 영역 */}
           <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-orange-100 shadow-md bg-white flex items-center justify-center">
             {familyInfo?.profileImageUrl ? (
               <img src={familyInfo.profileImageUrl} className="w-full h-full object-cover" alt="학생 프로필" />
             ) : (
-              // 이미지가 없을 경우 보여줄 기본 아이콘
               <User size={40} className="text-orange-200" />
             )}
           </div>
 
-          {/* 학생 정보 영역 */}
           <div>
             <div className="flex items-center gap-3">
               <p className="text-2xl font-extrabold">{familyInfo?.childName || '학생'}</p>
@@ -213,7 +209,6 @@ export default function ParentDashboard() {
             <p className="text-sm text-gray-600 mt-1">{familyInfo?.teacherName} 선생님</p>
           </div>
 
-          {/* 오늘의 상담 카드 */}
           <div className="bg-white rounded-2xl px-6 py-4 shadow-md flex items-center gap-6">
             <div>
               <div className="font-bold flex items-center gap-2">
@@ -230,7 +225,6 @@ export default function ParentDashboard() {
                     <Calendar size={14} />
                     {todayCounseling.startTime} ~ {todayCounseling.endTime}
                   </div>
-                  {/* 입장 전 안내 메시지 */}
                   {!isCounselingActive && (
                     <div className="text-xs text-orange-400 font-medium">
                       * 입장 가능: 시작 5분 전부터
@@ -238,14 +232,12 @@ export default function ParentDashboard() {
                   )}
                 </div>
               ) : (
-                // 상담이 없을 때 메시지
                 <div className="text-sm text-gray-400 mt-1">
                   예정된 상담이 없습니다.
                 </div>
               )}
             </div>
 
-            {/* 입장 버튼: 상담이 있고 + 활성화 시간에만 노출 */}
             {todayCounseling && isCounselingActive && (
               <button
                 onClick={() => navigate('/parent/meeting')}
@@ -255,7 +247,6 @@ export default function ParentDashboard() {
               </button>
             )}
 
-            {/* 상담은 있지만 시간이 아닐 경우 비활성화 버튼 */}
             {todayCounseling && !isCounselingActive && (
               <button
                 disabled
@@ -268,16 +259,9 @@ export default function ParentDashboard() {
         </div>
       </div>
 
-      {/* 메인 콘텐츠 그리드 */}
       <div className="grid grid-cols-[360px_1fr] gap-8">
-
-        {/* 좌측 패널: 알림장 & 시간표 */}
         <div className="flex flex-col gap-8">
-
-          {/* 알림장 */}
           <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-            {/* 제목 + 우측 버튼 한 줄 정렬 */}
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold flex items-center gap-2">
                 <Bell size={18} className="text-orange-500" />
@@ -332,7 +316,6 @@ export default function ParentDashboard() {
             )}
           </div>
 
-          {/* 시간표 */}
           <div className="bg-white rounded-3xl p-6 shadow-sm">
             <h2 className="font-bold flex items-center gap-2 mb-4">
               <Calendar size={18} className="text-orange-500" />
@@ -364,7 +347,6 @@ export default function ParentDashboard() {
           </div>
         </div>
 
-        {/* 우측 패널: 상담 AI 기록 */}
         <div className="bg-white rounded-3xl p-6 shadow-sm flex flex-col gap-5">
           <h2 className="font-bold flex items-center gap-2">
             <MessageCircle size={18} className="text-orange-500" />
@@ -414,7 +396,6 @@ export default function ParentDashboard() {
         </div>
       </div>
 
-      {/* 상담 상세 모달 */}
       {openModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div

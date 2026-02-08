@@ -56,7 +56,7 @@ export type OcrStatus = {
   status: 'pending' | 'completed' | 'error';
   result?: OcrResultData;
   error?: string;
-  createdAt: number; // timestamp
+  createdAt: number;
 };
 
 interface OcrStore {
@@ -133,10 +133,10 @@ export const useOcrStore = create<OcrStore>((set, get) => ({
     set((state) => {
       const next = new Map(state.statuses);
 
-      // 1. 같은 ID로 이미 있으면 스킵
+      // 같은 ID로 이미 있으면 스킵
       if (next.has(id)) return state;
 
-      // 2. 다른 ID지만 같은 draftId를 가진 completed가 있으면 스킵
+      // 다른 ID지만 같은 draftId를 가진 completed가 있으면 스킵
       const existingWithSameDraft = Array.from(next.values()).find(
         (s) => s.status === 'completed' && s.result?.draftId === draft.draftId
       );
@@ -189,7 +189,7 @@ export const useOcrStore = create<OcrStore>((set, get) => ({
   getStatusesByStudent: (studentId) => {
     return Array.from(get().statuses.values())
       .filter((s) => s.studentId === studentId)
-      .sort((a, b) => b.createdAt - a.createdAt); // 최신순
+      .sort((a, b) => b.createdAt - a.createdAt);
   },
 
   getPendingCount: (studentId) => {
