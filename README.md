@@ -76,7 +76,7 @@
 
 ---
 ## 💾 ERD
-![ERD](/images/ERD.png)
+![ERD](/images/erd.png)
 
 ---
 ## 📂 프로젝트 폴더 구조
