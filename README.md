@@ -470,7 +470,7 @@
 | BE | BE | BE |
 
 
-| <img src="./images/차지윤.jpg" width="150"> | <img src="./images/김소은.JPG" width="150"> | <img src="./images/윤호준.jpg" width="150"> |
+| <img src="./images/차지윤.jpg" width="150"> | <img src="./images/김소은.jpg" width="150"> | <img src="./images/윤호준.jpg" width="150"> |
 | :---: | :---: | :---: |
 | **차지윤** | **김소은** | **윤호준** |
 | BE | FE | FE |
