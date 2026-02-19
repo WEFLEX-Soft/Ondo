@@ -1,48 +1,68 @@
 # 🌡️ 온도.
+
 ![온도 타이틀](/images/타이틀.png)
 
 ---
+
 ## 📅 프로젝트 기간
+
 - **개발 기간** : 2026.01.12 ~ 2026.02.08 **(4주)**
 - **개발 인원** : 6명
 
 ---
+
 ## 💡 기획 의도: '적자생존(跡字生存)', 적어야 살아남는 교사들
 
 > **"아이들을 사랑해서 선생님이 되었는데, 하루의 절반은 모니터 앞에서 타이핑만 하고 있습니다."**
 
 대한민국 초등교사들 사이에서는 '**적자생존**'이라는 말이 환경에 적응하는 것이 아닌, "**적어야 생존한다**"는 자조적인 의미로 통용되고 있습니다.
 
-* **Pain Point (문제점)**
-    * **과도한 기록 업무:** 생활기록부, 행동발달특기사항, 관찰 일지, 상담 기록 등 교사가 작성하고 관리해야 할 데이터가 너무 많습니다.
+- **Pain Point (문제점)**
+  - **과도한 기록 업무:** 생활기록부, 행동발달특기사항, 관찰 일지, 상담 기록 등 교사가 작성하고 관리해야 할 데이터가 너무 많습니다.
 
-    * **데이터의 파편화:** 손글씨 메모, 여러 파일, 머릿속 기억 등으로 기록이 분산되어 있어, 정작 필요할 때(나이스 입력 등) 데이터를 찾고 정리하는 데 막대한 시간이 소요됩니다.
+  - **데이터의 파편화:** 손글씨 메모, 여러 파일, 머릿속 기억 등으로 기록이 분산되어 있어, 정작 필요할 때(나이스 입력 등) 데이터를 찾고 정리하는 데 막대한 시간이 소요됩니다.
 
-    * **행정 시스템의 한계:** 기존 교육행정정보시스템(NEIS)은 입력 과정이 번거롭고 직관적이지 않아 교사들의 피로도를 가중시킵니다.
+  - **행정 시스템의 한계:** 기존 교육행정정보시스템(NEIS)은 입력 과정이 번거롭고 직관적이지 않아 교사들의 피로도를 가중시킵니다.
 
-* **Solution (해결책)**
-    * 흩어진 기록을 한곳에 모으고(통합), AI를 활용해 기록을 자동화/분석하여 교사를 행정 업무로부터 해방시키고 **교육의 본질인 '학생 케어'에 집중**할 수 있도록 돕습니다.
+- **Solution (해결책)**
+  - 흩어진 기록을 한곳에 모으고(통합), AI를 활용해 기록을 자동화/분석하여 교사를 행정 업무로부터 해방시키고 **교육의 본질인 '학생 케어'에 집중**할 수 있도록 돕습니다.
+
 ---
+
 ## 📹 발표 영상
-### 🔗 
+
+### 🔗
+
 ---
+
 ## ✨ 주요 기능
 
 ### 학생
-![학생](images/학생.gif)
+
+- 하루일기 작성 (객관식 / 주관식)
+  ![학생](images/학생.gif)
+
 ### 학부모
-![학부모](images/학부모.gif)
+
+- 학부모 페이지
+  ![학부모](images/학부모.gif)
+- 알림장 : 최근 5개 조회 가능
+  ![학부모_알림장](images/학부모_알림장.gif)
+
 ### 교사
-![교사상담](images/교사상담.gif)
+
+- 상담
+  ![교사상담](images/교사상담.gif)
 
 ---
+
 ## 🛠️ 기술 스택
 
 ### Back-end
+
 <img src="https://img.shields.io/badge/Java%2021-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white">
 <img src="https://img.shields.io/badge/Spring%20Boot%203.5.9-6DB33F?style=for-the-badge&logo=springboot&logoColor=white">
 <img src="https://img.shields.io/badge/Gradle-02303A?style=for-the-badge&logo=gradle&logoColor=white">
-
 
 <img src="https://img.shields.io/badge/Spring%20Security-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white">
 <img src="https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=JSON%20web%20tokens"> <img src="https://img.shields.io/badge/Gmail-D14836?style=for-the-badge&logo=gmail&logoColor=white">
@@ -52,14 +72,16 @@
 <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white">
 
 ### Front-end
+
 <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black"> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white"> <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white">
 <img src="https://img.shields.io/badge/Zustand-443E38?style=for-the-badge&logo=react&logoColor=white"> <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white"> <img src="https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white">
 
-
 ### Common
+
 <img src="https://img.shields.io/badge/LiveKit-0052FF?style=for-the-badge&logo=livekit&logoColor=white">
 
 ### Infra
+
 <img src="https://img.shields.io/badge/Amazon%20EC2-FF9900?style=for-the-badge&logo=amazonec2&logoColor=white"> 
 <img src="https://img.shields.io/badge/Amazon%20RDS-527FFF?style=for-the-badge&logo=amazonrds&logoColor=white">
 <img src="https://img.shields.io/badge/Amazon%20S3-569A31?style=for-the-badge&logo=amazons3&logoColor=white">
@@ -69,25 +91,32 @@
 <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white">
 
 ### AI
+
 <img src="https://img.shields.io/badge/Google%20STT-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white">
 <img src="https://img.shields.io/badge/OCR-FF6F00?style=for-the-badge&logo=scan&logoColor=white">
 <img src="https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white">
 
 ### Tools
+
 <img src="https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black">
 <img src="https://img.shields.io/badge/Postman-FF6C37?style=for-the-badge&logo=postman&logoColor=white">
 <img src="https://img.shields.io/badge/Notion-000000?style=for-the-badge&logo=notion&logoColor=white">
 <img src="https://img.shields.io/badge/GitLab-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white">
 
 ---
+
 ## 🌐 시스템 아키텍처 - 현성
 
 ---
+
 ## 💾 ERD
+
 ![ERD](/images/erd.png)
 
 ---
+
 ## 📂 프로젝트 폴더 구조
+
 <details>
   <summary>Back-end</summary>
   
@@ -507,20 +536,19 @@
         ├── 📜App.tsx
         ├── 📜index.css
         └── 📜main.tsx
-  
+
 </details>
 
 ---
+
 ## 👥 팀원 소개
 
 | <img src="./images/조민제.jpg" width="150"> | <img src="./images/한현진.JPG" width="150"> | <img src="./images/신현성.jpg" width="150"> |
-| :---: | :---: | :---: |
-| **조민제** | **한현진** | **신현성** |
-| BE | BE | BE |
-
+| :-----------------------------------------: | :-----------------------------------------: | :-----------------------------------------: |
+|                 **조민제**                  |                 **한현진**                  |                 **신현성**                  |
+|                     BE                      |                     BE                      |                     BE                      |
 
 | <img src="./images/차지윤.jpg" width="150"> | <img src="./images/김소은.jpg" width="150"> | <img src="./images/윤호준.jpg" width="150"> |
-| :---: | :---: | :---: |
-| **차지윤** | **김소은** | **윤호준** |
-| BE | FE | FE |
-
+| :-----------------------------------------: | :-----------------------------------------: | :-----------------------------------------: |
+|                 **차지윤**                  |                 **김소은**                  |                 **윤호준**                  |
+|                     BE                      |                     FE                      |                     FE                      |
