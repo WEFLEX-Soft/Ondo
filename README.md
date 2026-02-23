@@ -31,7 +31,7 @@
 
 ## 📹 발표 영상
 
-### 🔗 https://youtu.be/JS7i1NfuE_0?si=kOYceERxZutA9m_g
+### 🔗 https://youtu.be/JS7i1NfuE_0?si=NddU5HwDtV4VPU0t
 
 ---
 
